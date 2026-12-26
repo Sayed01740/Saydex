@@ -210,7 +210,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                       className="w-full flex items-center justify-between p-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition-all cursor-pointer spring-tactile"
                     >
                       <div className="flex items-center gap-3">
-                        <WalletIcon provider={w.id} size="md" />
+                        <WalletIcon type={w.id} size="md" />
                         <div className="text-left">
                           <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                             {w.name}
