@@ -67,6 +67,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
     switchChain,
     formatAddress,
     testWalletSignature,
+    isReadOnly,
+    authMode,
+    profileAlias,
+    isVerifiedSession,
+    verifySessionSiwe,
     // Custom RPC Auto-Failover Props
     activeRpcUrl,
     backupRpcUrls,
@@ -257,17 +262,27 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
               <div className="flex items-center gap-3">
                 <WalletIcon type={walletProvider || 'injected'} size="lg" className="rounded-xl shadow-sm" />
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-semibold text-sm text-[var(--text-primary)]">
-                      {ensName || formatAddress(address, 6)}
+                      {profileAlias || ensName || formatAddress(address, 6)}
                     </span>
                     <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/20 uppercase tracking-wider">
-                      {walletProvider || 'EVM'}
+                      {authMode === 'watch' ? 'Watch Mode' : authMode === 'passkey' ? 'Passkey' : walletProvider || 'EVM'}
                     </span>
+                    {isVerifiedSession && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/25">
+                        <ShieldCheck className="w-2.5 h-2.5" />
+                        SIWE
+                      </span>
+                    )}
                   </div>
                   <div className="font-mono text-xs text-[var(--text-tertiary)] flex items-center gap-1.5 mt-0.5">
                     <span>{formatAddress(address, 6)}</span>
-                    {isRealExtensionConnected ? (
+                    {isReadOnly ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] text-amber-400">
+                        Read-Only Session
+                      </span>
+                    ) : isRealExtensionConnected ? (
                       <span className="inline-flex items-center gap-1 text-[10px] text-[var(--success)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--success)] animate-pulse" />
                         Live Extension
@@ -348,7 +363,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
           </div>
 
           {/* Navigation Tabs for Details */}
-          <div className="flex border-b border-[var(--border-app)]">
+          <div className="flex border-b border-[var(--border-app)] overflow-x-auto no-scrollbar">
             <button
               onClick={() => setActiveTab('overview')}
               className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
@@ -404,6 +419,45 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                   Chain #{selectedChain.id}
                 </span>
               </div>
+
+              {/* Quick Trade & Verify Actions */}
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('swap');
+                    window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'swap' }));
+                    onClose();
+                  }}
+                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 text-xs font-semibold text-[var(--primary)] transition-colors cursor-pointer spring-tactile"
+                >
+                  <ArrowRightLeft className="w-3.5 h-3.5" />
+                  <span>Quick Swap</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveView('swap');
+                    window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'send' }));
+                    onClose();
+                  }}
+                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer spring-tactile"
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[var(--primary)]" />
+                  <span>Send Tokens</span>
+                </button>
+              </div>
+
+              {authMode === 'wallet' && !isVerifiedSession && (
+                <button
+                  type="button"
+                  onClick={() => verifySessionSiwe()}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-400 transition-colors cursor-pointer"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Verify Ownership (SIWE)</span>
+                </button>
+              )}
 
               {/* Action Buttons */}
               <div className="grid grid-cols-2 gap-2">
