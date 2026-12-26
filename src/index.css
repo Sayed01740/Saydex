@@ -247,3 +247,54 @@ body {
   scrollbar-width: none;
 }
 
+/* Saydex Elevated Obsidian Ambient Backdrop & Glassmorphism */
+.saydex-ambient-bg {
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 210, 180, 0.08), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(56, 189, 248, 0.05), transparent 65%);
+}
+
+.light .saydex-ambient-bg,
+[data-theme="light"] .saydex-ambient-bg {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 158, 135, 0.07), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 88% 8%, rgba(2, 132, 199, 0.04), transparent 65%);
+}
+
+.saydex-glass-panel {
+  background: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border-app);
+}
+
+.saydex-card-elevated {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-app);
+  box-shadow: var(--shadow-card);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.saydex-card-elevated:hover {
+  border-color: var(--border-strong);
+}
+
+.saydex-focus-ring:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
