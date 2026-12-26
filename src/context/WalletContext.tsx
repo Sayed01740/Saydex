@@ -171,6 +171,14 @@ interface WalletContextType {
   getPublicClient: (chainId?: number) => PublicClient;
 
   connectWallet: (provider: WalletProviderType, options?: { requestFreshAccounts?: boolean }) => Promise<void>;
+  isReadOnly: boolean;
+  authMode: 'wallet' | 'passkey' | 'watch' | null;
+  profileAlias: string | null;
+  isVerifiedSession: boolean;
+  connectWatchAddress: (address: string) => Promise<void>;
+  connectPasskeyPreview: (alias: string) => void;
+  setProfileAlias: (alias: string) => void;
+  verifySessionSiwe: () => Promise<boolean>;
   requestFreshAccountSelection: () => Promise<void>;
   disconnectWallet: () => void;
   switchChain: (chainId: ChainId) => Promise<void>;
@@ -215,6 +223,9 @@ const STORAGE_KEY_ADDRESS = 'saydex_wallet_address';
 const STORAGE_KEY_ENS = 'saydex_wallet_ens';
 const STORAGE_KEY_CHAIN = 'saydex_wallet_chain';
 const STORAGE_KEY_IS_REAL = 'saydex_wallet_is_real';
+const STORAGE_KEY_AUTH_MODE = 'saydex_auth_mode';
+const STORAGE_KEY_PROFILE_ALIAS = 'saydex_profile_alias';
+const STORAGE_KEY_VERIFIED_SESSION = 'saydex_verified_session';
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [address, setAddress] = useState<string | null>(() => {
@@ -244,6 +255,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [isRealExtensionConnected, setIsRealExtensionConnected] = useState<boolean>(() => {
     return localStorage.getItem(STORAGE_KEY_IS_REAL) === 'true';
   });
+  const [authMode, setAuthMode] = useState<'wallet' | 'passkey' | 'watch' | null>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_AUTH_MODE);
+    if (saved === 'wallet' || saved === 'passkey' || saved === 'watch') return saved;
+    return localStorage.getItem(STORAGE_KEY_CONNECTED) === 'true' ? 'wallet' : null;
+  });
+  const [profileAlias, setProfileAliasState] = useState<string | null>(() => {
+    return localStorage.getItem(STORAGE_KEY_PROFILE_ALIAS) || null;
+  });
+  const [isVerifiedSession, setIsVerifiedSession] = useState<boolean>(() => {
+    return localStorage.getItem(STORAGE_KEY_VERIFIED_SESSION) === 'true';
+  });
+  const isReadOnly = authMode === 'watch' || authMode === 'passkey';
 
   // Multi-Chain Real-Time Balances State
   const [tokenBalances, setTokenBalances] = useState<Record<string, TokenBalanceResult>>({});
@@ -374,6 +397,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setEnsName(null);
     setWalletProvider(null);
     setIsRealExtensionConnected(false);
+    setAuthMode(null);
+    setIsVerifiedSession(false);
     setDetectedChainId(null);
     detectedChainIdRef.current = null;
     addressRef.current = null;
@@ -388,6 +413,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(STORAGE_KEY_PROVIDER);
     localStorage.removeItem(STORAGE_KEY_ADDRESS);
     localStorage.removeItem(STORAGE_KEY_ENS);
+    localStorage.removeItem(STORAGE_KEY_AUTH_MODE);
+    localStorage.removeItem(STORAGE_KEY_VERIFIED_SESSION);
     localStorage.removeItem(STORAGE_KEY_IS_REAL);
   }, [walletProvider]);
 
@@ -877,6 +904,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             setWalletProvider(provider);
             setIsConnected(true);
             setIsRealExtensionConnected(true);
+            setAuthMode('wallet');
+            setIsVerifiedSession(false);
 
             let activeCid = selectedChain.id;
             // Read live chain ID from wallet
@@ -899,6 +928,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
             localStorage.setItem(STORAGE_KEY_CONNECTED, 'true');
             localStorage.setItem(STORAGE_KEY_PROVIDER, provider);
             localStorage.setItem(STORAGE_KEY_ADDRESS, realAddress);
+            localStorage.setItem(STORAGE_KEY_AUTH_MODE, 'wallet');
+            localStorage.removeItem(STORAGE_KEY_VERIFIED_SESSION);
             localStorage.removeItem(STORAGE_KEY_ENS);
             setIsConnecting(false);
 
@@ -1552,6 +1583,79 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       getNativeBalanceForChain,
       getPublicClient: getPublicClientInstance,
       connectWallet,
+      isReadOnly,
+      authMode,
+      profileAlias,
+      isVerifiedSession,
+      connectWatchAddress: async (watchAddr: string) => {
+        const trimmed = watchAddr.trim();
+        if (!/^0x[a-fA-F0-9]{40}$/.test(trimmed)) {
+          throw new Error('Please enter a valid 0x EVM address (42 characters).');
+        }
+        setAddress(trimmed);
+        setEnsName(null);
+        setWalletProvider(null);
+        setIsConnected(true);
+        setIsRealExtensionConnected(false);
+        setAuthMode('watch');
+        setIsVerifiedSession(false);
+        addressRef.current = trimmed;
+        isRealRef.current = false;
+        localStorage.setItem(STORAGE_KEY_CONNECTED, 'true');
+        localStorage.setItem(STORAGE_KEY_ADDRESS, trimmed);
+        localStorage.setItem(STORAGE_KEY_AUTH_MODE, 'watch');
+        localStorage.removeItem(STORAGE_KEY_PROVIDER);
+        localStorage.removeItem(STORAGE_KEY_VERIFIED_SESSION);
+        await refreshBalances(true, selectedChain.id, trimmed);
+      },
+      connectPasskeyPreview: (alias: string) => {
+        const cleanAlias = alias.trim() || 'Saydex Passkey';
+        let previewAddr = localStorage.getItem('saydex_passkey_address');
+        if (!previewAddr || !/^0x[a-fA-F0-9]{40}$/.test(previewAddr)) {
+          const hex = Array.from({ length: 40 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+          previewAddr = `0x${hex}`;
+          localStorage.setItem('saydex_passkey_address', previewAddr);
+        }
+        setAddress(previewAddr);
+        setEnsName(null);
+        setWalletProvider(null);
+        setIsConnected(true);
+        setIsRealExtensionConnected(false);
+        setAuthMode('passkey');
+        setIsVerifiedSession(true);
+        setProfileAliasState(cleanAlias);
+        addressRef.current = previewAddr;
+        isRealRef.current = false;
+        localStorage.setItem(STORAGE_KEY_CONNECTED, 'true');
+        localStorage.setItem(STORAGE_KEY_ADDRESS, previewAddr);
+        localStorage.setItem(STORAGE_KEY_AUTH_MODE, 'passkey');
+        localStorage.setItem(STORAGE_KEY_PROFILE_ALIAS, cleanAlias);
+        localStorage.setItem(STORAGE_KEY_VERIFIED_SESSION, 'true');
+        localStorage.removeItem(STORAGE_KEY_PROVIDER);
+      },
+      setProfileAlias: (alias: string) => {
+        const clean = alias.trim();
+        setProfileAliasState(clean || null);
+        if (clean) {
+          localStorage.setItem(STORAGE_KEY_PROFILE_ALIAS, clean);
+        } else {
+          localStorage.removeItem(STORAGE_KEY_PROFILE_ALIAS);
+        }
+      },
+      verifySessionSiwe: async () => {
+        if (authMode !== 'wallet' || !isConnected) return false;
+        try {
+          const res = await testWalletSignature();
+          if (res.signature) {
+            setIsVerifiedSession(true);
+            localStorage.setItem(STORAGE_KEY_VERIFIED_SESSION, 'true');
+            return true;
+          }
+          return false;
+        } catch {
+          return false;
+        }
+      },
       requestFreshAccountSelection,
       disconnectWallet,
       switchChain,
@@ -1604,6 +1708,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       getNativeBalanceForChain,
       getPublicClientInstance,
       connectWallet,
+      isReadOnly,
+      authMode,
+      profileAlias,
+      isVerifiedSession,
       requestFreshAccountSelection,
       disconnectWallet,
       switchChain,
