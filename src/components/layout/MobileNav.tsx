@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { ArrowLeftRight, Compass, Droplets, Wallet, BookOpen } from 'lucide-react';
 
@@ -14,7 +15,7 @@ export const MobileNav: React.FC = () => {
   ] as const;
 
   return (
-    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)]/95 backdrop-blur-md border-t border-[var(--border-app)] px-4 py-2 flex items-center justify-around">
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 saydex-glass-panel border-t border-[var(--border-app)] px-2 pt-1.5 pb-2 pb-safe flex items-center justify-around">
       {items.map((item) => {
         const Icon = item.icon;
         const isActive = activeView === item.id || (item.id === 'pools' && activeView === 'positions');
@@ -22,17 +23,24 @@ export const MobileNav: React.FC = () => {
           <button
             key={item.id}
             onClick={() => setActiveView(item.id)}
-            className={`flex flex-col items-center justify-center py-1 px-3 rounded-xl transition-all cursor-pointer ${
+            className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-colors cursor-pointer spring-tactile ${
               isActive
-                ? 'text-[var(--primary)] font-semibold scale-105'
+                ? 'text-[var(--primary)] font-semibold'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
             }`}
           >
+            {isActive && (
+              <motion.span
+                layoutId="mobile-nav-indicator"
+                transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                className="absolute -top-1.5 w-6 h-0.5 rounded-full bg-[var(--primary)]"
+              />
+            )}
             <Icon className="w-5 h-5" />
             <span className="text-[10px] mt-1 font-medium">{item.label}</span>
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 };

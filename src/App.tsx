@@ -33,12 +33,12 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)] font-sans flex flex-col justify-between selection:bg-[var(--primary)] selection:text-[#090B0E]">
+    <div className="min-h-screen saydex-ambient-bg text-[var(--text-primary)] font-sans flex flex-col justify-between selection:bg-[var(--primary)] selection:text-[#090B0E]">
       {/* Top Protocol Navbar */}
       <Navbar />
 
       {/* Main Content Area with View Transition */}
-      <main className="flex-1 pb-16 md:pb-0">
+      <main className="flex-1 pb-20 lg:pb-0">
         <AnimatePresence mode="wait">
           <motion.div
             key={activeView === 'positions' ? 'pools' : activeView}
