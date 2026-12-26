@@ -204,7 +204,7 @@ export interface ActiveTransactionMonitor {
 export interface ProtocolTransaction {
   id: string;
   hash: string;
-  type: 'swap' | 'add_liquidity' | 'remove_liquidity' | 'claim_fees' | 'launch_participate';
+  type: 'swap' | 'send' | 'bridge' | 'add_liquidity' | 'remove_liquidity' | 'claim_fees' | 'launch_participate';
   title: string;
   description: string;
   timestamp: number;
