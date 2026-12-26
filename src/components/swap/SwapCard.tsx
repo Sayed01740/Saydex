@@ -68,6 +68,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 }) => {
   const {
     isConnected,
+    isReadOnly,
     address,
     signTypedDataV4,
     ethBalance,
@@ -849,6 +850,16 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             className="mt-2"
           >
             Connect Wallet
+          </Button>
+        ) : isReadOnly ? (
+          <Button
+            variant="secondary"
+            size="lg"
+            fullWidth
+            onClick={() => setIsWalletModalOpen(true)}
+            className="mt-2"
+          >
+            Read-Only Mode — Connect Signing Wallet
           </Button>
         ) : tradeMode === 'limit' ? (
           <Button

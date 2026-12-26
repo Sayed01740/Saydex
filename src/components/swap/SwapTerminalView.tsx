@@ -3,8 +3,12 @@ import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
 import { Token } from '../../types';
 import { SwapCard } from './SwapCard';
+import { SendCard } from './SendCard';
+import { BridgeCard } from './BridgeCard';
 import { PriceChart } from './PriceChart';
 import { SwapSettingsModal } from './SwapSettingsModal';
+import { Web3AuthModal } from '../auth/Web3AuthModal';
+import { ArrowLeftRight, Send, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { livePriceService } from '../../services/livePriceService';
@@ -110,19 +114,38 @@ export const SwapTerminalView: React.FC = () => {
     }
   }, [tokens, tokenIn.symbol, tokenOut.symbol]);
 
-  // Settings Modal state
+  // Settings Modal & Trade Hub Mode state
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [tradeHubMode, setTradeHubMode] = useState<'swap' | 'send' | 'bridge'>('swap');
   const [currentSwapRate, setCurrentSwapRate] = useState<number | undefined>(undefined);
 
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<'swap' | 'send' | 'bridge'>).detail;
+      if (detail === 'swap' || detail === 'send' || detail === 'bridge') {
+        setTradeHubMode(detail);
+      }
+    };
+    window.addEventListener('saydex_trade_tab', handler);
+    return () => window.removeEventListener('saydex_trade_tab', handler);
+  }, []);
+
+  const hubTabs = [
+    { id: 'swap', label: 'Swap', icon: ArrowLeftRight },
+    { id: 'send', label: 'Send', icon: Send },
+    { id: 'bridge', label: 'Bridge', icon: Layers },
+  ] as const;
+
   return (
-    <div className="pb-16 pt-4 sm:pt-10">
+    <div className="pb-16 pt-4 sm:pt-8">
       {/* Primary Swap Terminal Layout */}
-      <div id="swap-terminal-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24">
-        {/* Interactive Chart + Swap Card Grid */}
-        <div className="flex flex-col lg:flex-row items-center justify-center gap-6">
+      <div id="swap-terminal-section" className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 scroll-mt-24">
+        {/* Interactive Chart + Trade Hub Card Grid */}
+        <div className="flex flex-col lg:flex-row items-start justify-center gap-6">
           {/* Left: Interactive Price Chart (Collapsible/Responsive) */}
           <AnimatePresence>
-            {isChartOpen && (
+            {isChartOpen && tradeHubMode === 'swap' && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -139,21 +162,69 @@ export const SwapTerminalView: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Center: Precision Swap Card Terminal */}
-          <div id="swap-card-container" className="w-full max-w-[480px] shrink-0 mx-auto scroll-mt-24">
-            <SwapCard
-              isChartOpen={isChartOpen}
-              onToggleChart={() => setIsChartOpen(!isChartOpen)}
-              externalTokenIn={tokenIn}
-              externalTokenOut={tokenOut}
-              externalAmountIn={amountIn}
-              onAmountInChanged={(amt) => setAmountIn(amt)}
-              onQuoteChanged={(q) => setCurrentSwapRate(q.executionPrice)}
-              onTokensChanged={(inTok, outTok) => {
-                setTokenIn(inTok);
-                setTokenOut(outTok);
-              }}
-            />
+          {/* Center: Unified Trade Hub (Swap | Send | Bridge) */}
+          <div id="swap-card-container" className="w-full max-w-[480px] shrink-0 mx-auto scroll-mt-24 space-y-3">
+            {/* Segmented Mode Switcher */}
+            <div className="grid grid-cols-3 p-1 rounded-2xl saydex-glass-panel shadow-xs">
+              {hubTabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = tradeHubMode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setTradeHubMode(tab.id)}
+                    className={`relative py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                      isActive
+                        ? 'text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.div
+                        layoutId="trade-hub-mode-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10 flex items-center gap-1.5">
+                      <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[var(--primary)]' : ''}`} />
+                      {tab.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <AnimatePresence mode="wait">
+              {tradeHubMode === 'swap' ? (
+                <motion.div
+                  key="hub-swap"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  <SwapCard
+                    isChartOpen={isChartOpen}
+                    onToggleChart={() => setIsChartOpen(!isChartOpen)}
+                    externalTokenIn={tokenIn}
+                    externalTokenOut={tokenOut}
+                    externalAmountIn={amountIn}
+                    onAmountInChanged={(amt) => setAmountIn(amt)}
+                    onQuoteChanged={(q) => setCurrentSwapRate(q.executionPrice)}
+                    onTokensChanged={(inTok, outTok) => {
+                      setTokenIn(inTok);
+                      setTokenOut(outTok);
+                    }}
+                  />
+                </motion.div>
+              ) : tradeHubMode === 'send' ? (
+                <SendCard key="hub-send" onOpenAuth={() => setIsAuthModalOpen(true)} />
+              ) : (
+                <BridgeCard key="hub-bridge" onOpenAuth={() => setIsAuthModalOpen(true)} />
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
@@ -162,6 +233,12 @@ export const SwapTerminalView: React.FC = () => {
       <SwapSettingsModal
         isOpen={isSettingsModalOpen}
         onClose={() => setIsSettingsModalOpen(false)}
+      />
+
+      {/* Web3 Auth Modal for Send/Bridge */}
+      <Web3AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
       />
     </div>
   );
