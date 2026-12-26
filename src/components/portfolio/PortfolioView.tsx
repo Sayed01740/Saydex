@@ -17,9 +17,15 @@ import {
   Copy,
   Check,
   AlertCircle,
+  Search,
+  ArrowLeftRight,
+  Send,
+  Eye,
+  Fingerprint,
 } from 'lucide-react';
 import { ALL_CHAINS } from '../../config/chains';
 import { WalletModal } from '../wallet/WalletModal';
+import { Web3AuthModal } from '../auth/Web3AuthModal';
 import { TokenBalanceResult } from '../../utils/balanceFetcher';
 
 export const PortfolioView: React.FC = () => {
@@ -31,12 +37,47 @@ export const PortfolioView: React.FC = () => {
     tokenBalances,
     fixWalletRpc,
     switchChain,
+    isReadOnly,
+    authMode,
+    profileAlias,
+    isVerifiedSession,
   } = useWallet();
 
   const { tokens, userPositions, transactions, setActiveView } = useProtocol();
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [txSearch, setTxSearch] = useState('');
+  const [txFilter, setTxFilter] = useState<'all' | 'swap' | 'send' | 'bridge' | 'liquidity'>('all');
+
+  const jumpToTrade = (tab: 'swap' | 'send' | 'bridge') => {
+    setActiveView('swap');
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: tab }));
+    }, 30);
+  };
+
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter((tx) => {
+      const matchesFilter =
+        txFilter === 'all'
+          ? true
+          : txFilter === 'liquidity'
+          ? ['add_liquidity', 'remove_liquidity', 'claim_fees'].includes(tx.type)
+          : tx.type === txFilter;
+      const q = txSearch.trim().toLowerCase();
+      if (!q) return matchesFilter;
+      return (
+        matchesFilter &&
+        (tx.title.toLowerCase().includes(q) ||
+          tx.description.toLowerCase().includes(q) ||
+          tx.hash.toLowerCase().includes(q) ||
+          tx.tokenIn?.symbol.toLowerCase().includes(q) ||
+          tx.tokenOut?.symbol.toLowerCase().includes(q))
+      );
+    });
+  }, [transactions, txFilter, txSearch]);
 
   const handleCopy = () => {
     if (!address) return;
@@ -119,17 +160,34 @@ export const PortfolioView: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-            Portfolio Terminal
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
+              Portfolio Terminal
+            </h1>
+            {isConnected && authMode === 'watch' && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--info-subtle)] text-[var(--info)] border border-[var(--info)]/30">
+                <Eye className="w-3 h-3" /> Watch Mode
+              </span>
+            )}
+            {isConnected && authMode === 'passkey' && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30">
+                <Fingerprint className="w-3 h-3" /> {profileAlias || 'Passkey'}
+              </span>
+            )}
+            {isConnected && isVerifiedSession && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/30">
+                <ShieldCheck className="w-3 h-3" /> Verified
+              </span>
+            )}
+          </div>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Real-time on-chain balance accounting and asset allocations across EVM networks.
+            Real-time on-chain balance accounting, multi-chain allocations, and activity history.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isConnected && (
             <button
               onClick={handleManualRefresh}
@@ -141,12 +199,14 @@ export const PortfolioView: React.FC = () => {
             </button>
           )}
 
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setActiveView('swap')}
-          >
-            Execute Trade
+          <Button variant="secondary" size="sm" onClick={() => jumpToTrade('send')} leftIcon={<Send className="w-3.5 h-3.5" />}>
+            Send
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => jumpToTrade('bridge')} leftIcon={<Layers className="w-3.5 h-3.5" />}>
+            Bridge
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => jumpToTrade('swap')} leftIcon={<ArrowLeftRight className="w-3.5 h-3.5" />}>
+            Swap
           </Button>
         </div>
       </div>
@@ -186,20 +246,20 @@ export const PortfolioView: React.FC = () => {
 
             <div className="max-w-md space-y-2">
               <h2 className="text-xl font-bold text-[var(--text-primary)]">
-                Connect a wallet to view portfolio
+                Sign in or watch an address
               </h2>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Connect your Web3 wallet (MetaMask, Coinbase, Phantom, Rabby, or WalletConnect) to view your live on-chain token balances, multi-chain assets, and LP positions. No mock data.
+                Connect your Web3 wallet, launch a Passkey session preview, or enter any 0x address in Read-Only Watch Mode to inspect live multi-chain balances.
               </p>
             </div>
 
             <Button
               variant="primary"
               size="lg"
-              onClick={() => setIsWalletModalOpen(true)}
+              onClick={() => setIsAuthModalOpen(true)}
               className="px-6 py-2.5 font-semibold text-sm shadow-md"
             >
-              Connect Wallet
+              Sign In / Connect
             </Button>
           </div>
 
@@ -371,62 +431,104 @@ export const PortfolioView: React.FC = () => {
             </div>
 
             {uniqueTokenHoldings.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-semibold text-[10px] tracking-wider">
-                    <tr>
-                      <th className="py-2.5 px-4">Asset</th>
-                      <th className="py-2.5 px-4">Network</th>
-                      <th className="py-2.5 px-4 text-right">Balance</th>
-                      <th className="py-2.5 px-4 text-right">USD Value</th>
-                      <th className="py-2.5 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
-                    {uniqueTokenHoldings.map((tok) => {
-                      const chain = ALL_CHAINS.find((c) => c.id === tok.chainId) || selectedChain;
-                      const matchedToken = tokens.find(
-                        (t) => t.symbol.toUpperCase() === tok.symbol.toUpperCase()
-                      );
+              <>
+                {/* Mobile Stacked Cards */}
+                <div className="md:hidden space-y-2.5">
+                  {uniqueTokenHoldings.map((tok) => {
+                    const chain = ALL_CHAINS.find((c) => c.id === tok.chainId) || selectedChain;
+                    const matchedToken = tokens.find(
+                      (t) => t.symbol.toUpperCase() === tok.symbol.toUpperCase()
+                    );
+                    return (
+                      <div
+                        key={`mob-${tok.key}`}
+                        className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-between gap-3"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <TokenIcon symbol={tok.symbol} icon={matchedToken?.icon} size="sm" />
+                          <div className="min-w-0">
+                            <div className="text-sm font-bold text-[var(--text-primary)] truncate">
+                              {tok.symbol}
+                            </div>
+                            <div className="text-[10px] text-[var(--text-tertiary)] truncate">
+                              {chain.shortName} • {tok.formatted}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-sm font-bold font-mono text-[var(--text-primary)]">
+                            ${tok.balanceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </div>
+                          <button
+                            onClick={() => jumpToTrade('swap')}
+                            className="text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+                          >
+                            Swap →
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                      return (
-                        <tr key={tok.key} className="hover:bg-[var(--bg-subtle)]/40 transition-colors">
-                          <td className="py-3 px-4 font-sans font-semibold">
-                            <div className="flex items-center gap-2.5">
-                              <TokenIcon symbol={tok.symbol} icon={matchedToken?.icon} size="sm" />
-                              <div>
-                                <span className="text-[var(--text-primary)]">{tok.symbol}</span>
-                                <div className="text-[10px] text-[var(--text-tertiary)] font-normal">
-                                  {matchedToken?.name || tok.symbol}
+                {/* Desktop / Tablet Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-semibold text-[10px] tracking-wider">
+                      <tr>
+                        <th className="py-2.5 px-4">Asset</th>
+                        <th className="py-2.5 px-4">Network</th>
+                        <th className="py-2.5 px-4 text-right">Balance</th>
+                        <th className="py-2.5 px-4 text-right">USD Value</th>
+                        <th className="py-2.5 px-4 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)] font-mono">
+                      {uniqueTokenHoldings.map((tok) => {
+                        const chain = ALL_CHAINS.find((c) => c.id === tok.chainId) || selectedChain;
+                        const matchedToken = tokens.find(
+                          (t) => t.symbol.toUpperCase() === tok.symbol.toUpperCase()
+                        );
+
+                        return (
+                          <tr key={tok.key} className="hover:bg-[var(--bg-subtle)]/40 transition-colors">
+                            <td className="py-3 px-4 font-sans font-semibold">
+                              <div className="flex items-center gap-2.5">
+                                <TokenIcon symbol={tok.symbol} icon={matchedToken?.icon} size="sm" />
+                                <div>
+                                  <span className="text-[var(--text-primary)]">{tok.symbol}</span>
+                                  <div className="text-[10px] text-[var(--text-tertiary)] font-normal">
+                                    {matchedToken?.name || tok.symbol}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4 font-sans">
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                              {chain.name}
-                            </span>
-                          </td>
-                          <td className="py-3 px-4 text-right font-semibold text-[var(--text-primary)]">
-                            {tok.formatted} {tok.symbol}
-                          </td>
-                          <td className="py-3 px-4 text-right font-bold text-[var(--text-primary)]">
-                            ${tok.balanceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                          </td>
-                          <td className="py-3 px-4 text-right font-sans">
-                            <button
-                              onClick={() => setActiveView('swap')}
-                              className="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[#090B0E] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition-all cursor-pointer"
-                            >
-                              Swap
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                            </td>
+                            <td className="py-3 px-4 font-sans">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                                {chain.name}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 text-right font-semibold text-[var(--text-primary)]">
+                              {tok.formatted} {tok.symbol}
+                            </td>
+                            <td className="py-3 px-4 text-right font-bold text-[var(--text-primary)]">
+                              ${tok.balanceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            </td>
+                            <td className="py-3 px-4 text-right font-sans">
+                              <button
+                                onClick={() => jumpToTrade('swap')}
+                                className="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[#090B0E] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition-all cursor-pointer"
+                              >
+                                Swap
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
               <div className="p-8 text-center space-y-3">
                 <div className="w-12 h-12 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] mx-auto flex items-center justify-center text-[var(--text-tertiary)]">
@@ -452,52 +554,108 @@ export const PortfolioView: React.FC = () => {
           </div>
 
           {/* Protocol Transaction History */}
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-4 shadow-xs space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                Recent On-Chain Activity
-              </h3>
-              <span className="text-xs text-[var(--text-tertiary)] font-mono">
-                {transactions.length} Transactions
-              </span>
+          <div className="saydex-card-elevated rounded-2xl p-4 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">
+                  Transaction History
+                </h3>
+                <span className="text-[11px] text-[var(--text-tertiary)] font-mono">
+                  {filteredTransactions.length} of {transactions.length} transactions
+                </span>
+              </div>
+
+              <div className="relative w-full sm:w-64">
+                <Search className="w-3.5 h-3.5 text-[var(--text-tertiary)] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={txSearch}
+                  onChange={(e) => setTxSearch(e.target.value)}
+                  placeholder="Search hash, token, action..."
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-app)] focus:border-[var(--primary)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
+                />
+              </div>
             </div>
 
-            {transactions.length > 0 ? (
-              <div className="divide-y divide-[var(--border-subtle)]">
-                {transactions.map((tx) => (
-                  <div
-                    key={tx.id}
-                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+            {/* Filter Chips */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'swap', label: 'Swaps' },
+                  { id: 'send', label: 'Sends' },
+                  { id: 'bridge', label: 'Bridges' },
+                  { id: 'liquidity', label: 'Liquidity' },
+                ] as const
+              ).map((chip) => {
+                const active = txFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setTxFilter(chip.id)}
+                    className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                      active
+                        ? 'bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/40'
+                        : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-app)]'
+                    }`}
                   >
-                    <div>
-                      <div className="font-semibold text-sm text-[var(--text-primary)]">
-                        {tx.title}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-tertiary)] mt-0.5">
-                        {tx.description}
-                      </div>
-                    </div>
+                    {chip.label}
+                  </button>
+                );
+              })}
+            </div>
 
-                    <div className="flex items-center gap-3 font-mono text-[11px]">
-                      <span className="text-[var(--text-tertiary)]">
-                        ~${tx.gasCostUSD.toFixed(2)} Gas
-                      </span>
-                      <a
-                        href={tx.explorerUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-[var(--primary)] hover:underline"
-                      >
-                        <span>{formatAddress(tx.hash, 6)}</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+            {filteredTransactions.length > 0 ? (
+              <div className="divide-y divide-[var(--border-subtle)]">
+                {filteredTransactions.map((tx) => {
+                  const statusColor =
+                    tx.status === 'confirmed' || tx.status === 'signed'
+                      ? 'bg-[var(--success-subtle)] text-[var(--success)] border-[var(--success)]/30'
+                      : tx.status === 'pending'
+                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                      : 'bg-[var(--error-subtle)] text-[var(--error)] border-[var(--error)]/30';
+
+                  return (
+                    <div
+                      key={tx.id}
+                      className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="space-y-0.5 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-sm text-[var(--text-primary)]">
+                            {tx.title}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${statusColor}`}>
+                            {tx.status}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[var(--text-tertiary)] truncate">
+                          {tx.description}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between sm:justify-end gap-3 font-mono text-[11px] shrink-0">
+                        <span className="text-[var(--text-tertiary)]">
+                          ~${tx.gasCostUSD.toFixed(2)} Gas
+                        </span>
+                        <a
+                          href={tx.explorerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-[var(--primary)] hover:underline"
+                        >
+                          <span>{formatAddress(tx.hash, 6)}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="py-6 text-center text-xs text-[var(--text-tertiary)]">
-                No recent transactions executed from this session.
+                No matching transactions found.
               </div>
             )}
           </div>
@@ -508,6 +666,12 @@ export const PortfolioView: React.FC = () => {
       <WalletModal
         isOpen={isWalletModalOpen}
         onClose={() => setIsWalletModalOpen(false)}
+      />
+
+      {/* Web3 Auth Modal */}
+      <Web3AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
       />
     </div>
   );
