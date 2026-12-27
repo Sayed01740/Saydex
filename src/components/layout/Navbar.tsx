@@ -32,6 +32,7 @@ import {
   Eye,
   Fingerprint,
   Search,
+  Loader2,
 } from 'lucide-react';
 import { CommandPaletteModal } from '../common/CommandPaletteModal';
 
@@ -67,6 +68,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [availableChains, setAvailableChains] = useState<Chain[]>(getAllChains());
+  const [liveActivity, setLiveActivity] = useState<{ id: string; label: string; stage: string } | null>(null);
+
+  React.useEffect(() => {
+    const onActivity = (e: Event) => {
+      const detail = (e as CustomEvent<{ id: string; label: string; stage: string } | null>).detail;
+      setLiveActivity(detail || null);
+    };
+    window.addEventListener('saydex_live_activity', onActivity);
+    return () => window.removeEventListener('saydex_live_activity', onActivity);
+  }, []);
 
   // Global Cmd+K / Ctrl+K keyboard shortcut
   React.useEffect(() => {
@@ -142,6 +153,23 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
 
           {/* Right: Network Selector, Wallet, Theme & Controls */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Persistent Live Activity Tracker Pill */}
+            <AnimatePresence>
+              {liveActivity && (
+                <motion.button
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  type="button"
+                  onClick={() => setActiveView('swap')}
+                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/40 text-[11px] font-semibold text-[var(--primary)] cursor-pointer"
+                  title={liveActivity.label}
+                >
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span className="max-w-[130px] truncate">{liveActivity.stage}</span>
+                </motion.button>
+              )}
+            </AnimatePresence>
 
             {/* Network Selector Dropdown with Integrated Testnet Badge */}
             <div className="relative shrink-0">

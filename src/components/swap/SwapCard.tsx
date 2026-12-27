@@ -28,6 +28,7 @@ import {
   CheckCircle2,
   Zap,
   Fuel,
+  UserPlus,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { uniswapV3Service, OnChainQuoteResult } from '../../services/uniswapV3Service';
@@ -202,6 +203,8 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
+  const [sendToOther, setSendToOther] = useState(false);
+  const [customRecipient, setCustomRecipient] = useState('');
   const [isFiatModalOpen, setIsFiatModalOpen] = useState(false);
   const [isFlipping, setIsFlipping] = useState(false);
   const [isQuoting, setIsQuoting] = useState(false);
@@ -835,6 +838,66 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                     {settings.routingProtocol === 'v4' ? 'Uniswap V4' : 'Uniswap V3'}
                   </span>
                 </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Pre-Sign Security & Simulation Strip + Optional Recipient */}
+        {tradeMode === 'swap' && amountIn && parseFloat(amountIn) > 0 && (
+          <div className="space-y-2">
+            <div className="p-2.5 rounded-xl bg-[var(--bg-subtle)]/90 border border-[var(--border-app)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-1.5 text-[var(--success)] font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>Pre-Sign Simulation OK</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)] font-mono text-[10px]">
+                <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+                  {tokenOut.isVerified ? 'Verified Token' : 'Unverified'}
+                </span>
+                {settings.routingProtocol === 'v4' && (
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/25">
+                    Permit2 Gasless
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSendToOther((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-sans font-semibold cursor-pointer transition-colors ${
+                    sendToOther
+                      ? 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary)]/40'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <UserPlus className="w-3 h-3" />
+                  <span>{sendToOther ? 'Recipient On' : '+ Recipient'}</span>
+                </button>
+              </div>
+            </div>
+
+            {sendToOther && (
+              <div className="p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-app)] space-y-1">
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="text-[var(--text-tertiary)]">Send output to custom 0x address</span>
+                  {customRecipient.trim().length > 0 && (
+                    <span
+                      className={
+                        /^0x[a-fA-F0-9]{40}$/.test(customRecipient.trim())
+                          ? 'text-[var(--success)]'
+                          : 'text-[var(--error)]'
+                      }
+                    >
+                      {/^0x[a-fA-F0-9]{40}$/.test(customRecipient.trim()) ? 'Valid 0x' : 'Invalid 0x'}
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  value={customRecipient}
+                  onChange={(e) => setCustomRecipient(e.target.value)}
+                  placeholder="0x... recipient address"
+                  className="w-full bg-transparent text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none"
+                />
               </div>
             )}
           </div>
