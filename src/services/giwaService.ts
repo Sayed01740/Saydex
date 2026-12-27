@@ -1,5 +1,3 @@
-import { ethers } from 'ethers';
-
 /**
  * GIWA Chain Ecosystem Service
  * Built for Dunamu / Upbit Ethereum Layer 2 Network (Chain ID: 91342)
@@ -31,16 +29,6 @@ export const GIWA_CONSTANTS = {
 };
 
 class GiwaService {
-  private flashblocksProvider: ethers.JsonRpcProvider | null = null;
-
-  constructor() {
-    try {
-      this.flashblocksProvider = new ethers.JsonRpcProvider(GIWA_CONSTANTS.flashblocksRpcUrl);
-    } catch {
-      this.flashblocksProvider = null;
-    }
-  }
-
   /**
    * Check if current chain is GIWA Sepolia
    */
@@ -53,10 +41,13 @@ class GiwaService {
    */
   public async getLatestFlashblockNumber(): Promise<number | null> {
     try {
-      if (!this.flashblocksProvider) {
-        this.flashblocksProvider = new ethers.JsonRpcProvider(GIWA_CONSTANTS.flashblocksRpcUrl);
-      }
-      return await this.flashblocksProvider.getBlockNumber();
+      const res = await fetch(GIWA_CONSTANTS.flashblocksRpcUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber', params: [] }),
+      });
+      const json = await res.json();
+      return json?.result ? parseInt(json.result, 16) : null;
     } catch (err) {
       console.warn('[GIWA] Flashblocks RPC query error:', err);
       return null;

@@ -1,15 +1,39 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useProtocol } from './context/ProtocolContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { MobileNav } from './components/layout/MobileNav';
 import { ToastContainer } from './components/common/ToastContainer';
 import { SwapTerminalView } from './components/swap/SwapTerminalView';
-import { ExploreView } from './components/explore/ExploreView';
-import { PoolsView } from './components/pools/PoolsView';
-import { PortfolioView } from './components/portfolio/PortfolioView';
-import { DocsView } from './components/docs/DocsView';
 import { motion, AnimatePresence } from 'motion/react';
+
+const ExploreView = lazy(() =>
+  import('./components/explore/ExploreView').then((m) => ({ default: m.ExploreView }))
+);
+const PoolsView = lazy(() =>
+  import('./components/pools/PoolsView').then((m) => ({ default: m.PoolsView }))
+);
+const PortfolioView = lazy(() =>
+  import('./components/portfolio/PortfolioView').then((m) => ({ default: m.PortfolioView }))
+);
+const DocsView = lazy(() =>
+  import('./components/docs/DocsView').then((m) => ({ default: m.DocsView }))
+);
+
+const ViewSkeleton = () => (
+  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="h-10 w-64 rounded-xl bg-[var(--bg-surface)] shimmer-wave border border-[var(--border-app)]" />
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {[0, 1, 2].map((i) => (
+        <div
+          key={i}
+          className="h-36 rounded-2xl bg-[var(--bg-surface)] shimmer-wave border border-[var(--border-app)]"
+        />
+      ))}
+    </div>
+    <div className="h-64 rounded-2xl bg-[var(--bg-surface)] shimmer-wave border border-[var(--border-app)]" />
+  </div>
+);
 
 export default function App() {
   const { activeView } = useProtocol();
@@ -47,7 +71,9 @@ export default function App() {
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            {renderActiveView()}
+            <Suspense fallback={<ViewSkeleton />}>
+              {renderActiveView()}
+            </Suspense>
           </motion.div>
         </AnimatePresence>
       </main>

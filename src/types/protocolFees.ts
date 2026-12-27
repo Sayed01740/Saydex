@@ -33,7 +33,7 @@ export interface FeeSourceAdapter {
 export interface FirepitAuction {
   id: string;
   chainId: ChainId;
-  status: 'open' | 'settling' | 'completed';
+  status: 'open' | 'settling' | 'completed' | 'settled';
   lotNumber: number;
   currentUniPriceTokens: number;
   currentUniPriceUSD: number;

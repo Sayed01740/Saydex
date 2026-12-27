@@ -100,8 +100,8 @@ function getNativeAssetPrice(chain: Chain, tokens: Token[]): number {
     chainId: chain.id,
     symbol: chain.nativeCurrency.symbol,
   } as any);
-  if (live?.priceUsd && live.priceUsd > 0) {
-    return live.priceUsd;
+  if (live?.priceUSD && live.priceUSD > 0) {
+    return live.priceUSD;
   }
 
   // 2. Check tokens list for matching native token on this chain
@@ -130,7 +130,7 @@ function getNativeAssetPrice(chain: Chain, tokens: Token[]): number {
     chainId: 1,
     symbol: chain.nativeCurrency.symbol,
   } as any);
-  if (globalLive?.priceUsd && globalLive.priceUsd > 0) return globalLive.priceUsd;
+  if (globalLive?.priceUSD && globalLive.priceUSD > 0) return globalLive.priceUSD;
 
   return 0;
 }
@@ -350,7 +350,7 @@ export async function fetchAllMultiChainBalances(
         tokenPrice = token.priceUSD;
       } else {
         const live = livePriceService.getCachedPrice(token);
-        tokenPrice = live?.priceUsd || 0;
+        tokenPrice = live?.priceUSD || 0;
       }
     }
     const usdVal = isTestnet ? 0 : safeBal * tokenPrice;

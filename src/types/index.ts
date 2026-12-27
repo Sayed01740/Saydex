@@ -77,7 +77,7 @@ export interface Token {
   tvlUSD?: number;
   isVerified: boolean;
   isPopular?: boolean;
-  category?: 'defi' | 'stablecoin' | 'layer2' | 'lst' | 'ai' | 'meme' | 'native';
+  category?: 'defi' | 'stablecoin' | 'layer2' | 'lst' | 'ai' | 'meme' | 'native' | 'yield';
   tokenListSource?: 'Uniswap Default' | 'Uniswap Extended' | 'CoinGecko' | 'Custom Imported' | 'Uniswap Sepolia Verified' | 'Base Sepolia Verified' | 'Arbitrum Sepolia Verified' | 'OP Sepolia Verified' | 'Unichain Verified' | string;
   riskAudit?: TokenRiskAudit;
 }
@@ -182,7 +182,7 @@ export type TransactionStatus =
 export interface ActiveTransactionMonitor {
   id: string;
   hash: string;
-  type: 'swap' | 'add_liquidity' | 'remove_liquidity' | 'claim_fees' | 'launch_participate' | 'universal_router' | 'permit2';
+  type: 'swap' | 'send' | 'bridge' | 'add_liquidity' | 'remove_liquidity' | 'claim_fees' | 'launch_participate' | 'universal_router' | 'permit2';
   title: string;
   description: string;
   status: TransactionLifecycleStage;

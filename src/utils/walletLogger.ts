@@ -9,7 +9,8 @@ export type LogCategory =
   | 'TRANSACTION_LIFECYCLE'
   | 'RPC_DISPATCH'
   | 'RPC_FAILOVER'
-  | 'ROUTING_QUERY';
+  | 'ROUTING_QUERY'
+  | 'PERMIT2_ALLOWANCE';
 
 export interface WalletTraceLog {
   id: string;
