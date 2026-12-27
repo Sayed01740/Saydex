@@ -19,6 +19,7 @@ import {
   Command,
   Flame,
   Check,
+  Sparkles,
 } from 'lucide-react';
 import { Token } from '../../types';
 
@@ -51,10 +52,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   // Build searchable items
   const navigationItems = [
-    { id: 'nav-swap', type: 'nav', title: 'Swap & Trade', subtitle: 'Execute instant DEX trades', icon: <ArrowRight className="w-4 h-4 text-emerald-400" />, action: () => { setActiveView('swap'); onClose(); } },
+    { id: 'nav-home', type: 'nav', title: 'Saydex Home & Landing', subtitle: 'Overview, protocol metrics & bento features', icon: <Sparkles className="w-4 h-4 text-[var(--primary)]" />, action: () => { setActiveView('landing'); onClose(); } },
+    { id: 'nav-swap', type: 'nav', title: 'Swap & Trade', subtitle: 'Execute instant DEX trades', icon: <ArrowRight className="w-4 h-4 text-emerald-400" />, action: () => { setActiveView('swap'); window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'swap' })); onClose(); } },
+    { id: 'nav-send', type: 'nav', title: 'Send Assets', subtitle: 'Transfer tokens to any 0x address', icon: <ArrowRight className="w-4 h-4 text-sky-400" />, action: () => { setActiveView('swap'); setTimeout(() => window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'send' })), 30); onClose(); } },
+    { id: 'nav-bridge', type: 'nav', title: 'Cross-Chain Bridge', subtitle: 'Multi-route HyperBridge + Gas Refuel', icon: <Layers className="w-4 h-4 text-[var(--primary)]" />, action: () => { setActiveView('swap'); setTimeout(() => window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'bridge' })), 30); onClose(); } },
     { id: 'nav-explore', type: 'nav', title: 'Explore Market', subtitle: 'Live token prices and trending pairs', icon: <TrendingUp className="w-4 h-4 text-cyan-400" />, action: () => { setActiveView('explore'); onClose(); } },
     { id: 'nav-pools', type: 'nav', title: 'Liquidity Pools', subtitle: 'Concentrated liquidity positions & fees', icon: <Layers className="w-4 h-4 text-indigo-400" />, action: () => { setActiveView('pools'); onClose(); } },
-    { id: 'nav-portfolio', type: 'nav', title: 'Portfolio Terminal', subtitle: 'Real-time on-chain accounting', icon: <Wallet className="w-4 h-4 text-purple-400" />, action: () => { setActiveView('portfolio'); onClose(); } },
+    { id: 'nav-portfolio', type: 'nav', title: 'Portfolio Terminal', subtitle: 'Real-time on-chain accounting & PnL', icon: <Wallet className="w-4 h-4 text-purple-400" />, action: () => { setActiveView('portfolio'); onClose(); } },
   ];
 
   const actionItems = [

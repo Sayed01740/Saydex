@@ -9,6 +9,8 @@ import {
   ShieldAlert,
   ChevronDown,
   Clock,
+  BookMarked,
+  Plus,
 } from 'lucide-react';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
@@ -21,6 +23,12 @@ interface SendCardProps {
 }
 
 const RECENT_RECIPIENTS_KEY = 'saydex_recent_recipients';
+const ADDRESS_BOOK_KEY = 'saydex_address_book';
+
+interface ContactEntry {
+  label: string;
+  address: string;
+}
 
 export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
   const {
@@ -66,6 +74,30 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
       return [];
     }
   });
+  const [contacts, setContacts] = useState<ContactEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(ADDRESS_BOOK_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [newContactLabel, setNewContactLabel] = useState('');
+  const [showSaveContact, setShowSaveContact] = useState(false);
+
+  const handleSaveContact = () => {
+    const cleanAddr = recipient.trim();
+    const cleanLabel = newContactLabel.trim() || formatAddress(cleanAddr, 4);
+    if (!/^0x[a-fA-F0-9]{40}$/.test(cleanAddr)) return;
+    const next = [
+      { label: cleanLabel, address: cleanAddr },
+      ...contacts.filter((c) => c.address.toLowerCase() !== cleanAddr.toLowerCase()),
+    ].slice(0, 6);
+    setContacts(next);
+    localStorage.setItem(ADDRESS_BOOK_KEY, JSON.stringify(next));
+    setNewContactLabel('');
+    setShowSaveContact(false);
+  };
 
   const activeToken =
     chainTokens.find((t) => t.symbol === selectedSymbol) || chainTokens[0];
@@ -318,6 +350,55 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
             <Clipboard className="w-3 h-3" /> Paste
           </button>
         </div>
+
+        {isRecipientValid && (
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            {!showSaveContact ? (
+              <button
+                type="button"
+                onClick={() => setShowSaveContact(true)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--primary)] hover:underline cursor-pointer"
+              >
+                <Plus className="w-3 h-3" /> Save to Address Book
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5 w-full">
+                <input
+                  type="text"
+                  value={newContactLabel}
+                  onChange={(e) => setNewContactLabel(e.target.value)}
+                  placeholder="Contact label (e.g. Ledger)"
+                  className="flex-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-app)] text-[11px] text-[var(--text-primary)] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveContact}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[#090B0E] text-[11px] font-bold cursor-pointer"
+                >
+                  Save
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {contacts.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            <span className="text-[10px] text-[var(--text-tertiary)] inline-flex items-center gap-1">
+              <BookMarked className="w-3 h-3 text-[var(--primary)]" /> Contacts:
+            </span>
+            {contacts.map((c) => (
+              <button
+                key={c.address}
+                type="button"
+                onClick={() => setRecipient(c.address)}
+                className="px-2 py-0.5 rounded-md bg-[var(--primary-subtle)] border border-[var(--primary)]/30 text-[10px] font-semibold text-[var(--primary)] cursor-pointer"
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {recentRecipients.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
