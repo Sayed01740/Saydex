@@ -90,6 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
     }
   }, []);
   const primaryNavItems = [
+    { id: 'landing', label: 'Home' },
     { id: 'swap', label: 'Trade' },
     { id: 'explore', label: 'Explore' },
     { id: 'pools', label: 'Pools' },
@@ -104,8 +105,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
           {/* Left: Brand & Main Navigation */}
           <div className="flex items-center gap-3 sm:gap-6 lg:gap-8 shrink-0">
             <button
-              onClick={() => setActiveView('swap')}
+              onClick={() => setActiveView('landing')}
               className="cursor-pointer focus:outline-none shrink-0 saydex-focus-ring rounded-xl"
+              title="Saydex Home"
             >
               <BrandLogo size="md" showText={false} />
             </button>

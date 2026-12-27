@@ -87,7 +87,8 @@ export type ActiveView = 'landing' | 'swap' | 'explore' | 'pools' | 'positions' 
 
 export function getViewFromPath(pathname: string): ActiveView {
   const clean = pathname.toLowerCase().replace(/^\/+|\/+$/g, '').split('/')[0];
-  if (!clean || clean === 'swap' || clean === 'trade') return 'swap';
+  if (!clean || clean === 'landing' || clean === 'home') return 'landing';
+  if (clean === 'swap' || clean === 'trade') return 'swap';
   if (clean === 'explore') return 'explore';
   if (clean === 'pools' || clean === 'pool') return 'pools';
   if (clean === 'positions' || clean === 'position') return 'positions';

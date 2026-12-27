@@ -7,6 +7,9 @@ import { ToastContainer } from './components/common/ToastContainer';
 import { SwapTerminalView } from './components/swap/SwapTerminalView';
 import { motion, AnimatePresence } from 'motion/react';
 
+const HeroSection = lazy(() =>
+  import('./components/landing/HeroSection').then((m) => ({ default: m.HeroSection }))
+);
 const ExploreView = lazy(() =>
   import('./components/explore/ExploreView').then((m) => ({ default: m.ExploreView }))
 );
@@ -40,6 +43,8 @@ export default function App() {
 
   const renderActiveView = () => {
     switch (activeView) {
+      case 'landing':
+        return <HeroSection />;
       case 'swap':
         return <SwapTerminalView />;
       case 'explore':
