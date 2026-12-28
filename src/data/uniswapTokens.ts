@@ -1432,22 +1432,6 @@ export const UNISWAP_TOKENS: Token[] = [
     tokenListSource: 'Uniswap Default',
   },
 
-  // --- PROTOCOL GOVERNANCE ---
-  {
-    address: '0x0000000000000000000000000000000000000001',
-    chainId: 1,
-    symbol: 'SAYDEX',
-    name: 'Saydex Protocol',
-    decimals: 18,
-    icon: '/SAYDEX_logo.svg',
-    priceUSD: 0, // No listed market yet
-    change24h: 0,
-    isVerified: true,
-    isPopular: true,
-    category: 'defi',
-    tokenListSource: 'Uniswap Extended',
-  },
-
   // --- UNVERIFIED / HIGH RISK TOKENS (For Security Audits) ---
   {
     address: '0x9999999999999999999999999999999999999999',

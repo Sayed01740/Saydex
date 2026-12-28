@@ -40,7 +40,6 @@ const BASE_POOLS_BY_CHAIN: Record<number, Array<{
     { token0Symbol: 'WETH', token1Symbol: 'USDC', feeTier: 500, baseTvl: 284000000, baseVol: 185000000 },
     { token0Symbol: 'WETH', token1Symbol: 'USDT', feeTier: 500, baseTvl: 195000000, baseVol: 120000000 },
     { token0Symbol: 'WBTC', token1Symbol: 'WETH', feeTier: 3000, baseTvl: 165000000, baseVol: 84000000 },
-    { token0Symbol: 'SAYDEX', token1Symbol: 'WETH', feeTier: 3000, baseTvl: 45000000, baseVol: 18000000 },
     { token0Symbol: 'USDC', token1Symbol: 'USDT', feeTier: 100, baseTvl: 410000000, baseVol: 240000000 },
     { token0Symbol: 'LINK', token1Symbol: 'WETH', feeTier: 3000, baseTvl: 32000000, baseVol: 14000000 },
     { token0Symbol: 'UNI', token1Symbol: 'WETH', feeTier: 3000, baseTvl: 28000000, baseVol: 9500000 },
@@ -74,14 +73,12 @@ const BASE_POOLS_BY_CHAIN: Record<number, Array<{
   // Ethereum Sepolia Testnet (11155111)
   11155111: [
     { token0Symbol: 'ETH', token1Symbol: 'USDC', feeTier: 500, baseTvl: 850000, baseVol: 240000 },
-    { token0Symbol: 'SAYDEX', token1Symbol: 'ETH', feeTier: 3000, baseTvl: 420000, baseVol: 180000 },
     { token0Symbol: 'WBTC', token1Symbol: 'ETH', feeTier: 3000, baseTvl: 650000, baseVol: 140000 },
     { token0Symbol: 'LINK', token1Symbol: 'ETH', feeTier: 3000, baseTvl: 220000, baseVol: 65000 },
   ],
   // Base Sepolia Testnet (84532)
   84532: [
     { token0Symbol: 'ETH', token1Symbol: 'USDC', feeTier: 500, baseTvl: 480000, baseVol: 190000 },
-    { token0Symbol: 'SAYDEX', token1Symbol: 'ETH', feeTier: 3000, baseTvl: 290000, baseVol: 95000 },
   ],
   // Arbitrum Sepolia Testnet (421614)
   421614: [

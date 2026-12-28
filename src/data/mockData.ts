@@ -9,21 +9,20 @@ export const TOKENS: Token[] = UNISWAP_TOKENS;
 const tokETH = UNISWAP_TOKENS.find((t) => t.symbol === 'ETH') || UNISWAP_TOKENS[0];
 const tokUSDC = UNISWAP_TOKENS.find((t) => t.symbol === 'USDC') || UNISWAP_TOKENS[4];
 const tokWBTC = UNISWAP_TOKENS.find((t) => t.symbol === 'WBTC') || UNISWAP_TOKENS[2];
-const tokSAYDEX = UNISWAP_TOKENS.find((t) => t.symbol === 'SAYDEX') || UNISWAP_TOKENS[3];
 const tokUSDT = UNISWAP_TOKENS.find((t) => t.symbol === 'USDT') || UNISWAP_TOKENS[5];
 const tokLINK = UNISWAP_TOKENS.find((t) => t.symbol === 'LINK') || UNISWAP_TOKENS[8];
 const tokUNI = UNISWAP_TOKENS.find((t) => t.symbol === 'UNI') || UNISWAP_TOKENS[3];
 const tokWETH_GIWA = UNISWAP_TOKENS.find((t) => t.chainId === 91342 && t.symbol === 'WETH') || tokETH;
 const tokVTK_GIWA = UNISWAP_TOKENS.find((t) => t.chainId === 91342 && t.symbol === 'VTK') || tokUSDC;
-const tokSAYDEX_GIWA = UNISWAP_TOKENS.find((t) => t.chainId === 91342 && t.symbol === 'SAYDEX') || tokSAYDEX;
+const tokSAYDEX_GIWA = UNISWAP_TOKENS.find((t) => t.chainId === 91342 && t.symbol === 'SAYDEX')!;
 
 const tokUSDC_ARC_MAINNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042 && t.symbol === 'USDC') || tokUSDC;
-const tokSAYDEX_ARC_MAINNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042 && t.symbol === 'SAYDEX') || tokSAYDEX;
+const tokSAYDEX_ARC_MAINNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042 && t.symbol === 'SAYDEX')!;
 const tokEURC_ARC_MAINNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042 && t.symbol === 'EURC') || tokUSDC;
 const tokUSYC_ARC_MAINNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042 && t.symbol === 'USYC') || tokUSDC;
 
 const tokUSDC_ARC_TESTNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042002 && t.symbol === 'USDC') || tokUSDC;
-const tokSAYDEX_ARC_TESTNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042002 && t.symbol === 'SAYDEX') || tokSAYDEX;
+const tokSAYDEX_ARC_TESTNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042002 && t.symbol === 'SAYDEX')!;
 const tokEURC_ARC_TESTNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042002 && t.symbol === 'EURC') || tokUSDC;
 const tokUSYC_ARC_TESTNET = UNISWAP_TOKENS.find((t) => t.chainId === 5042002 && t.symbol === 'USYC') || tokUSDC;
 
@@ -76,28 +75,6 @@ export const MOCK_POOLS: LiquidityPool[] = [
       { price: 28.0, depth: 85 },
       { price: 30.0, depth: 45 },
       { price: 32.5, depth: 22 },
-    ],
-  },
-  {
-    id: 'saydex-eth-030',
-    chainId: 1,
-    token0: tokSAYDEX,
-    token1: tokETH,
-    feeTier: 3000,
-    feePercent: 0.30,
-    tvlUSD: 310000000,
-    volume24hUSD: 85000000,
-    fees24hUSD: 255000,
-    apr: 42.6,
-    currentPrice: 0.00425,
-    priceRangeMin: 0.0035,
-    priceRangeMax: 0.0055,
-    liquidityDistribution: [
-      { price: 0.0032, depth: 25 },
-      { price: 0.0038, depth: 60 },
-      { price: 0.00425, depth: 100 },
-      { price: 0.0048, depth: 70 },
-      { price: 0.0056, depth: 30 },
     ],
   },
   {
