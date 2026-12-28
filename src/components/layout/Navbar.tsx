@@ -114,9 +114,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-[var(--border-app)] saydex-glass-panel transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-5 xl:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand & Main Navigation */}
-          <div className="flex items-center gap-3 sm:gap-6 lg:gap-8 shrink-0">
+          <div className="flex items-center gap-3 sm:gap-6 lg:gap-4 xl:gap-8 shrink-0">
             <button
               onClick={() => setActiveView('landing')}
               className="cursor-pointer focus:outline-none shrink-0 saydex-focus-ring rounded-xl"
@@ -127,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             </button>
 
             {/* Desktop Navigation */}
-            <nav aria-label="Main" className="hidden lg:flex items-center gap-1 shrink-0 p-1 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-app)]">
+            <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0 p-1 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-app)]">
               {primaryNavItems.map((item) => {
                 const isActive = activeView === item.id || (item.id === 'pools' && activeView === 'positions');
                 return (
@@ -136,7 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                     onClick={() => setActiveView(item.id)}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative px-3 xl:px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
+                    className={`relative px-2.5 xl:px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
                       isActive
                         ? 'text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -167,11 +167,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                   exit={{ opacity: 0, scale: 0.9 }}
                   type="button"
                   onClick={() => setActiveView('swap')}
-                  className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/40 text-[11px] font-semibold text-[var(--primary)] cursor-pointer"
+                  aria-label={liveActivity.stage}
+                  className="hidden md:flex lg:max-xl:hidden items-center gap-1.5 px-2 py-2 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/40 text-[11px] font-semibold text-[var(--primary)] cursor-pointer"
                   title={liveActivity.label}
                 >
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  <span className="max-w-[130px] truncate">{liveActivity.stage}</span>
                 </motion.button>
               )}
             </AnimatePresence>
@@ -209,7 +209,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                   </span>
                 )}
                 {isChainMismatch && <AlertCircle className="w-3 h-3 text-amber-400 shrink-0" />}
-                <ChevronDown className="w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0" />
+                <ChevronDown className={`w-3.5 h-3.5 text-[var(--text-tertiary)] shrink-0 ${isConnected ? 'max-sm:hidden' : ''}`} />
               </button>
 
               {isChainDropdownOpen && (
@@ -303,8 +303,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               aria-label="Search"
             >
               <Search className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Search</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-mono">
+              {!isConnected && <span className="hidden xl:inline">Search</span>}
+              <kbd className={`${isConnected ? 'hidden' : 'lg:max-xl:hidden'} px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-mono`}>
                 {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
               </kbd>
             </button>
@@ -315,6 +315,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                 onClick={() => setIsWalletModalOpen(true)}
                 className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition text-xs font-semibold text-[var(--text-primary)] cursor-pointer shadow-xs shrink-0 spring-tactile"
               >
+                <span className="max-sm:hidden shrink-0">
                 {authMode === 'watch' ? (
                   <Eye className="w-3.5 h-3.5 text-[var(--info)] shrink-0" />
                 ) : authMode === 'passkey' ? (
@@ -322,10 +323,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                 ) : (
                   <WalletIcon type={walletProvider || 'injected'} size="sm" className="rounded-md" />
                 )}
-                <span className="hidden md:inline text-[var(--text-secondary)] font-mono text-[11px]">
+                </span>
+                <span className="hidden xl:inline text-[var(--text-secondary)] font-mono text-[11px]">
                   {ethBalance.toFixed(3)} {selectedChain.nativeCurrency.symbol}
                 </span>
-                <span className="font-mono px-1 sm:px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] sm:text-[11px] max-w-[96px] truncate">
+                <span className="font-mono px-1 sm:px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] sm:text-[11px] max-w-[78px] sm:max-w-[90px] truncate">
                   {profileAlias || ensName || formatAddress(address, 3)}
                 </span>
                 {isReadOnly && (
