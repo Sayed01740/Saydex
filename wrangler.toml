@@ -1,10 +1,11 @@
 # Cloudflare Workers: serves the Vite build in dist/ as a single-page app.
-# The live domain is attached in the Cloudflare dashboard, not here, so a deploy
-# from this file alone only updates the workers.dev address.
+# Pushes to main are built and deployed by Cloudflare. www.saydex.site is routed to
+# this Worker in the Cloudflare dashboard, so every deploy goes live there.
 name = "saydex"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 workers_dev = true
+preview_urls = false
 
 [assets]
 directory = "./dist"
