@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
-import { BrandLogo } from '../common/BrandLogo';
+import { BrandHero, BrandLogo } from '../common/BrandLogo';
 import {
   BookOpen,
   ArrowRight,
@@ -195,18 +195,8 @@ export const DocsView: React.FC = () => {
         /* PORTAL OVERVIEW (Docusaurus / AchSwap style) */
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 page-rise">
           {/* Hero Section */}
-          <div className="text-center space-y-6 max-w-3xl mx-auto">
-            {/* Saydex Official Brand Logo */}
-            <div className="flex justify-center">
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-sm inline-flex items-center justify-center hover:border-[var(--primary)]/40 transition-colors">
-                <BrandLogo size="xl" showText={true} />
-              </div>
-            </div>
-
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/25 text-xs font-semibold text-[var(--primary)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
-              SAYDEX Official Documentation
-            </div>
+          <div className="text-center space-y-7 max-w-3xl mx-auto">
+            <BrandHero />
 
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.1] text-[var(--text-primary)] text-balance">
               How Saydex <span className="landing-gradient">/works</span>
@@ -399,7 +389,7 @@ export const DocsView: React.FC = () => {
           {/* Left Sidebar */}
           <aside className="w-full lg:w-72 shrink-0 space-y-6">
             <div className="flex items-center justify-between px-1">
-              <BrandLogo size="sm" showText={true} />
+              <BrandLogo size="sm" />
               <span className="text-[11px] font-mono text-[var(--text-tertiary)] uppercase tracking-wider">Docs v3.2</span>
             </div>
 

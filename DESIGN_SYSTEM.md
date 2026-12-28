@@ -101,4 +101,6 @@ Use `--on-primary` for text on a primary fill, and keep text at 11px or larger.
 
 ## Home page
 
+**Logo:** use `BrandLogo` (crystal and name), `BrandMark` or `BrandHero` from `src/components/common/BrandLogo.tsx`. It is always transparent: no box, tile or version badge around it.
+
 The whole site shares the home page's look: Bricolage Grotesque headings and buttons, a two-tone page title (`PageHeader`: `Explore /tokens`), pill buttons and tabs, near-black green surfaces, panels lit from the top edge (`.glow-card`), the string field behind the page top, and sections that rise in (`.page-rise`). There is one accent: older blue, indigo, purple and cyan classes resolve to `--primary`; network, token and wallet logos keep their own colours. Every animation stops under `prefers-reduced-motion`. All figures come from the token list, the chain list or live prices; do not add invented user counts, ratings or awards.

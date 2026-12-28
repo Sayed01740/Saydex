@@ -123,7 +123,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               title="Saydex home"
               aria-label="Saydex home"
             >
-              <BrandLogo size="md" showText={false} />
+              <BrandLogo />
             </button>
 
             {/* Desktop Navigation */}
@@ -404,7 +404,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             >
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
-                  <BrandLogo size="sm" showText />
+                  <BrandLogo size="sm" />
                   <button
                     type="button"
                     onClick={() => setIsMobileMenuOpen(false)}

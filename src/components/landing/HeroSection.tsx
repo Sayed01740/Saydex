@@ -6,6 +6,7 @@ import { ALL_CHAINS } from '../../config/chains';
 import { formatPercent, formatTokenPrice } from '../../utils/format';
 import type { TradeTab } from '../../utils/tradeTab';
 import { TokenIcon } from '../common/TokenIcon';
+import { BrandHero } from '../common/BrandLogo';
 import { StringField } from './StringField';
 import { MarketPreview } from './MarketPreview';
 import { DotGlyph, PillButton, Reveal, SectionTag } from './parts';
@@ -78,8 +79,16 @@ export const HeroSection: React.FC = () => {
       {/* Hero */}
       <section className="relative">
         <StringField className="landing-strings absolute inset-x-0 top-0 w-full h-[640px] sm:h-[720px]" />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 sm:pt-28 pb-16">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16">
           <div className="text-center">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, filter: 'blur(12px)' }}
+              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              transition={{ duration: 0.9, ease: EASE }}
+              className="mb-8"
+            >
+              <BrandHero />
+            </motion.div>
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}

@@ -469,3 +469,21 @@ h1, h2, h3, .landing-display {
 @keyframes landingRing { from { opacity: 0.7; transform: scale(0.42); } to { opacity: 0; transform: scale(1); } }
 @keyframes landingFeed { to { transform: translateY(-50%); } }
 @keyframes landingHorizon { to { background-position-y: 10px; } }
+
+/* ---------- Logo ---------- */
+:root { --logo-ice: #7FEBDD; --logo-x: #0D9488; }
+.dark { --logo-ice: #B9FFF7; --logo-x: #16B9B0; }
+.brand-hero-glow {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 340px;
+  height: 300px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 24%, transparent), transparent);
+  pointer-events: none;
+}
+.brand-float { animation: brandFloat 7s ease-in-out infinite; }
+@keyframes brandFloat { 50% { transform: translateY(-9px) rotate(1.5deg); } }
+.brand-facet { animation: brandFacet 6s ease-in-out infinite; }
+@keyframes brandFacet { 50% { fill-opacity: 0.42; } }
