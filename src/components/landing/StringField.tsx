@@ -27,7 +27,7 @@ export const StringField: React.FC<{ className?: string }> = ({ className = '' }
     if (!canvas || !ctx) return;
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const rgb = theme === 'dark' ? '0, 226, 194' : '0, 120, 106';
+    const rgb = theme === 'dark' ? '176, 176, 176' : '93, 93, 93';
     const alpha = theme === 'dark' ? 0.34 : 0.2;
     let frame = 0;
     let width = 0;

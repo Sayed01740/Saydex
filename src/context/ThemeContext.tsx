@@ -29,7 +29,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#020706' : '#F8FBFA');
+      ?.setAttribute('content', theme === 'dark' ? '#040404' : '#F9F9FA');
     localStorage.setItem('saydex_theme', theme);
   }, [theme]);
 

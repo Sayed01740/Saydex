@@ -12,29 +12,29 @@
 :root {
   /* Light Theme. Text and status colours are at least 4.5:1 on every surface. */
   color-scheme: light;
-  --bg-app: #F8FBFA;
-  --bg-subtle: #EEF5F3;
+  --bg-app: #F9F9FA;
+  --bg-subtle: #F1F1F2;
   --bg-surface: #FFFFFF;
   --bg-surface-elevated: #FFFFFF;
-  --bg-surface-hover: #F1F8F6;
-  --bg-surface-active: #E6F1EE;
-  --bg-input: #EEF5F3;
+  --bg-surface-hover: #F4F4F5;
+  --bg-surface-active: #EBEBEC;
+  --bg-input: #F1F1F2;
   
   --text-primary: #0F172A;
   --text-secondary: #475569;
   --text-tertiary: #5B6B82;
   --text-disabled: #94A3B8;
   
-  --border-app: #DAE7E3;
-  --border-subtle: #E9F1EF;
-  --border-strong: #BFD4CE;
+  --border-app: #E0E0E1;
+  --border-subtle: #EDEDED;
+  --border-strong: #C9C9CA;
   
-  --primary: #00786A;
-  --primary-hover: #006659;
-  --primary-active: #00554B;
+  --primary: #3F4249;
+  --primary-hover: #2A2C31;
+  --primary-active: #1D1F23;
   --on-primary: #FFFFFF;
-  --primary-subtle: rgba(0, 120, 106, 0.08);
-  --primary-glow: rgba(0, 158, 135, 0.18);
+  --primary-subtle: rgba(63, 66, 73, 0.1);
+  --primary-glow: rgba(63, 66, 73, 0.2);
   
   --success: #047857;
   --success-subtle: rgba(5, 150, 105, 0.10);
@@ -81,31 +81,31 @@
 }
 
 .dark, [data-theme="dark"] {
-  /* Premium Dark Layered Neutrals (Default DeFi Experience) */
+  /* Black and ash: neutral greys, so the logo and the price colours are the only colours */
   color-scheme: dark;
-  --bg-app: #020706;
-  --bg-subtle: #04100D;
-  --bg-surface: #061512;
-  --bg-surface-elevated: #0C1F1B;
-  --bg-surface-hover: #102B25;
-  --bg-surface-active: #16382F;
-  --bg-input: #04100D;
+  --bg-app: #040404;
+  --bg-subtle: #090909;
+  --bg-surface: #0C0C0C;
+  --bg-surface-elevated: #131314;
+  --bg-surface-hover: #1A1A1B;
+  --bg-surface-active: #222324;
+  --bg-input: #090909;
   
-  --text-primary: #F0F7F5;
-  --text-secondary: #9DB1AC;
-  --text-tertiary: #8CA19B;
-  --text-disabled: #566964;
+  --text-primary: #F3F3F4;
+  --text-secondary: #A7A7A7;
+  --text-tertiary: #969697;
+  --text-disabled: #5F5F60;
   
-  --border-app: #11302A;
-  --border-subtle: #0B221D;
-  --border-strong: #1C4A41;
+  --border-app: #1D1D1E;
+  --border-subtle: #141415;
+  --border-strong: #2D2E2F;
   
-  --primary: #00D2B4;
-  --primary-hover: #00E8C7;
-  --primary-active: #00BFA3;
-  --on-primary: #020706;
-  --primary-subtle: rgba(0, 210, 180, 0.12);
-  --primary-glow: rgba(0, 210, 180, 0.25);
+  --primary: #C9CBD1;
+  --primary-hover: #E4E5E9;
+  --primary-active: #B1B4BC;
+  --on-primary: #07070A;
+  --primary-subtle: rgba(201, 203, 209, 0.12);
+  --primary-glow: rgba(201, 203, 209, 0.25);
   
   --success: #10B981;
   --success-subtle: rgba(16, 185, 129, 0.12);
@@ -234,7 +234,7 @@ body {
   filter: blur(60px);
   border-radius: 9999px;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(0, 210, 180, 0.16) 0%, rgba(56, 189, 248, 0.06) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(201, 203, 209, 0.14) 0%, rgba(201, 203, 209, 0.05) 50%, transparent 70%);
   transform: translateZ(0);
   will-change: transform;
 }
@@ -244,7 +244,7 @@ body {
   filter: blur(60px);
   border-radius: 9999px;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.12) 0%, rgba(139, 92, 246, 0.05) 50%, transparent 70%);
+  background: radial-gradient(circle, rgba(201, 203, 209, 0.1) 0%, rgba(201, 203, 209, 0.04) 50%, transparent 70%);
   transform: translateZ(0);
   will-change: transform;
 }
@@ -297,13 +297,13 @@ body {
 .saydex-ambient-bg {
   background-color: var(--bg-app);
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 210, 180, 0.08), transparent 70%);
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201, 203, 209, 0.12), transparent 70%);
 }
 
 .light .saydex-ambient-bg,
 [data-theme="light"] .saydex-ambient-bg {
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0, 158, 135, 0.07), transparent 70%);
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(63, 66, 73, 0.1), transparent 70%);
 }
 
 .saydex-glass-panel {
@@ -386,8 +386,8 @@ input[type="number"]::-webkit-outer-spin-button {
 
 
 /* ---------- Shared display style (every page) ---------- */
-:root { --landing-tile: var(--bg-surface); --landing-panel: #F3FAF8; }
-.dark { --landing-panel: #030D0B; }
+:root { --landing-tile: var(--bg-surface); --landing-panel: #F6F6F7; }
+.dark { --landing-panel: #070707; }
 
 /* Page sections rise in one after another. "backwards" leaves no transform behind, so dialogs inside still cover the screen. */
 .page-rise > * { animation: pageRise 480ms var(--ease-out-expo) backwards; }
@@ -521,8 +521,8 @@ button, a, select, input, label { touch-action: manipulation; -webkit-tap-highli
 @media (min-width: 2560px) { html { font-size: 131.25%; } }
 
 /* ---------- Logo ---------- */
-:root { --logo-ice: #7FEBDD; --logo-x: #0D9488; }
-.dark { --logo-ice: #B9FFF7; --logo-x: #16B9B0; }
+:root { --logo-ice: #7FEBDD; --logo-x: #3F4249; }
+.dark { --logo-ice: #B9FFF7; --logo-x: #C9CBD1; }
 .brand-hero-glow {
   position: absolute;
   left: 50%;

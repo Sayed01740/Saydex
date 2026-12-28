@@ -134,7 +134,7 @@ export const PortfolioView: React.FC = () => {
       return [{ name: 'No Assets Detected', value: 1, color: '#374151' }];
     }
 
-    const palette = ['#00D2B4', '#38BDF8', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#6366F1'];
+    const palette = ['#C9CBD1', '#38BDF8', '#8B5CF6', '#EC4899', '#F59E0B', '#10B981', '#6366F1'];
     const slices = uniqueTokenHoldings.slice(0, 6).map((tok, i) => ({
       name: tok.symbol,
       value: Math.max(0.01, Number(tok.balanceUSD.toFixed(2))),
