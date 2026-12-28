@@ -262,8 +262,11 @@ export class UniversalRouterV4Service {
 
     // Fallback minAmountOut calculation with 1% slippage
     if (rawMinAmountOut <= 1n && parseFloat(params.amountIn) > 0) {
-      const inPrice = params.tokenIn.priceUSD || 1.0;
-      const outPrice = params.tokenOut.priceUSD || 1.0;
+      if (!params.tokenIn.priceUSD || !params.tokenOut.priceUSD) {
+        throw new Error('No quote or market price is available for this pair, so a safe minimum output cannot be set.');
+      }
+      const inPrice = params.tokenIn.priceUSD;
+      const outPrice = params.tokenOut.priceUSD;
       const estOut = (parseFloat(params.amountIn) * inPrice) / Math.max(0.00001, outPrice);
       rawMinAmountOut = BigInt(Math.max(1, Math.floor(estOut * 0.99 * 10 ** decimalsOut)));
     }

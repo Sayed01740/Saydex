@@ -1,3 +1,4 @@
+import { marketRate } from '../../utils/format';
 import React, { useState, useMemo } from 'react';
 import { LiquidityPool, FeeTier, Token } from '../../types';
 import { useWallet } from '../../context/WalletContext';
@@ -52,7 +53,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({
     volume24hUSD: 240000,
     fees24hUSD: 120,
     apr: 18.4,
-    currentPrice: defaultToken1.priceUSD > 0 ? defaultToken0.priceUSD / defaultToken1.priceUSD : 3482.5,
+    currentPrice: marketRate(defaultToken0, defaultToken1),
     priceRangeMin: 3100.0,
     priceRangeMax: 3950.0,
     liquidityDistribution: [],
@@ -349,7 +350,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({
           variant="primary"
           size="lg"
           fullWidth
-          disabled={!amount0 || parseFloat(amount0) <= 0 || isSubmitting}
+          disabled={!amount0 || parseFloat(amount0) <= 0 || !(selectedPool.currentPrice > 0) || isSubmitting}
           onClick={handleDeposit}
           className="flex items-center justify-center gap-2"
         >

@@ -60,7 +60,6 @@ const COINGECKO_MAP: Record<string, string> = {
   PEPE: 'coingecko:pepe',
   SHIB: 'coingecko:shiba-inu',
   DOGE: 'coingecko:dogecoin',
-  SAYDEX: 'coingecko:uniswap',
 };
 
 // Coinbase spot trading pairs for real-time live spot verification
@@ -112,6 +111,8 @@ class LivePriceService {
         if (saved) {
           const parsed = JSON.parse(saved);
           Object.entries(parsed).forEach(([key, val]) => {
+            // Older versions cached UNI's price under SAYDEX.
+            if (key.endsWith(':SAYDEX')) return;
             this.cache.set(key, val as LivePriceData);
           });
         }

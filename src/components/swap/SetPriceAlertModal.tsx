@@ -1,3 +1,4 @@
+import { marketRate } from '../../utils/format';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Token } from '../../types';
 import { useProtocol } from '../../context/ProtocolContext';
@@ -47,10 +48,10 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
       setSelectedTokenIn(inTok);
       setSelectedTokenOut(outTok);
 
-      const currentRate = (inTok.priceUSD || 1) / Math.max(0.000001, outTok.priceUSD || 1);
+      const currentRate = marketRate(inTok, outTok);
       // Default to +5% target price
       const defaultTarget = parseFloat((currentRate * 1.05).toFixed(currentRate > 10 ? 2 : 5));
-      setTargetPriceInput(defaultTarget.toString());
+      setTargetPriceInput(defaultTarget > 0 ? defaultTarget.toString() : '');
       setCondition('gte');
       setNote('');
     }
@@ -58,9 +59,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
 
   // Current market exchange rate
   const currentRate = useMemo(() => {
-    const pIn = selectedTokenIn?.priceUSD || 1;
-    const pOut = selectedTokenOut?.priceUSD || 1;
-    return pIn / Math.max(0.000001, pOut);
+    return marketRate(selectedTokenIn, selectedTokenOut);
   }, [selectedTokenIn, selectedTokenOut]);
 
   // Parse entered target price
@@ -182,7 +181,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
 
             <div className="text-right font-mono">
               <div className="text-sm font-bold text-[var(--text-primary)]">
-                {currentRate.toLocaleString(undefined, { maximumFractionDigits: 5 })} {selectedTokenOut.symbol}
+                {currentRate > 0 ? `${currentRate.toLocaleString(undefined, { maximumFractionDigits: 5 })} ${selectedTokenOut.symbol}` : 'No market price'}
               </div>
               <div className="text-[11px] text-[var(--text-tertiary)]">
                 1 {selectedTokenIn.symbol}
@@ -362,7 +361,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
             type="submit"
             variant="primary"
             className="flex-1 gap-1.5"
-            disabled={!parsedTargetPrice || parsedTargetPrice <= 0}
+            disabled={!parsedTargetPrice || parsedTargetPrice <= 0 || currentRate <= 0}
           >
             <Target className="w-4 h-4" />
             <span>Create Price Alert</span>

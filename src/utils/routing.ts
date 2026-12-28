@@ -1,3 +1,4 @@
+import { marketRate } from './format';
 import { Token, RouteHop, SwapQuote } from '../types';
 import { gasService } from '../services/gasService';
 
@@ -31,9 +32,7 @@ export function calculateTradeRoutes(
   selectedStrategy: RouteStrategy = 'smart_split'
 ): CalculatedRoute[] {
   const amountIn = parseFloat(amountInStr) || 0;
-  const inPrice = tokenIn?.priceUSD ?? 1.0;
-  const outPrice = tokenOut?.priceUSD ?? 1.0;
-  const directRate = inPrice / Math.max(0.000001, outPrice);
+  const directRate = marketRate(tokenIn, tokenOut);
 
   const symIn = tokenIn?.symbol || 'ETH';
   const symOut = tokenOut?.symbol || 'USDC';

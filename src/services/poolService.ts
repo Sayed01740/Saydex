@@ -266,7 +266,7 @@ class PoolService {
         symbol: tpl.token0Symbol,
         name: tpl.token0Symbol,
         decimals: 18,
-        priceUSD: livePriceService.getCachedPrice({ symbol: tpl.token0Symbol, chainId } as Token)?.priceUSD || 1.0,
+        priceUSD: livePriceService.getCachedPrice({ symbol: tpl.token0Symbol, chainId } as Token)?.priceUSD || 0,
         change24h: 0,
         icon: '',
         isVerified: true,
@@ -278,7 +278,7 @@ class PoolService {
         symbol: tpl.token1Symbol,
         name: tpl.token1Symbol,
         decimals: 18,
-        priceUSD: livePriceService.getCachedPrice({ symbol: tpl.token1Symbol, chainId } as Token)?.priceUSD || 1.0,
+        priceUSD: livePriceService.getCachedPrice({ symbol: tpl.token1Symbol, chainId } as Token)?.priceUSD || 0,
         change24h: 0,
         icon: '',
         isVerified: true,
@@ -287,7 +287,9 @@ class PoolService {
       const feePercent = tpl.feeTier / 10000;
       const price0 = livePriceService.getCachedPrice(tok0)?.priceUSD || tok0.priceUSD;
       const price1 = livePriceService.getCachedPrice(tok1)?.priceUSD || tok1.priceUSD;
-      const currentPrice = price1 > 0 ? price0 / price1 : 1;
+      // No market price means no meaningful rate, TVL or deposit ratio to show.
+      if (price0 <= 0 || price1 <= 0) continue;
+      const currentPrice = price0 / price1;
       const volume24hUSD = tpl.baseVol;
       const tvlUSD = tpl.baseTvl;
       const fees24hUSD = volume24hUSD * (feePercent / 100);

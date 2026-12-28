@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Token } from '../../types';
+import { formatTokenPrice } from '../../utils/format';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
 import { ALL_CHAINS, getChainById } from '../../config/chains';
@@ -223,10 +224,9 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
       name: customName.trim(),
       decimals: parseInt(customDecimals, 10) || 18,
       icon: '',
-      priceUSD: 1.0,
+      priceUSD: 0,
       change24h: 0.0,
       balance: 0,
-      volume24hUSD: 50000,
       isVerified: false,
       category: 'defi',
       tokenListSource: 'Custom Imported',
@@ -537,18 +537,16 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                     </div>
                     <div className="flex items-center justify-end gap-1.5 text-xs font-mono">
                       <span className="text-[var(--text-tertiary)]">
-                        ${tok.priceUSD < 0.01
-                          ? tok.priceUSD.toFixed(6)
-                          : tok.priceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}
+                        {tok.priceUSD > 0 ? formatTokenPrice(tok.priceUSD) : 'No market price'}
                       </span>
-                      <span
+                      {tok.priceUSD > 0 && <span
                         className={`text-[11px] font-medium flex items-center ${
                           isPositive ? 'text-[var(--success)]' : 'text-[var(--error)]'
                         }`}
                       >
                         {isPositive ? '+' : ''}
                         {tok.change24h}%
-                      </span>
+                      </span>}
                     </div>
                   </div>
                 </div>

@@ -1,3 +1,4 @@
+import { marketRate } from '../utils/format';
 import { rpcProviderWrapper } from '../utils/rpcProviderWrapper';
 import { getUniswapV3Deployment, UNISWAP_V3_DEPLOYMENTS } from '../config/uniswapV3Contracts';
 import { Token } from '../types';
@@ -301,9 +302,8 @@ export class UniswapV3Service {
     }
 
     // High precision mathematical fallback quote if RPC/Quoter is temporarily unreachable
-    const inPrice = tokenIn.priceUSD || 1.0;
-    const outPrice = tokenOut.priceUSD || 1.0;
-    const rate = inPrice / Math.max(0.000001, outPrice);
+    // Without both market prices this is 0, which callers treat as "no quote".
+    const rate = marketRate(tokenIn, tokenOut);
     const feeDiscount = (1000000 - feeTier) / 1000000;
     const calculatedOut = parsedAmount * rate * feeDiscount;
     const calculatedRaw = BigInt(Math.floor(calculatedOut * 10 ** decimalsOut));
@@ -371,8 +371,11 @@ export class UniswapV3Service {
     // Protection against unrealistic minimum output that causes router revert
     const slippagePct = params.slippagePercent !== undefined ? params.slippagePercent : 1.0;
     if (rawMinAmountOut === 0n && parseFloat(params.amountIn) > 0) {
-      const inPrice = params.tokenIn.priceUSD || 1.0;
-      const outPrice = params.tokenOut.priceUSD || 1.0;
+      if (!params.tokenIn.priceUSD || !params.tokenOut.priceUSD) {
+        throw new Error('No quote or market price is available for this pair, so a safe minimum output cannot be set.');
+      }
+      const inPrice = params.tokenIn.priceUSD;
+      const outPrice = params.tokenOut.priceUSD;
       const estOut = (parseFloat(params.amountIn) * inPrice) / Math.max(0.000001, outPrice);
       const withSlippage = estOut * ((100 - slippagePct) / 100);
       rawMinAmountOut = BigInt(Math.max(1, Math.floor(withSlippage * 10 ** decimalsOut)));

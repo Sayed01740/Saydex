@@ -1,3 +1,4 @@
+import { marketRate } from '../../utils/format';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Token } from '../../types';
 import { useProtocol } from '../../context/ProtocolContext';
@@ -30,7 +31,7 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
   // Live real-time rate from on-chain quoter / swap quote, fallback to price ratio
   const liveTargetPrice = props.liveRate && props.liveRate > 0
     ? props.liveRate
-    : (currentTokenIn.priceUSD || 1) / Math.max(0.0001, currentTokenOut.priceUSD || 1);
+    : marketRate(currentTokenIn, currentTokenOut);
 
   // Active alerts for this specific pair
   const pairAlerts = useMemo(() => {
@@ -125,7 +126,7 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
 
           <div className="flex items-baseline gap-2 mt-1">
             <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums text-[var(--text-primary)]">
-              {displayPrice.toLocaleString(undefined, { maximumFractionDigits: 5 })}
+              {displayPrice > 0 ? displayPrice.toLocaleString(undefined, { maximumFractionDigits: 5 }) : 'No price'}
             </h2>
             <span className="text-xs text-[var(--text-tertiary)]">
               {currentTokenOut.symbol} per {currentTokenIn.symbol}

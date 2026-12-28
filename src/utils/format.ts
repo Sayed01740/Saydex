@@ -33,3 +33,17 @@ export function formatPercent(value: number): string {
   const rounded = Number(value.toFixed(2));
   return `${rounded > 0 ? '+' : ''}${rounded.toFixed(2)}%`;
 }
+
+/** "≈ $12.50" for an amount of a token, or a plain note when the token has no market price. */
+export function formatUsdValue(amount: number, priceUSD?: number): string {
+  if (!priceUSD || priceUSD <= 0) return 'No market price';
+  const usd = (amount || 0) * priceUSD;
+  return `≈ $${usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** Units of tokenOut per tokenIn, or 0 when either side has no market price. */
+export function marketRate(tokenIn?: { priceUSD?: number }, tokenOut?: { priceUSD?: number }): number {
+  const pIn = tokenIn?.priceUSD || 0;
+  const pOut = tokenOut?.priceUSD || 0;
+  return pIn > 0 && pOut > 0 ? pIn / pOut : 0;
+}

@@ -1,3 +1,4 @@
+import { marketRate } from '../../utils/format';
 import React, { useState, useMemo, useEffect } from 'react';
 import { PriceAlert, Token } from '../../types';
 import { useProtocol } from '../../context/ProtocolContext';
@@ -58,9 +59,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
   const getCurrentRate = (inSymbol: string, outSymbol: string) => {
     const inTok = tokens.find((t) => t.symbol.toUpperCase() === inSymbol.toUpperCase());
     const outTok = tokens.find((t) => t.symbol.toUpperCase() === outSymbol.toUpperCase());
-    const pIn = inTok?.priceUSD || 1;
-    const pOut = outTok?.priceUSD || 1;
-    return pIn / Math.max(0.000001, pOut);
+    return marketRate(inTok, outTok);
   };
 
   const getToken = (symbol: string) => {
@@ -269,12 +268,12 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-[var(--text-tertiary)]">Current Rate</span>
                         <span className="font-mono text-[var(--text-secondary)]">
-                          1 {alert.tokenInSymbol} = {currentRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} {alert.tokenOutSymbol}
+                          1 {alert.tokenInSymbol} = {currentRate > 0 ? currentRate.toLocaleString(undefined, { maximumFractionDigits: 6 }) : 'no market price'} {currentRate > 0 && alert.tokenOutSymbol}
                         </span>
                       </div>
 
                       {/* Distance Percentage Bar */}
-                      {!isTriggered && (
+                      {!isTriggered && currentRate > 0 && (
                         <div className="pt-1">
                           <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono mb-1">
                             <span>Distance</span>

@@ -170,10 +170,11 @@ class LimitOrdersService {
         const inPriceData = livePriceService.getCachedPrice(order.tokenIn);
         const outPriceData = livePriceService.getCachedPrice(order.tokenOut);
 
-        const inPrice = inPriceData?.priceUSD || order.tokenIn.priceUSD || 0;
-        const outPrice = outPriceData?.priceUSD || order.tokenOut.priceUSD || 1;
+        const inPrice = inPriceData?.priceUSD || 0;
+        const outPrice = outPriceData?.priceUSD || 0;
 
-        if (inPrice <= 0) return;
+        // Only live prices may trigger an order.
+        if (inPrice <= 0 || outPrice <= 0) return;
 
         // Current exchange rate (tokenOut per tokenIn)
         const currentRate = inPrice / Math.max(0.000001, outPrice);

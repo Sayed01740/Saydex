@@ -60,9 +60,10 @@ class StableFXService {
     } else if (symIn === 'USYC' && symOut === 'EURC') {
       rate = 1.05 / 1.08;
     } else {
-      const pIn = tokenIn.priceUSD || livePriceService.getCachedPrice(tokenIn)?.priceUSD || 1.0;
-      const pOut = tokenOut.priceUSD || livePriceService.getCachedPrice(tokenOut)?.priceUSD || 1.0;
-      rate = pIn / Math.max(0.000001, pOut);
+      const pIn = tokenIn.priceUSD || livePriceService.getCachedPrice(tokenIn)?.priceUSD || 0;
+      const pOut = tokenOut.priceUSD || livePriceService.getCachedPrice(tokenOut)?.priceUSD || 0;
+      if (pIn <= 0 || pOut <= 0) throw new Error('No market price for this pair.');
+      rate = pIn / pOut;
     }
 
     const calculatedOut = parsedAmount * rate;

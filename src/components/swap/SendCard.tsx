@@ -15,6 +15,7 @@ import {
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
 import { Token } from '../../types';
+import { formatUsdValue } from '../../utils/format';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
 
@@ -103,7 +104,6 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
     chainTokens.find((t) => t.symbol === selectedSymbol) || chainTokens[0];
   const balance = isConnected ? getTokenBalance(activeToken, selectedChain.id) : 0;
   const parsedAmount = parseFloat(amount) || 0;
-  const usdValue = parsedAmount * (activeToken?.priceUSD || 0);
   const estGasUSD = Number(((selectedChain.gasPriceGwei || 1.5) * 0.000021 * 2500).toFixed(2)) || 0.12;
 
   const isRecipientEmpty = recipient.trim().length === 0;
@@ -290,7 +290,7 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-mono text-[var(--text-tertiary)]">
-            ≈ ${usdValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {formatUsdValue(parsedAmount, activeToken?.priceUSD)}
           </span>
           <div className="flex items-center gap-1.5">
             {[

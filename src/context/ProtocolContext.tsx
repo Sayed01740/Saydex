@@ -1,3 +1,4 @@
+import { marketRate } from '../utils/format';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Token,
@@ -204,7 +205,7 @@ const ProtocolContext = createContext<ProtocolContextType | undefined>(undefined
 export function ProtocolProvider({ children }: { children: React.ReactNode }) {
   const { selectedChain } = useWallet();
   const [tokens, setTokens] = useState<Token[]>(() => livePriceService.enrichTokensWithLivePrices(TOKENS));
-  const [pools, setPools] = useState<LiquidityPool[]>(() => MOCK_POOLS.map((p) => ({ ...p, isReference: true })));
+  const [pools, setPools] = useState<LiquidityPool[]>(() => MOCK_POOLS.filter((p) => marketRate(p.token0, p.token1) > 0).map((p) => ({ ...p, isReference: true })));
   const [isLoadingPools, setIsLoadingPools] = useState(false);
 
   // Real-time live token price synchronization across all chains
@@ -676,7 +677,8 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
             const outToken = nextTokens.find((t) => t.symbol.toUpperCase() === alert.tokenOutSymbol.toUpperCase());
             if (!inToken || !outToken) return;
 
-            const currentRate = (inToken.priceUSD || 1) / Math.max(0.000001, outToken.priceUSD || 1);
+            const currentRate = marketRate(inToken, outToken);
+            if (currentRate <= 0) return;
             const isTriggered =
               (alert.condition === 'gte' && currentRate >= alert.targetPrice) ||
               (alert.condition === 'lte' && currentRate <= alert.targetPrice);

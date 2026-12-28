@@ -463,7 +463,7 @@ export const PortfolioView: React.FC = () => {
                         </div>
                         <div className="text-right shrink-0">
                           <div className="text-sm font-bold font-mono text-[var(--text-primary)]">
-                            ${tok.balanceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            {tok.balance > 0 && !(tok.balanceUSD > 0) ? '—' : `$${tok.balanceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                           </div>
                           <button
                             onClick={() => jumpToTrade('swap')}
@@ -518,7 +518,7 @@ export const PortfolioView: React.FC = () => {
                               {tok.formatted} {tok.symbol}
                             </td>
                             <td className="py-3 px-4 text-right font-bold text-[var(--text-primary)]">
-                              ${tok.balanceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                              {tok.balance > 0 && !(tok.balanceUSD > 0) ? '—' : `$${tok.balanceUSD.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                             </td>
                             <td className="py-3 px-4 text-right font-sans">
                               <button

@@ -94,7 +94,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         id: `tok-${t.symbol}-${t.chainId}`,
         category: 'Popular Tokens',
         title: `${t.symbol} (${t.name})`,
-        subtitle: `$${t.priceUSD.toLocaleString()} • ${t.change24h >= 0 ? '+' : ''}${t.change24h}%`,
+        subtitle: t.priceUSD > 0 ? `$${t.priceUSD.toLocaleString()} • ${t.change24h >= 0 ? '+' : ''}${t.change24h}%` : 'No market price',
         icon: <TokenIcon symbol={t.symbol} icon={t.icon} size="xs" />,
         onSelect: () => {
           audioFeedback.playClick();
@@ -115,7 +115,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           id: `tok-${t.symbol}-${t.chainId}`,
           category: 'Tokens',
           title: `${t.symbol} • ${t.name}`,
-          subtitle: `$${t.priceUSD.toLocaleString()} • Trade on ${selectedChain.shortName}`,
+          subtitle: `${t.priceUSD > 0 ? `$${t.priceUSD.toLocaleString()}` : 'No market price'} • Trade on ${selectedChain.shortName}`,
           icon: <TokenIcon symbol={t.symbol} icon={t.icon} size="xs" />,
           onSelect: () => {
             audioFeedback.playClick();

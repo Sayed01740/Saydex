@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Token, SwapQuote } from '../../types';
+import { formatRate, formatUsdValue, marketRate } from '../../utils/format';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
 import { calculateTradeRoutes } from '../../utils/routing';
@@ -207,11 +208,17 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   const [isFlipping, setIsFlipping] = useState(false);
   const [flipTurns, setFlipTurns] = useState(0);
   const [isQuoting, setIsQuoting] = useState(false);
-  const [onChainQuoteResult, setOnChainQuoteResult] = useState<OnChainQuoteResult | null>(null);
+  // A quote only counts for the exact pair, amount and network it was fetched for.
+  const quoteKey = [selectedChain.id, tokenIn.symbol, tokenIn.address, tokenOut.symbol, tokenOut.address, amountIn].join('|');
+  const [quoteState, setQuoteState] = useState<{ key: string; result: OnChainQuoteResult | null }>({ key: '', result: null });
+  const onChainQuoteResult = quoteState.key === quoteKey ? quoteState.result : null;
+  const setOnChainQuoteResult = (result: OnChainQuoteResult | null) => setQuoteState({ key: quoteKey, result });
 
   // Trade Modes: Swap vs Gasless Limit vs Buy with Card
   const [tradeMode, setTradeMode] = useState<'swap' | 'limit' | 'buy'>('swap');
   const [limitTargetPrice, setLimitTargetPrice] = useState<string>('');
+  // A target typed for one token means nothing for another.
+  useEffect(() => setLimitTargetPrice(''), [tokenIn.symbol, tokenIn.chainId]);
   const [limitCondition, setLimitCondition] = useState<'gte' | 'lte'>('gte');
   const [limitExpiryDays, setLimitExpiryDays] = useState<number>(7);
   const [isLimitSuccess, setIsLimitSuccess] = useState(false);
@@ -317,7 +324,6 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             setOnChainQuoteResult({
               amountOut: fxResult.amountOut,
               amountOutRaw: fxResult.amountOutRaw,
-              executionPrice: fxResult.executionPrice,
               gasEstimate: fxResult.gasEstimate,
               feeTier: 0,
               source: 'onchain_quoter',
@@ -393,8 +399,8 @@ export const SwapCard: React.FC<SwapCardProps> = ({
       : (livePriceService.getCachedPrice(tokenIn)?.priceUSD || 0);
     const outPrice = (tokenOut?.priceUSD && tokenOut.priceUSD > 0)
       ? tokenOut.priceUSD
-      : (livePriceService.getCachedPrice(tokenOut)?.priceUSD || 1.0);
-    const mathRate = outPrice > 0 ? inPrice / outPrice : inPrice;
+      : (livePriceService.getCachedPrice(tokenOut)?.priceUSD || 0);
+    const mathRate = inPrice > 0 && outPrice > 0 ? inPrice / outPrice : 0;
     const mathOut = parsedAmount * mathRate;
 
     // Check if pair is handled by Circle StableFX
@@ -484,6 +490,10 @@ export const SwapCard: React.FC<SwapCardProps> = ({
     }
   }, [tokens]);
 
+  const hasAmount = parseFloat(amountIn || '0') > 0;
+  const hasQuote = quote.executionPrice > 0;
+  const hasMarketRate = marketRate(tokenIn, tokenOut) > 0;
+
   const userBalanceIn = isConnected ? getTokenBalance(tokenIn, selectedChain.id) : 0;
   const userBalanceOut = isConnected ? getTokenBalance(tokenOut, selectedChain.id) : 0;
 
@@ -560,8 +570,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               onClick={() => {
                 setTradeMode('limit');
                 if (!limitTargetPrice) {
-                  const defaultTarget = (tokenIn.priceUSD || 2424.65) * 1.05;
-                  setLimitTargetPrice(defaultTarget.toFixed(2));
+                  if (tokenIn.priceUSD > 0) setLimitTargetPrice((tokenIn.priceUSD * 1.05).toFixed(2));
                 }
               }}
               className={`px-3 py-1.5 rounded-xl text-base font-bold transition cursor-pointer ${
@@ -671,7 +680,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
           <div className="flex items-center justify-between mt-2 text-xs text-[var(--text-tertiary)] tabular-nums">
             <span>
-              ≈ ${(parseFloat(amountIn || '0') * tokenIn.priceUSD).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatUsdValue(parseFloat(amountIn || '0'), tokenIn.priceUSD)}
             </span>
           </div>
         </div>
@@ -708,7 +717,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               {isQuoting ? (
                 <div className="h-9 w-44 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] shimmer-wave" />
               ) : (
-                quote.amountOut || '0'
+                hasAmount && !hasQuote ? '—' : quote.amountOut || '0'
               )}
             </div>
 
@@ -726,10 +735,9 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
           <div className="flex items-center justify-between mt-2 text-xs text-[var(--text-tertiary)] tabular-nums">
             <span>
-              ≈ ${selectedChain.testnet
-                ? (parseFloat(amountIn || '0') * (tokenIn.priceUSD || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                : (parseFloat(quote.amountOut || '0') * (tokenOut.priceUSD || 0)).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-              }
+              {selectedChain.testnet && tokenOut.priceUSD > 0
+                ? formatUsdValue(parseFloat(amountIn || '0'), tokenIn.priceUSD)
+                : formatUsdValue(parseFloat(quote.amountOut || '0'), tokenOut.priceUSD)}
             </span>
           </div>
         </div>
@@ -750,9 +758,9 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                   <button
                     key={preset.label}
                     type="button"
+                    disabled={tokenIn.priceUSD <= 0}
                     onClick={() => {
-                      const base = tokenIn.priceUSD || 2424.65;
-                      const calculated = (base * preset.mult).toFixed(2);
+                      const calculated = (tokenIn.priceUSD * preset.mult).toFixed(2);
                       setLimitTargetPrice(calculated);
                       setLimitCondition(preset.mult >= 1.0 ? 'gte' : 'lte');
                     }}
@@ -805,10 +813,16 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               className="w-full flex items-center justify-between text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-1 transition-colors cursor-pointer select-none"
             >
               <div className="flex items-center gap-1 text-[12px] tabular-nums">
-                <span>1 {tokenIn.symbol} = {quote.executionPrice.toFixed(4)} {tokenOut.symbol}</span>
-                <span className="text-[var(--text-tertiary)]">
-                  (${(quote.executionPrice * (tokenOut.priceUSD || 1.0)).toFixed(2)})
-                </span>
+                {hasQuote ? (
+                  <span>1 {tokenIn.symbol} = {formatRate(quote.executionPrice)} {tokenOut.symbol}</span>
+                ) : (
+                  <span>{isQuoting ? 'Looking for a quote' : 'No quote for this pair'}</span>
+                )}
+                {hasQuote && tokenOut.priceUSD > 0 && (
+                  <span className="text-[var(--text-tertiary)]">
+                    (${(quote.executionPrice * tokenOut.priceUSD).toFixed(2)})
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)]">
                 <Fuel className="w-3.5 h-3.5 text-[var(--primary)]" aria-label="Network cost" />
@@ -878,7 +892,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             variant="primary"
             size="lg"
             fullWidth
-            disabled={!amountIn || parseFloat(amountIn) <= 0 || !limitTargetPrice || isSigningLimitOrder}
+            disabled={!amountIn || parseFloat(amountIn) <= 0 || !limitTargetPrice || !hasMarketRate || isSigningLimitOrder}
             onClick={handlePlaceLimitOrder}
             className="mt-2"
           >
@@ -893,7 +907,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                 <span>Limit Order Placed!</span>
               </>
             ) : (
-              <span>Place Limit Order</span>
+              <span>{hasMarketRate ? 'Place Limit Order' : 'No market price for this pair'}</span>
             )}
           </Button>
         ) : (
@@ -901,7 +915,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             variant={isInsufficientBalance ? 'secondary' : 'primary'}
             size="lg"
             fullWidth
-            disabled={!amountIn || parseFloat(amountIn) <= 0 || isInsufficientBalance}
+            disabled={!amountIn || parseFloat(amountIn) <= 0 || isInsufficientBalance || !hasQuote}
             onClick={() => setIsReviewOpen(true)}
             className="mt-2"
           >
@@ -909,6 +923,8 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               ? `Insufficient ${tokenIn.symbol} balance`
               : !amountIn || parseFloat(amountIn) <= 0
               ? 'Enter an amount'
+              : !hasQuote
+              ? (isQuoting ? 'Getting quote...' : 'No quote available')
               : (tokenIn.symbol === 'ETH' || !tokenIn.address || tokenIn.address === '0x0000000000000000000000000000000000000000') && tokenOut.symbol === 'WETH'
               ? 'Wrap'
               : tokenIn.symbol === 'WETH' && (tokenOut.symbol === 'ETH' || !tokenOut.address || tokenOut.address === '0x0000000000000000000000000000000000000000')

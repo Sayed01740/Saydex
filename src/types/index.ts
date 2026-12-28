@@ -70,6 +70,7 @@ export interface Token {
   name: string;
   decimals: number;
   icon: string;
+  /** 0 means there is no known market price. Never substitute a made-up one. */
   priceUSD: number;
   change24h: number;
   balance?: number;

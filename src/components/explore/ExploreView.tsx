@@ -213,7 +213,7 @@ export const ExploreView: React.FC = () => {
                       <span className="font-mono font-semibold text-sm tabular-nums text-[var(--text-primary)]">
                         {formatTokenPrice(tok.priceUSD)}
                       </span>
-                      <ChangePill value={tok.change24h} />
+                      <ChangePill value={tok.priceUSD > 0 ? tok.change24h : NaN} />
                     </span>
                   </button>
                 </li>
@@ -282,7 +282,7 @@ export const ExploreView: React.FC = () => {
                     <td className="py-2.5 px-4 text-right font-mono font-semibold tabular-nums text-[var(--text-primary)]">
                       {formatTokenPrice(tok.priceUSD)}
                     </td>
-                    <td className="py-2.5 px-4 text-right"><ChangePill value={tok.change24h} /></td>
+                    <td className="py-2.5 px-4 text-right"><ChangePill value={tok.priceUSD > 0 ? tok.change24h : NaN} /></td>
                     <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                       {formatCompactUSD(tok.volume24hUSD)}
                     </td>

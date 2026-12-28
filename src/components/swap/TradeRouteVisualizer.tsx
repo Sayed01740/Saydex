@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Token } from '../../types';
+import { formatUsdValue } from '../../utils/format';
 import { useProtocol } from '../../context/ProtocolContext';
 import { TokenIcon } from '../common/TokenIcon';
 import { calculateTradeRoutes, RouteStrategy, CalculatedRoute } from '../../utils/routing';
@@ -72,8 +73,6 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
   };
 
   const parsedAmountIn = parseFloat(amountIn) || 0;
-  const inUsdValue = parsedAmountIn * (tokenIn.priceUSD || 1);
-  const outUsdValue = activeRoute.expectedOutput * (tokenOut.priceUSD || 1);
 
   return (
     <div
@@ -182,7 +181,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
                   {parsedAmountIn > 0 ? parsedAmountIn.toLocaleString() : '0.00'} {tokenIn.symbol}
                 </div>
                 <div className="text-xs text-[var(--text-tertiary)] font-mono">
-                  ≈ ${inUsdValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatUsdValue(parsedAmountIn, tokenIn.priceUSD)}
                 </div>
               </div>
 
@@ -375,7 +374,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
                   {tokenOut.symbol}
                 </div>
                 <div className="text-xs text-[var(--text-tertiary)] font-mono">
-                  ≈ ${outUsdValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {formatUsdValue(activeRoute.expectedOutput, tokenOut.priceUSD)}
                 </div>
               </div>
 

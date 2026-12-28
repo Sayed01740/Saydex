@@ -14,6 +14,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { SwapQuote, TransactionStatus } from '../../types';
+import { formatRate, formatUsdValue } from '../../utils/format';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TokenIcon } from '../common/TokenIcon';
@@ -127,6 +128,10 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
 
       if (!isConnected || !address) {
         throw new Error('No active wallet connected. Please connect your MetaMask or Rabby extension first.');
+      }
+
+      if (!(quote.executionPrice > 0)) {
+        throw new Error('The quote for this pair is no longer available. Close this window and try again.');
       }
 
       let swapTo = '';
@@ -419,7 +424,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                 </div>
               </div>
               <div className="text-xs text-[var(--text-tertiary)] mt-1 font-mono">
-                ≈ ${(parseFloat(quote.amountIn || '0') * (quote.tokenIn?.priceUSD || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                {formatUsdValue(parseFloat(quote.amountIn || '0'), quote.tokenIn?.priceUSD)}
               </div>
             </div>
 
@@ -443,7 +448,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                 </div>
               </div>
               <div className="text-xs text-[var(--text-tertiary)] mt-1 font-mono">
-                ≈ ${(parseFloat(quote.amountOut || '0') * (quote.tokenOut?.priceUSD || 0)).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                {formatUsdValue(parseFloat(quote.amountOut || '0'), quote.tokenOut?.priceUSD)}
               </div>
             </div>
           </div>
@@ -453,7 +458,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
             <div className="flex items-center justify-between">
               <span className="text-[var(--text-tertiary)]">Exchange Rate</span>
               <span className="font-mono text-[var(--text-primary)] font-medium">
-                1 {quote.tokenIn.symbol} = {quote.executionPrice.toFixed(4)} {quote.tokenOut.symbol}
+                1 {quote.tokenIn.symbol} = {formatRate(quote.executionPrice)} {quote.tokenOut.symbol}
               </span>
             </div>
 
