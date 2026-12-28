@@ -14,27 +14,13 @@ import { livePriceService } from '../../services/livePriceService';
 const PriceChart = lazy(() => import('./PriceChart').then((m) => ({ default: m.PriceChart })));
 
 export const SwapTerminalView: React.FC = () => {
-  const { tokens, settings, targetTradeToken } = useProtocol();
+  const { tokens, settings, targetTradeToken, clearTradeToken } = useProtocol();
   const { selectedChain } = useWallet();
   const [tokenIn, setTokenIn] = useState<Token>(() => tokens.find((t) => t.chainId === selectedChain.id) || tokens[0]);
   const [tokenOut, setTokenOut] = useState<Token>(() => tokens.find((t) => t.chainId === selectedChain.id && t.symbol === 'USDC') || tokens[1]);
   const [amountIn, setAmountIn] = useState<string>('1.0');
   // Laptops have room for the chart beside the card; phones open it on demand.
   const [isChartOpen, setIsChartOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
-
-  // Synchronize when a trade token is selected from Explore or Markets
-  useEffect(() => {
-    if (targetTradeToken) {
-      if (tokenIn.symbol === targetTradeToken.symbol) {
-        const other = tokens.find((t) => t.symbol !== targetTradeToken.symbol && t.chainId === selectedChain.id);
-        if (other) setTokenIn(other);
-      }
-      setTokenOut(targetTradeToken);
-      setTimeout(() => {
-        document.getElementById('swap-terminal-section')?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
-    }
-  }, [targetTradeToken]);
 
   // Automatically synchronize tokenIn and tokenOut whenever the active network / chain changes
   useEffect(() => {
@@ -98,6 +84,28 @@ export const SwapTerminalView: React.FC = () => {
       setTokenOut(matchingOut);
     }
   }, [selectedChain.id, selectedChain.nativeCurrency.symbol]);
+
+  // Open the token picked in Explore or search. This must stay below the network effect,
+  // which resets the pair to the network's defaults on mount and on every switch.
+  useEffect(() => {
+    if (!targetTradeToken || targetTradeToken.chainId !== selectedChain.id) return;
+    const picked = targetTradeToken;
+    const isPicked = (t: Token) => t.chainId === picked.chainId && t.symbol === picked.symbol;
+    const other = tokens.find((t) => t.chainId === picked.chainId && !isPicked(t));
+    const keepUnlessPicked = (prev: Token) => (isPicked(prev) && other ? other : prev);
+
+    // The network's own coin is what people pay with, so it goes on the Sell side.
+    if (picked.symbol.toUpperCase() === selectedChain.nativeCurrency.symbol.toUpperCase()) {
+      setTokenIn(picked);
+      setTokenOut(keepUnlessPicked);
+    } else {
+      setTokenOut(picked);
+      setTokenIn(keepUnlessPicked);
+    }
+    setTradeHubMode('swap');
+    // Used once, so it does not come back on a later visit or network switch.
+    clearTradeToken();
+  }, [targetTradeToken, selectedChain.id]);
 
   // Keep active selected token prices and 24h change synchronized with live price service
   useEffect(() => {

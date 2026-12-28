@@ -194,6 +194,7 @@ interface ProtocolContextType {
   removePriceAlert: (id: string) => void;
   targetTradeToken: Token | null;
   tradeToken: (token: Token) => void;
+  clearTradeToken: () => void;
   addToken: (token: Token) => void;
   isLoadingPools: boolean;
   refreshPools: () => Promise<void>;
@@ -203,7 +204,7 @@ interface ProtocolContextType {
 const ProtocolContext = createContext<ProtocolContextType | undefined>(undefined);
 
 export function ProtocolProvider({ children }: { children: React.ReactNode }) {
-  const { selectedChain } = useWallet();
+  const { selectedChain, switchChain } = useWallet();
   const [tokens, setTokens] = useState<Token[]>(() => livePriceService.enrichTokensWithLivePrices(TOKENS));
   const [pools, setPools] = useState<LiquidityPool[]>(() => MOCK_POOLS.filter((p) => marketRate(p.token0, p.token1) > 0).map((p) => ({ ...p, isReference: true })));
   const [isLoadingPools, setIsLoadingPools] = useState(false);
@@ -812,10 +813,15 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  // The context value is memoized, so read the wallet through a ref to avoid a stale network.
+  const walletRef = useRef({ chainId: selectedChain.id, switchChain });
+  walletRef.current = { chainId: selectedChain.id, switchChain };
   const tradeToken = (token: Token) => {
     setTargetTradeToken(token);
     setActiveView('swap');
+    if (token.chainId !== walletRef.current.chainId) void walletRef.current.switchChain(token.chainId);
   };
+  const clearTradeToken = () => setTargetTradeToken(null);
 
   const addPosition = (pos: Omit<UserPosition, 'id' | 'createdAt'> & { customId?: string }) => {
     const newPos: UserPosition = {
@@ -1216,6 +1222,7 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
       simulatePriceAlertTrigger,
       targetTradeToken,
       tradeToken,
+      clearTradeToken,
       addToken,
       isLoadingPools,
       refreshPools,

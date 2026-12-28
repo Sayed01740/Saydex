@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
 import { useTheme } from '../../context/ThemeContext';
-import { ALL_CHAINS } from '../../config/chains';
+import { ALL_CHAINS, getChainById } from '../../config/chains';
 import { TokenIcon } from './TokenIcon';
 import { ChainIcon } from './ChainIcon';
 import { audioFeedback } from '../../utils/audioFeedback';
@@ -21,20 +21,17 @@ import {
   Check,
   Sparkles,
 } from 'lucide-react';
-import { Token } from '../../types';
 
 interface CommandPaletteModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSelectTokenForTrade?: (token: Token) => void;
 }
 
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   isOpen,
   onClose,
-  onSelectTokenForTrade,
 }) => {
-  const { tokens, setActiveView } = useProtocol();
+  const { tokens, setActiveView, tradeToken } = useProtocol();
   const { selectedChain, switchChain, address } = useWallet();
   const { theme, toggleTheme } = useTheme();
 
@@ -98,8 +95,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         icon: <TokenIcon symbol={t.symbol} icon={t.icon} size="xs" />,
         onSelect: () => {
           audioFeedback.playClick();
-          if (onSelectTokenForTrade) onSelectTokenForTrade(t);
-          setActiveView('swap');
+          tradeToken(t);
           onClose();
         },
       }));
@@ -115,12 +111,11 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           id: `tok-${t.symbol}-${t.chainId}`,
           category: 'Tokens',
           title: `${t.symbol} • ${t.name}`,
-          subtitle: `${t.priceUSD > 0 ? `$${t.priceUSD.toLocaleString()}` : 'No market price'} • Trade on ${selectedChain.shortName}`,
+          subtitle: `${t.priceUSD > 0 ? `$${t.priceUSD.toLocaleString()}` : 'No market price'} • Trade on ${getChainById(t.chainId).shortName}`,
           icon: <TokenIcon symbol={t.symbol} icon={t.icon} size="xs" />,
           onSelect: () => {
             audioFeedback.playClick();
-            if (onSelectTokenForTrade) onSelectTokenForTrade(t);
-            setActiveView('swap');
+            tradeToken(t);
             onClose();
           },
         });
