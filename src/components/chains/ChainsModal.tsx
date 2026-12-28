@@ -781,7 +781,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                 variant="primary"
                 size="sm"
                 leftIcon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                className="bg-purple-600 hover:bg-purple-500 text-white font-semibold shadow-md"
+                className="bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-semibold shadow-md"
               >
                 Save & Switch Chain
               </Button>

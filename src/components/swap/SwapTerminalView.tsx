@@ -9,6 +9,7 @@ import { Web3AuthModal } from '../common/lazyModals';
 import { ArrowLeftRight, Send, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
+import { takePendingTradeTab } from '../../utils/tradeTab';
 import { livePriceService } from '../../services/livePriceService';
 
 const PriceChart = lazy(() => import('./PriceChart').then((m) => ({ default: m.PriceChart })));
@@ -129,12 +130,12 @@ export const SwapTerminalView: React.FC = () => {
   const [currentSwapRate, setCurrentSwapRate] = useState<number | undefined>(undefined);
 
   useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent<'swap' | 'send' | 'bridge'>).detail;
-      if (detail === 'swap' || detail === 'send' || detail === 'bridge') {
-        setTradeHubMode(detail);
-      }
+    const handler = () => {
+      const tab = takePendingTradeTab();
+      if (tab) setTradeHubMode(tab);
     };
+    // Pick up a request made while this page was still loading.
+    handler();
     window.addEventListener('saydex_trade_tab', handler);
     return () => window.removeEventListener('saydex_trade_tab', handler);
   }, []);
@@ -175,7 +176,7 @@ export const SwapTerminalView: React.FC = () => {
           {/* Center: Unified Trade Hub (Swap | Send | Bridge) */}
           <div id="swap-card-container" className="w-full max-w-[480px] shrink-0 mx-auto scroll-mt-24 space-y-3">
             {/* Segmented Mode Switcher */}
-            <div className="grid grid-cols-3 p-1 rounded-2xl saydex-glass-panel shadow-xs">
+            <div className="grid grid-cols-3 p-1 rounded-full saydex-glass-panel shadow-xs">
               {hubTabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = tradeHubMode === tab.id;
@@ -185,7 +186,7 @@ export const SwapTerminalView: React.FC = () => {
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => setTradeHubMode(tab.id)}
-                    className={`relative min-h-[40px] px-3 rounded-xl text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                    className={`relative min-h-[40px] px-3 rounded-full text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                       isActive
                         ? 'text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -195,7 +196,7 @@ export const SwapTerminalView: React.FC = () => {
                       <motion.div
                         layoutId="trade-hub-mode-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-xs"
+                        className="absolute inset-0 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-xs"
                       />
                     )}
                     <span className="relative z-10 flex items-center gap-1.5">

@@ -50,7 +50,7 @@ export const WalletIcon: React.FC<WalletIconProps> = ({
 
   return (
     <div
-      className={`${sizeClasses[size]} ${className} rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-xs shadow-xs shrink-0`}
+      className={`${sizeClasses[size]} ${className} rounded-xl bg-gradient-to-br from-[#6366F1] to-purple-600 flex items-center justify-center text-white font-bold text-xs shadow-xs shrink-0`}
     >
       <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
         <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />

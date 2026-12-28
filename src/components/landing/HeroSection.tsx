@@ -1,326 +1,391 @@
-import React, { useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
+import React, { useRef } from 'react';
+import { motion, MotionValue, useReducedMotion, useScroll, useTransform } from 'motion/react';
+import { ArrowRight, Check, Eye, ChevronRight } from 'lucide-react';
 import { useProtocol } from '../../context/ProtocolContext';
-import { useTheme } from '../../context/ThemeContext';
-import { Button } from '../common/Button';
 import { ALL_CHAINS } from '../../config/chains';
-import {
-  ArrowRight,
-  Layers,
-  Sparkles,
-  ArrowLeftRight,
-  Send,
-  Wallet,
-} from 'lucide-react';
+import { formatPercent, formatTokenPrice } from '../../utils/format';
+import type { TradeTab } from '../../utils/tradeTab';
+import { TokenIcon } from '../common/TokenIcon';
+import { StringField } from './StringField';
+import { MarketPreview } from './MarketPreview';
+import { DotGlyph, PillButton, Reveal, SectionTag } from './parts';
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+const mainnetCount = ALL_CHAINS.filter((c) => !c.testnet).length;
+const testnetCount = ALL_CHAINS.length - mainnetCount;
+
+const PANEL_COUNT = 3;
+
+/** One of the panels that slide over each other; earlier ones shrink back as the next arrives. */
+const StackPanel: React.FC<{
+  index: number;
+  progress: MotionValue<number>;
+  title: string;
+  body: string;
+  cta: string;
+  onClick: () => void;
+  children?: React.ReactNode;
+}> = ({ index, progress, title, body, cta, onClick, children }) => {
+  const reduceMotion = useReducedMotion();
+  const end = reduceMotion ? 1 : 1 - (PANEL_COUNT - 1 - index) * 0.045;
+  const scale = useTransform(progress, [index / PANEL_COUNT, 1], [1, end]);
+
+  return (
+    <div className="md:sticky md:mb-28 last:mb-0" style={{ top: 88 + index * 22 }}>
+      <motion.div
+        style={{ scale, transformOrigin: '50% 0%' }}
+        className="landing-panel rounded-2xl border border-[var(--border-app)] p-5 sm:p-10 grid md:grid-cols-2 gap-8 md:gap-14 items-center md:min-h-[430px]"
+      >
+        <div className="min-w-0">{children}</div>
+        <div className="space-y-6">
+          <h3 className="landing-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] leading-tight text-balance">
+            {title}
+          </h3>
+          <p className="text-base leading-relaxed text-[var(--text-secondary)] border-y border-[var(--border-app)] py-5 max-w-[56ch]">
+            {body}
+          </p>
+          <PillButton onClick={onClick}>{cta}</PillButton>
+        </div>
+      </motion.div>
+    </div>
+  );
+};
 
 export const HeroSection: React.FC = () => {
   const { setActiveView, tokens } = useProtocol();
-  const { theme } = useTheme();
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const reduceMotion = useReducedMotion();
 
-  const handleLaunchTerminal = (tab: 'swap' | 'send' | 'bridge' = 'swap') => {
+  const stackRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress: stackProgress } = useScroll({ target: stackRef, offset: ['start 88px', 'end end'] });
+
+  const openTrade = (tab: TradeTab) => {
     setActiveView('swap');
-    setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: tab }));
-      const el =
-        document.getElementById('swap-terminal-section') ||
-        document.getElementById('swap-card-container');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }, 60);
+    window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: tab }));
   };
 
-  const mainnetCount = ALL_CHAINS.filter((c) => !c.testnet).length;
-  const testnetCount = ALL_CHAINS.length - mainnetCount;
+  const tools = [
+    { glyph: 'swap', title: 'Swap', body: 'Get an on-chain quote, set a limit price and see the price history of a pair.', cta: 'Open swap', action: () => openTrade('swap') },
+    { glyph: 'send', title: 'Send', body: 'Transfer tokens to any address, with your saved and recent recipients at hand.', cta: 'Open send', action: () => openTrade('send') },
+    { glyph: 'wallet', title: 'Portfolio', body: 'See balances and activity, or watch any address without connecting a wallet.', cta: 'View portfolio', action: () => setActiveView('portfolio') },
+    { glyph: 'shield', title: 'Bridge preview', body: 'Walk through a cross-chain transfer. This is a simulation and moves no funds.', cta: 'Try the preview', action: () => openTrade('bridge') },
+  ] as const;
 
-  // Subtle animated canvas of liquidity paths, market routes, and traveling particles (Section 15, 16)
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let animationFrameId = 0;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const rgb = theme === 'dark' ? '0, 210, 180' : '0, 120, 106';
-    let width = 0;
-    let height = 0;
-
-    const fitCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = canvas.offsetWidth || 1200;
-      height = canvas.offsetHeight || 400;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    fitCanvas();
-
-    const initNodes = (w: number, h: number) =>
-      Array.from({ length: 14 }, (_, i) => ({
-        x: (w * (i + 1)) / 15 + (Math.random() - 0.5) * 40,
-        y: h * 0.3 + (Math.random() - 0.5) * (h * 0.45),
-        radius: Math.random() * 2.5 + 2,
-        pulse: Math.random() * Math.PI * 2,
-      }));
-
-    let nodes = initNodes(width, height);
-
-    const handleResize = () => {
-      // Mobile browsers fire resize while the address bar hides; only width matters.
-      if (canvas.offsetWidth === width) return;
-      fitCanvas();
-      nodes = initNodes(width, height);
-      if (!animationFrameId) draw();
-    };
-
-    window.addEventListener('resize', handleResize);
-
-    // Traveling liquidity particles
-    const particles = Array.from({ length: 22 }, () => ({
-      fromIndex: Math.floor(Math.random() * nodes.length),
-      toIndex: Math.floor(Math.random() * nodes.length),
-      progress: Math.random(),
-      speed: 0.003 + Math.random() * 0.004,
-    }));
-
-    let time = 0;
-
-    const draw = () => {
-      time += 0.015;
-      ctx.clearRect(0, 0, width, height);
-
-      // Draw subtle connective routing lines
-      ctx.lineWidth = 1;
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const dx = nodes[i].x - nodes[j].x;
-          const dy = nodes[i].y - nodes[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-
-          if (dist < width * 0.32) {
-            const alpha = Math.max(0, (1 - dist / (width * 0.32)) * 0.12);
-            ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
-            ctx.beginPath();
-            ctx.moveTo(nodes[i].x, nodes[i].y);
-            ctx.lineTo(nodes[j].x, nodes[j].y);
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Draw nodes
-      nodes.forEach((node) => {
-        const pulseFactor = Math.sin(time + node.pulse) * 0.3 + 0.7;
-        ctx.fillStyle = `rgba(${rgb}, ${0.35 * pulseFactor})`;
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, node.radius * pulseFactor, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Draw traveling particles
-      particles.forEach((p) => {
-        p.progress += p.speed;
-        if (p.progress >= 1) {
-          p.progress = 0;
-          p.fromIndex = Math.floor(Math.random() * nodes.length);
-          p.toIndex = (p.fromIndex + 1 + Math.floor(Math.random() * (nodes.length - 1))) % nodes.length;
-        }
-
-        const from = nodes[p.fromIndex];
-        const to = nodes[p.toIndex];
-        const px = from.x + (to.x - from.x) * p.progress;
-        const py = from.y + (to.y - from.y) * p.progress;
-
-        ctx.fillStyle = `rgba(${rgb}, 0.75)`;
-        ctx.beginPath();
-        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-    };
-
-    const loop = () => {
-      draw();
-      animationFrameId = requestAnimationFrame(loop);
-    };
-
-    // Run only while the canvas is on screen, the tab is visible and motion is allowed.
-    let onScreen = true;
-    const sync = () => {
-      cancelAnimationFrame(animationFrameId);
-      animationFrameId = 0;
-      if (onScreen && !document.hidden && !reduceMotion.matches) loop();
-    };
-    const observer = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      sync();
-    });
-    observer.observe(canvas);
-    document.addEventListener('visibilitychange', sync);
-    reduceMotion.addEventListener('change', sync);
-    draw();
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-      observer.disconnect();
-      document.removeEventListener('visibilitychange', sync);
-      reduceMotion.removeEventListener('change', sync);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [theme]);
+  // A 24h change of exactly 0 means the live feed has not covered the token.
+  const feed = tokens.filter((t) => t.chainId === 1 && t.priceUSD > 0 && t.change24h !== 0).slice(0, 14);
 
   return (
-    <div className="relative overflow-hidden pt-10 pb-20 sm:pt-14 sm:pb-24">
-      {/* Background Interactive Route Flow Canvas */}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full pointer-events-none opacity-45 dark:opacity-35"
-      />
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-14">
-        {/* Hero Split / Centered Stage */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="text-center space-y-7 max-w-4xl mx-auto"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.08, duration: 0.3 }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/30 text-xs font-semibold text-[var(--primary)] shadow-xs"
-          >
-            <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse" />
-            <span>Uniswap V3 and V4 routing</span>
-            <Sparkles className="w-3.5 h-3.5" />
-          </motion.div>
-
-          <div className="space-y-4">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-heading-gradient">
-              Swap and send tokens on{' '}
-              <span className="text-brand-gradient">{mainnetCount} networks</span>
-            </h1>
-            <p className="text-sm sm:text-lg text-[var(--text-secondary)] max-w-2xl mx-auto leading-relaxed">
-              Get a quote from the pool, check the token's contract, and sign from your own wallet. Saydex never holds your funds.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => handleLaunchTerminal('swap')}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              className="w-full sm:w-auto shadow-lg shadow-[var(--primary)]/15 spring-tactile"
+    <div className="landing relative overflow-x-clip">
+      {/* Hero */}
+      <section className="relative">
+        <StringField className="landing-strings absolute inset-x-0 top-0 w-full h-[640px] sm:h-[720px]" />
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-20 sm:pt-28 pb-16">
+          <div className="text-center">
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="text-sm font-medium text-[var(--text-secondary)]"
             >
-              Start trading
-            </Button>
+              <span className="text-[var(--primary)]">{tokens.length}</span> tokens listed
+              <span className="mx-2 text-[var(--text-tertiary)]">•</span>
+              <span className="text-[var(--primary)]">Uniswap</span> V3 and V4 routing
+            </motion.p>
 
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => setActiveView('explore')}
-              className="w-full sm:w-auto spring-tactile"
-            >
-              Explore tokens
-            </Button>
-          </div>
-        </motion.div>
-
-        {/* Animated Live Metrics Strip */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.16, duration: 0.4 }}
-          className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto"
-        >
-          {[
-            { label: 'Networks', value: String(mainnetCount), sub: `plus ${testnetCount} testnets` },
-            { label: 'Tokens listed', value: String(tokens.length), sub: 'Uniswap token lists' },
-            { label: 'Fee tiers', value: '4', sub: '0.01% to 1%' },
-            { label: 'Custody', value: 'Yours', sub: 'You sign every trade' },
-          ].map((stat) => (
-            <motion.div
-              key={stat.label}
-              whileHover={{ y: -3 }}
-              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              className="saydex-card-elevated rounded-2xl p-4 text-left"
-            >
-              <span className="text-xs text-[var(--text-tertiary)] font-semibold">
-                {stat.label}
-              </span>
-              <div className="text-xl sm:text-2xl font-bold font-mono text-[var(--text-primary)] mt-1 flex items-center gap-1.5">
-                <span>{stat.value}</span>
-              </div>
-              <div className="text-xs mt-1 text-[var(--text-secondary)]">{stat.sub}</div>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Bento Feature Showcase */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.24, duration: 0.45 }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto"
-        >
-          {[
-            {
-              title: 'Swap',
-              desc: 'On-chain quotes, limit orders and price history for every pair.',
-              icon: ArrowLeftRight,
-              action: () => handleLaunchTerminal('swap'),
-              cta: 'Open swap',
-            },
-            {
-              title: 'Bridge preview',
-              desc: 'Walk through a cross-chain transfer. This is a simulation for now.',
-              icon: Layers,
-              action: () => handleLaunchTerminal('bridge'),
-              cta: 'Try the preview',
-            },
-            {
-              title: 'Send',
-              desc: 'Transfer tokens to any address, with saved and recent recipients.',
-              icon: Send,
-              action: () => handleLaunchTerminal('send'),
-              cta: 'Open send',
-            },
-            {
-              title: 'Portfolio',
-              desc: 'See balances and activity, or watch any address without connecting.',
-              icon: Wallet,
-              action: () => setActiveView('portfolio'),
-              cta: 'View portfolio',
-            },
-          ].map((card) => {
-            const Icon = card.icon;
-            return (
-              <motion.button
-                key={card.title}
-                type="button"
-                onClick={card.action}
-                whileHover={{ y: -4 }}
-                className="saydex-card-elevated rounded-2xl p-5 text-left flex flex-col justify-between gap-4 cursor-pointer group"
+            <h1 className="landing-display mt-5 text-[2.6rem] sm:text-6xl lg:text-7xl font-semibold leading-[1.08] text-[var(--text-primary)]">
+              <motion.span
+                initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                transition={{ duration: 0.7, ease: EASE }}
+                className="inline-block"
               >
-                <div className="space-y-3">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--primary-subtle)] border border-[var(--primary)]/25 flex items-center justify-center text-[var(--primary)] group-hover:scale-105 transition-transform">
-                    <Icon className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)]">{card.title}</h3>
-                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{card.desc}</p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)]">
-                  {card.cta} <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                </span>
-              </motion.button>
-            );
-          })}
-        </motion.div>
+                /Swap tokens
+              </motion.span>{' '}
+              <span className="relative inline-block whitespace-nowrap px-3">
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.9, delay: 0.45, ease: EASE }}
+                  className="landing-select absolute inset-0 origin-left"
+                />
+                <span aria-hidden="true" className="landing-caret absolute left-0 inset-y-0 w-px bg-[var(--primary)]" />
+                {/* Uncovers one letter at a time, so nothing around it moves. */}
+                <motion.span
+                  initial={{ clipPath: 'inset(-10% 100% -20% 0%)' }}
+                  animate={{ clipPath: 'inset(-10% 0% -20% 0%)' }}
+                  transition={{ duration: reduceMotion ? 0 : 0.95, delay: reduceMotion ? 0 : 0.5, ease: 'linear' }}
+                  className="landing-gradient relative inline-block"
+                >
+                  on {mainnetCount} networks
+                </motion.span>
+              </span>
+            </h1>
 
-      </div>
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.7, ease: EASE }}
+            >
+              <p className="mt-6 text-base sm:text-lg leading-relaxed text-[var(--text-secondary)] max-w-xl mx-auto text-balance">
+                Get a quote from the pool, check the token's contract, and sign from your own wallet. Saydex never holds your funds.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+                <PillButton onClick={() => openTrade('swap')}>Start trading</PillButton>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('explore')}
+                  className="min-h-[44px] text-base font-semibold text-[var(--text-primary)] hover:text-[var(--primary)] transition-colors cursor-pointer"
+                >
+                  Explore tokens
+                </button>
+              </div>
+            </motion.div>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 60 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, delay: 0.75, ease: EASE }}
+            className="mt-16 sm:mt-20"
+          >
+            <MarketPreview onTrade={() => openTrade('swap')} />
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Tools */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+        <Reveal className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="landing-display text-3xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
+            Four tools, <br />
+            <span className="landing-gradient">/one wallet</span>
+          </h2>
+          <SectionTag index="02" label="Tools" />
+        </Reveal>
+        <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {tools.map((tool, i) => (
+            <Reveal key={tool.title} delay={i * 0.08} className="h-full">
+              <button
+                type="button"
+                onClick={tool.action}
+                className="landing-card group w-full h-full sm:min-h-[320px] p-5 text-left flex flex-col cursor-pointer"
+              >
+                <span className="flex items-start justify-between">
+                  <DotGlyph name={tool.glyph} />
+                  <span className="landing-display text-sm text-[var(--text-tertiary)]">/00{i + 1}</span>
+                </span>
+                <span className="landing-display mt-6 pb-4 border-b border-[var(--border-app)] text-xl font-semibold text-[var(--text-primary)]">
+                  {tool.title}
+                </span>
+                <span className="mt-4 sm:mt-auto pt-2 text-sm leading-relaxed text-[var(--text-secondary)]">{tool.body}</span>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--primary)]">
+                  {tool.cta}
+                  <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                </span>
+              </button>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* Custody */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid md:grid-cols-2 gap-10">
+        <Reveal className="flex flex-col justify-between gap-10">
+          <SectionTag index="03" label="Custody" />
+          <div className="hidden md:block w-44" aria-hidden="true">
+            <svg viewBox="0 0 180 180">
+              <circle cx="90" cy="90" r="89" fill="var(--landing-tile)" stroke="var(--border-app)" />
+              <g className="landing-dial">
+                {Array.from({ length: 17 }, (_, i) => (
+                  <circle key={i} cx="90" cy={10 + i * 10} r={0.6 + Math.abs(i - 8) * 0.26} fill="var(--primary)" />
+                ))}
+              </g>
+            </svg>
+          </div>
+        </Reveal>
+        <div>
+          <Reveal>
+            <h2 className="landing-display text-3xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)] text-balance">
+              Your keys stay <span className="landing-gradient">in your wallet</span>
+            </h2>
+            <p className="mt-6 text-base leading-relaxed text-[var(--text-secondary)] max-w-[52ch]">
+              Saydex prepares a transaction and your wallet asks you to sign it. Nothing moves until you approve, and there is no account to deposit into.
+            </p>
+          </Reveal>
+          <div className="mt-10 pr-3 flex max-w-md">
+            {[
+              { value: mainnetCount, label: 'networks' },
+              { value: testnetCount, label: 'testnets' },
+              { value: 4, label: 'fee tiers' },
+            ].map((fact, i) => (
+              <Reveal key={fact.label} delay={i * 0.12} className="flex-1 -mr-3">
+                <div className="aspect-square rounded-full border border-[var(--border-strong)] flex flex-col items-center justify-center">
+                  <span className="landing-display text-3xl sm:text-4xl font-semibold tabular-nums text-[var(--text-primary)]">{fact.value}</span>
+                  <span className="text-xs sm:text-sm text-[var(--text-secondary)]">{fact.label}</span>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Live prices */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid md:grid-cols-2 gap-10 items-center">
+        <Reveal>
+          <SectionTag index="04" label="Live prices" />
+          <h2 className="landing-display mt-6 text-3xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
+            Market prices, <br />
+            <span className="landing-gradient">/as they move</span>
+          </h2>
+          <p className="mt-6 pt-6 border-t border-[var(--border-app)] text-base leading-relaxed text-[var(--text-secondary)] max-w-[52ch]">
+            Prices refresh while the page is open. When a token has no market, Saydex says so instead of showing a guess.
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveView('explore')}
+            className="group mt-6 inline-flex items-center gap-3 text-base font-semibold text-[var(--text-primary)] cursor-pointer"
+          >
+            <span className="w-11 h-11 rounded-full bg-[var(--primary)] text-[var(--on-primary)] flex items-center justify-center transition-transform duration-300 group-hover:translate-x-1">
+              <ChevronRight className="w-5 h-5" />
+            </span>
+            See all tokens
+          </button>
+        </Reveal>
+
+        <div className="flex items-center gap-4 sm:gap-6">
+          <svg viewBox="0 0 130 420" className="h-[340px] sm:h-[420px] w-auto shrink-0" aria-hidden="true">
+            {Array.from({ length: 41 }, (_, i) => {
+              const y = 10 + i * 10;
+              // Ticks follow the bulge of the curve beside them.
+              const edge = 112 - 62 * Math.exp(-(((y - 210) / 62) ** 2));
+              const long = i % 10 === 0;
+              return (
+                <line key={i} x1={edge - (long ? 40 : 14)} x2={edge - 6} y1={y} y2={y} stroke="var(--primary)" strokeOpacity={long ? 0.9 : 0.3} />
+              );
+            })}
+            <path id="landing-curve" d="M112 0 V95 C112 150 50 160 50 210 C50 260 112 270 112 325 V420" fill="none" stroke="var(--primary)" strokeOpacity="0.55" strokeWidth="1.5" />
+            <circle cx="98" cy="210" r="20" fill="var(--primary-subtle)" stroke="var(--primary)" strokeOpacity="0.4" />
+            <circle cx="98" cy="210" r="5" fill="var(--primary)" className="landing-dot" />
+            {!reduceMotion && (
+              <circle r="4" fill="var(--primary)">
+                <animateMotion dur="6s" repeatCount="indefinite">
+                  <mpath href="#landing-curve" />
+                </animateMotion>
+              </circle>
+            )}
+          </svg>
+          <div className="landing-feed relative h-[260px] flex-1 min-w-0 overflow-hidden">
+            <ul className={reduceMotion ? '' : 'landing-feed-track'}>
+              {(reduceMotion ? feed : [...feed, ...feed]).map((t, i) => (
+                <li key={`${t.symbol}-${i}`} aria-hidden={i >= feed.length} className="h-12 flex items-center gap-2.5 text-sm sm:text-base">
+                  <TokenIcon symbol={t.symbol} icon={t.icon} size="sm" />
+                  <span className="font-semibold text-[var(--primary)]">{t.symbol}</span>
+                  <span className="tabular-nums text-[var(--text-primary)]">{formatTokenPrice(t.priceUSD)}</span>
+                  <span className={`text-xs sm:text-sm tabular-nums ${t.change24h < 0 ? 'text-[var(--error)]' : 'text-[var(--success)]'}`}>
+                    {formatPercent(t.change24h)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Before you sign */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20">
+        <Reveal className="text-center flex flex-col items-center">
+          <SectionTag index="05" label="Before you sign" />
+          <h2 className="landing-display mt-4 text-3xl sm:text-5xl font-semibold leading-tight text-[var(--text-primary)]">
+            Know what you <span className="landing-gradient">/agree to</span>
+          </h2>
+        </Reveal>
+
+        <div ref={stackRef} className="mt-12 space-y-4 md:space-y-0">
+          <StackPanel
+            index={0}
+            progress={stackProgress}
+            title="Quotes come from the pool"
+            body="Saydex asks the Uniswap quoter what your trade would return, and shows the rate, fee and minimum you will receive. With no quote and no market price, the swap button stays off."
+            cta="Get a quote"
+            onClick={() => openTrade('swap')}
+          >
+            <svg viewBox="0 0 360 220" className="w-full" role="img" aria-label="A swap route from ETH through a pool to USDC">
+              <path d="M70 110 H290" stroke="var(--border-strong)" strokeWidth="1.5" />
+              <path d="M70 110 H290" stroke="var(--primary)" strokeWidth="2" className="landing-flow" />
+              {[
+                { x: 56, r: 40, a: 'ETH', b: 'You sell' },
+                { x: 180, r: 50, a: 'Pool', b: '0.05% fee' },
+                { x: 304, r: 40, a: 'USDC', b: 'You get' },
+              ].map((n) => (
+                <g key={n.a} textAnchor="middle">
+                  <circle cx={n.x} cy="110" r={n.r} fill="var(--bg-surface-elevated)" stroke="var(--primary)" strokeOpacity="0.45" />
+                  <text x={n.x} y="108" fontSize="16" fontWeight="600" fill="var(--text-primary)">{n.a}</text>
+                  <text x={n.x} y="126" fontSize="12" fill="var(--text-secondary)">{n.b}</text>
+                </g>
+              ))}
+            </svg>
+          </StackPanel>
+
+          <StackPanel
+            index={1}
+            progress={stackProgress}
+            title="Contracts are scanned"
+            body="Where GoPlus covers the network, each listed token shows what its scan found. A token with no scan is marked “Not checked”, never safe by default."
+            cta="Check a token"
+            onClick={() => setActiveView('explore')}
+          >
+            <ul className="space-y-2.5">
+              {['Buy and sell tax', 'Honeypot behaviour', 'Verified source code', 'Owner permissions'].map((item, i) => (
+                <motion.li
+                  key={item}
+                  initial={{ opacity: 0, x: -24 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: '0px 0px -20% 0px' }}
+                  transition={{ duration: 0.5, delay: 0.15 + i * 0.14, ease: EASE }}
+                  className="landing-tile rounded-xl px-4 h-14 flex items-center gap-3 text-sm sm:text-base font-medium text-[var(--text-primary)]"
+                >
+                  <span className="w-7 h-7 rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] flex items-center justify-center">
+                    <Check className="w-4 h-4" />
+                  </span>
+                  {item}
+                </motion.li>
+              ))}
+            </ul>
+          </StackPanel>
+
+          <StackPanel
+            index={2}
+            progress={stackProgress}
+            title="Watch any address first"
+            body="Paste an address to see its balances and activity without connecting. Connect a wallet only when you are ready to sign something."
+            cta="Open portfolio"
+            onClick={() => setActiveView('portfolio')}
+          >
+            <div className="relative mx-auto w-56 aspect-square flex items-center justify-center" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="landing-ring absolute inset-0 rounded-full border border-[var(--primary)]" style={{ animationDelay: `${i * 1.2}s` }} />
+              ))}
+              <span className="relative w-24 h-24 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--primary)]">
+                <Eye className="w-9 h-9" strokeWidth={1.5} />
+              </span>
+            </div>
+          </StackPanel>
+        </div>
+      </section>
+
+      {/* Closing */}
+      <section className="relative overflow-hidden">
+        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-20 sm:pt-28 pb-44 text-center">
+          <Reveal>
+            <h2 className="landing-display text-4xl sm:text-6xl font-semibold leading-[1.08] text-[var(--text-primary)] text-balance">
+              Make your <span className="landing-gradient">first swap</span>
+            </h2>
+            <p className="mt-5 mb-8 text-base sm:text-lg text-[var(--text-secondary)]">Try it on a testnet first if you are new to this.</p>
+            <PillButton onClick={() => openTrade('swap')}>Start trading</PillButton>
+          </Reveal>
+        </div>
+        <div aria-hidden="true" className="landing-horizon absolute inset-x-0 bottom-0 h-40" />
+      </section>
     </div>
   );
 };

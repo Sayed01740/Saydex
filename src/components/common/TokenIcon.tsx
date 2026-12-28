@@ -22,11 +22,11 @@ export const TokenIcon: React.FC<TokenIconProps> = ({ symbol, icon, size = 'md',
   const getSymbolBg = (sym: string) => {
     const palette = [
       'bg-emerald-950/70 text-emerald-400 border-emerald-800/40',
-      'bg-cyan-950/70 text-cyan-400 border-cyan-800/40',
-      'bg-blue-950/70 text-blue-400 border-blue-800/40',
-      'bg-indigo-950/70 text-indigo-400 border-indigo-800/40',
+      'bg-cyan-950/70 text-[#06B6D4] border-cyan-800/40',
+      'bg-blue-950/70 text-[#3B82F6] border-blue-800/40',
+      'bg-indigo-950/70 text-[#6366F1] border-indigo-800/40',
       'bg-amber-950/70 text-amber-400 border-amber-800/40',
-      'bg-purple-950/70 text-purple-400 border-purple-800/40',
+      'bg-purple-950/70 text-[#A855F7] border-purple-800/40',
     ];
     let hash = 0;
     for (let i = 0; i < sym.length; i++) {

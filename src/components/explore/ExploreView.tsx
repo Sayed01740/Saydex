@@ -1,3 +1,4 @@
+import { PageHeader } from '../common/PageHeader';
 import React, { useDeferredValue, useEffect, useState, useMemo } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { Token } from '../../types';
@@ -120,15 +121,14 @@ export const ExploreView: React.FC = () => {
   const remaining = filteredAndSortedTokens.length - visibleTokens.length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)]">Explore tokens</h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-1">
-          {tokens.length} tokens from the Uniswap token lists. Prices refresh live; volume and TVL are reference figures.
-        </p>
-      </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5 page-rise">
+      <PageHeader
+        title="Explore"
+        accent="tokens"
+        description={<>{tokens.length} tokens from the Uniswap token lists. Prices refresh live; volume and TVL are reference figures.</>}
+      />
 
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl overflow-hidden">
+      <div className="glow-card bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl overflow-hidden">
         <div className="p-3 sm:p-4 flex flex-col-reverse lg:flex-row lg:items-center gap-3 border-b border-[var(--border-subtle)]">
           <div className="scroll-fade-x flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar" role="group" aria-label="Token category">
             {categoryFilters.map((tab) => (

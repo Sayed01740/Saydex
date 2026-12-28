@@ -127,7 +127,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             </button>
 
             {/* Desktop Navigation */}
-            <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0 p-1 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-app)]">
+            <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0 p-1 rounded-full bg-[var(--bg-subtle)]/70 border border-[var(--border-app)]">
               {primaryNavItems.map((item) => {
                 const isActive = activeView === item.id || (item.id === 'pools' && activeView === 'positions');
                 return (
@@ -136,7 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                     onClick={() => setActiveView(item.id)}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative px-2.5 xl:px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
+                    className={`relative px-2.5 xl:px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
                       isActive
                         ? 'text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -146,7 +146,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                       <motion.div
                         layoutId="navbar-active-pill"
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-xs"
+                        className="absolute inset-0 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-xs"
                       />
                     )}
                     <span className="relative z-10">{item.label}</span>

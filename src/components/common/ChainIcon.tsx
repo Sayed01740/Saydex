@@ -38,13 +38,13 @@ export const ChainIcon: React.FC<ChainIconProps> = ({
   // Color generator for fallback initials
   const getChainBg = (id: number) => {
     const palette = [
-      'bg-blue-500/20 text-blue-400 border-blue-500/30',
-      'bg-purple-500/20 text-purple-400 border-purple-500/30',
+      'bg-[#3B82F6]/20 text-[#3B82F6] border-[#3B82F6]/30',
+      'bg-[#A855F7]/20 text-[#A855F7] border-[#A855F7]/30',
       'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
       'bg-amber-500/20 text-amber-400 border-amber-500/30',
-      'bg-cyan-500/20 text-cyan-400 border-cyan-500/30',
+      'bg-[#06B6D4]/20 text-[#06B6D4] border-[#06B6D4]/30',
       'bg-rose-500/20 text-rose-400 border-rose-500/30',
-      'bg-indigo-500/20 text-indigo-400 border-indigo-500/30',
+      'bg-[#6366F1]/20 text-[#6366F1] border-[#6366F1]/30',
     ];
     return palette[Math.abs(id) % palette.length];
   };

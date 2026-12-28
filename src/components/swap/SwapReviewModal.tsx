@@ -753,7 +753,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                       onClose();
                       window.location.hash = '#pools';
                     }}
-                    className="flex-1 py-2 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                     <span>Go to Pools & Deposit</span>

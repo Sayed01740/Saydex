@@ -186,7 +186,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                 <button
                   type="button"
                   onClick={handleRequestPermission}
-                  className="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg font-bold text-xs shrink-0 cursor-pointer transition shadow-sm"
+                  className="px-3 py-1.5 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] rounded-full font-bold text-xs shrink-0 cursor-pointer transition shadow-sm"
                 >
                   Enable Push Notifications
                 </button>

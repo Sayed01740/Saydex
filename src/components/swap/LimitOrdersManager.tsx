@@ -169,7 +169,7 @@ export const LimitOrdersManager: React.FC = () => {
                       type="button"
                       disabled={isExecuting}
                       onClick={() => handleExecuteOnChain(order.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#090B0E] font-bold text-xs shadow-sm cursor-pointer transition disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#020706] font-bold text-xs shadow-sm cursor-pointer transition disabled:opacity-50"
                     >
                       {isExecuting ? (
                         <>

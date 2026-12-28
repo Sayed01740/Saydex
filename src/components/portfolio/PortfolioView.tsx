@@ -1,3 +1,4 @@
+import { PageHeader } from '../common/PageHeader';
 import React, { useMemo, useState } from 'react';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
@@ -160,14 +161,14 @@ export const PortfolioView: React.FC = () => {
   }, [isConnected, uniqueTokenHoldings, positionsValUSD, unclaimedFeesUSD]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 page-rise">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-              Portfolio
-            </h1>
+      <PageHeader
+        title="Your"
+        accent="portfolio"
+        description="Your balances, allocation and activity across networks."
+        badges={
+          <>
             {isConnected && authMode === 'watch' && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--info-subtle)] text-[var(--info)] border border-[var(--info)]/30">
                 <Eye className="w-3 h-3" /> Watch Mode
@@ -183,13 +184,10 @@ export const PortfolioView: React.FC = () => {
                 <ShieldCheck className="w-3 h-3" /> Verified
               </span>
             )}
-          </div>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Your balances, allocation and activity across networks.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+          </>
+        }
+        actions={
+          <>
           {isConnected && (
             <button
               onClick={handleManualRefresh}
@@ -210,8 +208,9 @@ export const PortfolioView: React.FC = () => {
           <Button variant="primary" size="sm" onClick={() => jumpToTrade('swap')} leftIcon={<ArrowLeftRight className="w-3.5 h-3.5" />}>
             Swap
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Testnet Network Status Notice */}
       {selectedChain.testnet && (
@@ -241,7 +240,7 @@ export const PortfolioView: React.FC = () => {
       {/* Disconnected State (Uniswap-style) */}
       {!isConnected ? (
         <div className="space-y-6">
-          <div className="p-8 sm:p-12 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-sm text-center flex flex-col items-center justify-center space-y-5">
+          <div className="glow-card p-8 sm:p-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-sm text-center flex flex-col items-center justify-center space-y-5">
             <div className="w-16 h-16 rounded-2xl bg-[var(--primary-subtle)] border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)] shadow-lg shadow-[var(--primary)]/10">
               <Wallet className="w-8 h-8" />
             </div>
@@ -267,7 +266,7 @@ export const PortfolioView: React.FC = () => {
 
           {/* Value Prop Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2.5">
+            <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2.5">
               <div className="w-8 h-8 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--primary)]">
                 <Activity className="w-4 h-4" />
               </div>
@@ -279,7 +278,7 @@ export const PortfolioView: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2.5">
+            <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2.5">
               <div className="w-8 h-8 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--primary)]">
                 <Layers className="w-4 h-4" />
               </div>
@@ -291,7 +290,7 @@ export const PortfolioView: React.FC = () => {
               </p>
             </div>
 
-            <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2.5">
+            <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2.5">
               <div className="w-8 h-8 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--primary)]">
                 <ShieldCheck className="w-4 h-4" />
               </div>
@@ -310,7 +309,7 @@ export const PortfolioView: React.FC = () => {
           {/* Net Worth & Asset Allocation Grid */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Total Net Worth Card */}
-            <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs space-y-4">
+            <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[var(--text-tertiary)] font-medium">Total Net Worth</span>
                 <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)]">
@@ -326,7 +325,7 @@ export const PortfolioView: React.FC = () => {
               </div>
 
               <div>
-                <h2 className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-[var(--text-primary)]">
+                <h2 className="text-3xl sm:text-4xl font-semibold tabular-nums text-[var(--text-primary)]">
                   ${totalNetWorth.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </h2>
                 <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono mt-3 pt-2 border-t border-[var(--border-subtle)]">
@@ -362,7 +361,7 @@ export const PortfolioView: React.FC = () => {
             </div>
 
             {/* Allocation Donut Chart */}
-            <div className="lg:col-span-2 p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div className="lg:col-span-2 glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-6">
               <div className="w-full sm:w-1/2 h-44">
                 <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
                   <PieChart>

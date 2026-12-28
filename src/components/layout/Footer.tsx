@@ -9,7 +9,7 @@ export const Footer: React.FC = () => {
     <footer className="w-full border-t border-[var(--border-app)] bg-[var(--bg-app)] text-xs text-[var(--text-tertiary)] pt-8 mt-auto pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
         {/* Protocol Health Bar */}
-        <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono">
+        <div className="flex flex-wrap items-center gap-4 text-xs">
           <span className="text-[var(--text-secondary)]">You keep custody of your funds</span>
 
           <span className="text-[var(--border-strong)] hidden sm:inline">•</span>
@@ -30,7 +30,7 @@ export const Footer: React.FC = () => {
             <span>Documentation</span>
           </button>
           <span className="text-[var(--border-strong)]">•</span>
-          <span className="font-mono text-[11px] text-[var(--text-tertiary)]">
+          <span className="text-xs text-[var(--text-tertiary)]">
             SAYDEX Protocol v3
           </span>
         </div>

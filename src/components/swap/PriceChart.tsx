@@ -104,7 +104,7 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
   }, [chartData]);
 
   return (
-    <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-5 shadow-sm space-y-4">
+    <div className="glow-card bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-5 shadow-sm space-y-4">
       {/* Header Info */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>

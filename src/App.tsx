@@ -6,6 +6,8 @@ import { MobileNav } from './components/layout/MobileNav';
 import { ToastContainer } from './components/common/ToastContainer';
 import { preloadCommonModals } from './components/common/lazyModals';
 import { motion, MotionConfig } from 'motion/react';
+import './utils/tradeTab';
+import { StringField } from './components/landing/StringField';
 
 const loadTrade = () => import('./components/swap/SwapTerminalView');
 const SwapTerminalView = lazy(() => loadTrade().then((m) => ({ default: m.SwapTerminalView })));
@@ -84,8 +86,13 @@ export default function App() {
       <Navbar />
 
       {/* Main Content Area with View Transition */}
-      <main className="flex-1">
+      <main className="relative flex-1">
+        {/* The home page draws its own, larger field. */}
+        {viewKey !== 'landing' && (
+          <StringField className="landing-strings absolute inset-x-0 top-0 w-full h-[420px] opacity-60" />
+        )}
         <motion.div
+          className="relative"
           key={viewKey}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

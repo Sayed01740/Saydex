@@ -833,7 +833,7 @@ export const ProtocolFeesView: React.FC = () => {
             </div>
 
             {/* Solidity Code Preview */}
-            <div className="bg-[#090B0E] border border-[var(--border-app)] rounded-xl p-4 font-mono text-xs text-slate-300 overflow-x-auto">
+            <div className="bg-[#020706] border border-[var(--border-app)] rounded-xl p-4 font-mono text-xs text-slate-300 overflow-x-auto">
               {selectedContractTab === 'tokenjar' && (
                 <pre>{`// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;

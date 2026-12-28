@@ -69,15 +69,15 @@ export const DesignSystemView: React.FC = () => {
               <span>Primary Brand Accent: Electric Precision Teal</span>
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-xl bg-[#00D2B4] text-[#090B0E] font-mono text-xs font-bold">
+              <div className="p-3.5 rounded-xl bg-[#00D2B4] text-[#020706] font-mono text-xs font-bold">
                 <div>Primary Brand</div>
                 <div className="mt-2 text-[11px] opacity-80">#00D2B4</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#00E8C7] text-[#090B0E] font-mono text-xs font-bold">
+              <div className="p-3.5 rounded-xl bg-[#00E8C7] text-[#020706] font-mono text-xs font-bold">
                 <div>Primary Hover</div>
                 <div className="mt-2 text-[11px] opacity-80">#00E8C7</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#00BFA3] text-[#090B0E] font-mono text-xs font-bold">
+              <div className="p-3.5 rounded-xl bg-[#00BFA3] text-[#020706] font-mono text-xs font-bold">
                 <div>Primary Active</div>
                 <div className="mt-2 text-[11px] opacity-80">#00BFA3</div>
               </div>
@@ -94,21 +94,21 @@ export const DesignSystemView: React.FC = () => {
               Dark Mode Layered Neutral Hierarchy (Background → Surface → Elevated → Active)
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
-              <div className="p-3.5 rounded-xl bg-[#090B0E] border border-[#1E2638] text-[#F1F5F9]">
+              <div className="p-3.5 rounded-xl bg-[#020706] border border-[#11302A] text-[#F0F7F5]">
                 <div className="font-sans font-bold">1. Background</div>
-                <div className="text-[11px] text-[#94A3B8] mt-1">#090B0E</div>
+                <div className="text-[11px] text-[#9DB1AC] mt-1">#020706</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#13171F] border border-[#1E2638] text-[#F1F5F9]">
+              <div className="p-3.5 rounded-xl bg-[#061512] border border-[#11302A] text-[#F0F7F5]">
                 <div className="font-sans font-bold">2. Surface</div>
-                <div className="text-[11px] text-[#94A3B8] mt-1">#13171F</div>
+                <div className="text-[11px] text-[#9DB1AC] mt-1">#061512</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#181E29] border border-[#1E2638] text-[#F1F5F9]">
+              <div className="p-3.5 rounded-xl bg-[#0C1F1B] border border-[#11302A] text-[#F0F7F5]">
                 <div className="font-sans font-bold">3. Elevated Surface</div>
-                <div className="text-[11px] text-[#94A3B8] mt-1">#181E29</div>
+                <div className="text-[11px] text-[#9DB1AC] mt-1">#0C1F1B</div>
               </div>
-              <div className="p-3.5 rounded-xl bg-[#1F2736] border border-[#2D3A54] text-[#F1F5F9]">
+              <div className="p-3.5 rounded-xl bg-[#102B25] border border-[#1C4A41] text-[#F0F7F5]">
                 <div className="font-sans font-bold">4. Surface Hover</div>
-                <div className="text-[11px] text-[#94A3B8] mt-1">#1F2736</div>
+                <div className="text-[11px] text-[#9DB1AC] mt-1">#102B25</div>
               </div>
             </div>
           </div>

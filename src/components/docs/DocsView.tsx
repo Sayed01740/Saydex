@@ -177,9 +177,9 @@ export const DocsView: React.FC = () => {
       : null;
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[var(--bg-app)] text-[var(--text-primary)]">
+    <div className="min-h-[calc(100vh-4rem)] text-[var(--text-primary)]">
       {/* Sub-Header Banner */}
-      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 py-2 px-4 text-center text-xs text-[var(--text-secondary)] font-mono">
+      <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 py-2 px-4 text-center text-xs text-[var(--text-secondary)]">
         <span className="font-semibold text-[var(--text-primary)]">SAYDEX Protocol Specification v3.2</span>
         {' '}— Production Multi-Chain Deployments —{' '}
         <button
@@ -193,7 +193,7 @@ export const DocsView: React.FC = () => {
 
       {activeDoc === 'home' ? (
         /* PORTAL OVERVIEW (Docusaurus / AchSwap style) */
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16 page-rise">
           {/* Hero Section */}
           <div className="text-center space-y-6 max-w-3xl mx-auto">
             {/* Saydex Official Brand Logo */}
@@ -203,13 +203,13 @@ export const DocsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/25 text-xs font-mono font-semibold text-[var(--primary)]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/25 text-xs font-semibold text-[var(--primary)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
               SAYDEX Official Documentation
             </div>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[var(--text-primary)]">
-              Swap & Earn on Saydex Protocol
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold leading-[1.1] text-[var(--text-primary)] text-balance">
+              How Saydex <span className="landing-gradient">/works</span>
             </h1>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl mx-auto leading-relaxed">
@@ -219,26 +219,26 @@ export const DocsView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 onClick={() => setActiveDoc('intro')}
-                className="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] font-bold text-sm hover:opacity-90 transition cursor-pointer shadow-md inline-flex items-center gap-2"
+                className="px-6 py-2.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] font-bold text-sm hover:opacity-90 transition cursor-pointer shadow-md inline-flex items-center gap-2"
               >
                 <span>Read Overview</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setActiveDoc('swaps')}
-                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
               >
                 Router Mechanics
               </button>
               <button
                 onClick={() => setActiveDoc('liquidity-v3')}
-                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
               >
                 Concentrated Math
               </button>
               <button
                 onClick={() => setActiveDoc('contracts')}
-                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
+                className="px-5 py-2.5 rounded-full bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
               >
                 Contract Registry
               </button>
@@ -250,10 +250,10 @@ export const DocsView: React.FC = () => {
             {/* Card 1: Swap Routing */}
             <div
               onClick={() => setActiveDoc('swaps')}
-              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition cursor-pointer group shadow-sm flex flex-col justify-between"
+              className="landing-card p-6 transition cursor-pointer group shadow-sm flex flex-col justify-between"
             >
               <div className="space-y-3">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--primary)] bg-[var(--primary-subtle)] px-2.5 py-0.5 rounded-md border border-[var(--primary)]/20">
+                <span className="text-[11px] font-semibold text-[var(--primary)] bg-[var(--primary-subtle)] px-2.5 py-0.5 rounded-md border border-[var(--primary)]/20">
                   Execution Layer
                 </span>
                 <h2 className="text-xl font-bold text-[var(--text-primary)] group-hover:text-[var(--primary)] transition-colors flex items-center justify-between">
@@ -283,30 +283,30 @@ export const DocsView: React.FC = () => {
             {/* Card 2: Liquidity */}
             <div
               onClick={() => setActiveDoc('liquidity-v3')}
-              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition cursor-pointer group shadow-sm flex flex-col justify-between"
+              className="landing-card p-6 transition cursor-pointer group shadow-sm flex flex-col justify-between"
             >
               <div className="space-y-3">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md border border-emerald-500/20">
+                <span className="text-[11px] font-semibold text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-400/20">
                   Pools & Math
                 </span>
-                <h2 className="text-xl font-bold text-[var(--text-primary)] group-hover:text-emerald-400 transition-colors flex items-center justify-between">
+                <h2 className="text-xl font-bold text-[var(--text-primary)] group-hover:text-blue-400 transition-colors flex items-center justify-between">
                   <span>Concentrated Liquidity</span>
-                  <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-emerald-400" />
+                  <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400" />
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   Discrete tick ranges, Q64.96 fixed-point arithmetic, and non-fungible ERC-721 liquidity tokens with autonomous fee harvesting.
                 </p>
                 <ul className="space-y-1.5 text-xs text-[var(--text-tertiary)] pt-2 border-t border-[var(--border-subtle)] font-mono">
                   <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                     <span>p(i) = 1.0001^i tick indices</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                     <span>1, 10, 60, 200 tick spacing tiers</span>
                   </li>
                   <li className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                     <span>ERC-721 NonfungiblePositionManager</span>
                   </li>
                 </ul>
@@ -316,10 +316,10 @@ export const DocsView: React.FC = () => {
             {/* Card 3: Contracts */}
             <div
               onClick={() => setActiveDoc('contracts')}
-              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition cursor-pointer group shadow-sm flex flex-col justify-between"
+              className="landing-card p-6 transition cursor-pointer group shadow-sm flex flex-col justify-between"
             >
               <div className="space-y-3">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-500/20">
+                <span className="text-[11px] font-semibold text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-500/20">
                   On-Chain Registry
                 </span>
                 <h2 className="text-xl font-bold text-[var(--text-primary)] group-hover:text-blue-400 transition-colors flex items-center justify-between">
@@ -370,7 +370,7 @@ export const DocsView: React.FC = () => {
                 <span className="text-[11px] uppercase font-bold tracking-wider text-[var(--text-tertiary)] block">
                   Execution Model
                 </span>
-                <strong className="text-sm font-semibold text-emerald-400 mt-1 block">
+                <strong className="text-sm font-semibold text-blue-400 mt-1 block">
                   Non-Custodial CREATE2
                 </strong>
               </div>
@@ -481,7 +481,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Architecture & Topology
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Protocol Architecture Overview
                     </h1>
                   </div>
@@ -492,7 +492,7 @@ export const DocsView: React.FC = () => {
 
                   <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
                     <h3 className="text-xs font-bold text-[var(--text-primary)] font-mono uppercase tracking-wider flex items-center gap-2">
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                      <ShieldCheck className="w-4 h-4 text-blue-400" />
                       <span>Non-Custodial Design Properties</span>
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -537,7 +537,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Execution Guide
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Protocol Handshake & Swap Execution
                     </h1>
                   </div>
@@ -599,7 +599,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Infrastructure Matrix
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Supported EVM Networks & Endpoints
                     </h1>
                   </div>
@@ -610,7 +610,7 @@ export const DocsView: React.FC = () => {
 
                   <div className="overflow-x-auto border border-[var(--border-app)] rounded-xl">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-app)] text-[var(--text-secondary)] font-mono">
+                      <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-app)] text-[var(--text-secondary)]">
                         <tr>
                           <th className="p-3">Network</th>
                           <th className="p-3">Chain ID</th>
@@ -711,7 +711,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Execution Mathematics
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Swap Routing & Slippage Mechanics
                     </h1>
                   </div>
@@ -754,7 +754,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Off-Chain Settlement
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Off-Chain Signed Limit Orders
                     </h1>
                   </div>
@@ -798,7 +798,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Concentrated Pools
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       V3 Concentrated Liquidity Mathematics
                     </h1>
                   </div>
@@ -846,7 +846,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Pool Configuration
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Pool Fee Tiers & Tick Spacing Matrix
                     </h1>
                   </div>
@@ -868,7 +868,7 @@ export const DocsView: React.FC = () => {
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
                         <tr>
-                          <td className="p-3 font-semibold text-emerald-400">0.01%</td>
+                          <td className="p-3 font-semibold text-blue-400">0.01%</td>
                           <td className="p-3">1</td>
                           <td className="p-3">1</td>
                           <td className="p-3 font-sans">Stablecoins (USDC/USDT, DAI/USDC, LUSD/USDC)</td>
@@ -917,7 +917,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       On-Chain Registry
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Contract Deployments & Canonical Addresses
                     </h1>
                   </div>
@@ -1059,7 +1059,7 @@ export const DocsView: React.FC = () => {
                           >
                             <div className="flex items-center justify-between">
                               <strong className="text-xs text-[var(--text-primary)] font-mono">{c.name}</strong>
-                              <span className="text-[11px] text-emerald-400 font-mono font-semibold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                              <span className="text-[11px] text-blue-400 font-mono font-semibold bg-blue-500/10 px-2 py-0.5 rounded border border-blue-400/20">
                                 Verified
                               </span>
                             </div>
@@ -1092,7 +1092,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Execution Bytecode
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Universal Router & Permit2 Specification
                     </h1>
                   </div>
@@ -1172,7 +1172,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Security & Audits
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Security Architecture & Threat Mitigation
                     </h1>
                   </div>
@@ -1184,7 +1184,7 @@ export const DocsView: React.FC = () => {
                   <div className="space-y-4">
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
                       <h3 className="text-sm font-bold text-[var(--text-primary)] font-mono flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-emerald-400" />
+                        <Lock className="w-4 h-4 text-blue-400" />
                         <span>Reentrancy Protection</span>
                       </h3>
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -1194,7 +1194,7 @@ export const DocsView: React.FC = () => {
 
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
                       <h3 className="text-sm font-bold text-[var(--text-primary)] font-mono flex items-center gap-2">
-                        <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                        <ShieldCheck className="w-4 h-4 text-blue-400" />
                         <span>Permit2 Expiration Windows</span>
                       </h3>
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -1204,7 +1204,7 @@ export const DocsView: React.FC = () => {
 
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
                       <h3 className="text-sm font-bold text-[var(--text-primary)] font-mono flex items-center gap-2">
-                        <Cpu className="w-4 h-4 text-emerald-400" />
+                        <Cpu className="w-4 h-4 text-blue-400" />
                         <span>Direct-to-Builder MEV Shielding</span>
                       </h3>
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -1221,7 +1221,7 @@ export const DocsView: React.FC = () => {
                     <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
                       Diagnostics
                     </span>
-                    <h1 className="text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
                       Error Codes & Diagnostic Troubleshooting
                     </h1>
                   </div>

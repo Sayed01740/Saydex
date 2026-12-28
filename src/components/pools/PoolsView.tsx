@@ -1,3 +1,4 @@
+import { PageHeader } from '../common/PageHeader';
 import React, { useState } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
@@ -41,30 +42,19 @@ export const PoolsView: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 page-rise">
       {/* Top Header & New Position CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              Pools
-            </h1>
-          </div>
-          <div className="flex items-center gap-3 mt-1 text-xs text-[var(--text-secondary)]">
-            <span>Provide liquidity in a price range and earn a share of swap fees.</span>
-            <span className="hidden sm:inline-block text-[var(--border-app)]">•</span>
-            <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[var(--primary)]">
-              {selectedChain.name}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Liquidity"
+        accent="pools"
+        description={<>Provide liquidity in a price range on {selectedChain.name} and earn a share of swap fees.</>}
+        actions={
+          <>
           {activeSubTab === 'pools' && (
             <button
               onClick={() => refreshPools()}
               disabled={isLoadingPools}
-              className="px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               title="Refresh on-chain liquidity data"
             >
               <RotateCw className={`w-3.5 h-3.5 ${isLoadingPools ? 'animate-spin text-[var(--primary)]' : ''}`} />
@@ -80,14 +70,15 @@ export const PoolsView: React.FC = () => {
           >
             New position
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {/* Uniswap-Style Sub-Navigation Tabs */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] w-fit">
+      <div className="flex items-center gap-1.5 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-app)] w-fit">
         <button
           onClick={() => setActiveSubTab('pools')}
-          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-lg text-xs font-semibold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-full text-xs font-semibold transition cursor-pointer ${
             activeSubTab === 'pools'
               ? 'bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--border-strong)] shadow-xs'
               : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -99,7 +90,7 @@ export const PoolsView: React.FC = () => {
 
         <button
           onClick={() => setActiveSubTab('positions')}
-          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-lg text-xs font-semibold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-full text-xs font-semibold transition cursor-pointer ${
             activeSubTab === 'positions'
               ? 'bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--border-strong)] shadow-xs'
               : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -122,30 +113,30 @@ export const PoolsView: React.FC = () => {
         <>
           {/* Global Pool Highlights for Selected Chain */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-            <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-              <span className="text-xs text-[var(--text-tertiary)]">Total value locked ({selectedChain.shortName})</span>
-              <div className="text-xl font-bold font-mono text-[var(--text-primary)] mt-1">
+            <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
+              <span className="block text-xs text-[var(--text-tertiary)]">Total value locked ({selectedChain.shortName})</span>
+              <div className="landing-display text-3xl font-semibold tabular-nums text-[var(--text-primary)] mt-1">
                 {formatCompactUSD(totalPoolsTvl)}
               </div>
               <span className="text-[11px] text-[var(--text-secondary)] mt-0.5 block">Across {filteredPools.length} pools</span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-              <span className="text-xs text-[var(--text-tertiary)]">24h fees</span>
-              <div className="text-xl font-bold font-mono text-[var(--primary)] mt-1">
+            <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
+              <span className="block text-xs text-[var(--text-tertiary)]">24h fees</span>
+              <div className="landing-display text-3xl font-semibold tabular-nums text-[var(--primary)] mt-1">
                 {formatCompactUSD(total24hFees)}
               </div>
-              <span className="text-[11px] text-[var(--text-secondary)] font-mono mt-0.5 block">
+              <span className="text-[11px] text-[var(--text-secondary)] mt-0.5 block">
                 Estimated from 24h volume
               </span>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-              <span className="text-xs text-[var(--text-tertiary)]">Highest estimated APR</span>
-              <div className="text-xl font-bold font-mono text-[var(--success)] mt-1">
+            <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
+              <span className="block text-xs text-[var(--text-tertiary)]">Highest estimated APR</span>
+              <div className="landing-display text-3xl font-semibold tabular-nums text-[var(--success)] mt-1">
                 {topAprPool?.apr ? `${topAprPool.apr}%` : '—'}
               </div>
-              <span className="text-[11px] text-[var(--text-secondary)] font-mono truncate mt-0.5 block">
+              <span className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5 block">
                 {topAprPool ? `${topAprPool.token0.symbol}/${topAprPool.token1.symbol} (${(topAprPool.feeTier / 10000).toFixed(2)}%)` : 'No pools yet'}
               </span>
             </div>

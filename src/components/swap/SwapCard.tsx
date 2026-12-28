@@ -550,7 +550,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   return (
     <>
       <div className="relative w-full max-w-[480px] mx-auto">
-        <div className="relative w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-3xl p-4 sm:p-5 shadow-2xl transition">
+        <div className="glow-card relative w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-4 sm:p-5 shadow-2xl">
         {/* Header: Tab Switcher (Swap vs Limit), Chart toggle, Settings */}
         <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-1">

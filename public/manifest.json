@@ -4,7 +4,7 @@
   "description": "Next-generation decentralized exchange, concentrated liquidity routing, and DeFi terminal.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#090B0E",
+  "background_color": "#020706",
   "theme_color": "#00D2B4",
   "icons": [
     {

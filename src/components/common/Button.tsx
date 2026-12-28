@@ -23,7 +23,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-xl transition duration-150 select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none whitespace-nowrap active:scale-[0.98]';
+    'inline-flex items-center justify-center landing-display font-medium rounded-full transition duration-150 select-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/40 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none whitespace-nowrap active:scale-[0.98]';
 
   const sizeClasses = {
     sm: 'px-3 py-1.5 text-xs gap-1.5 min-h-[32px]',

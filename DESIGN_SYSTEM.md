@@ -17,24 +17,24 @@ Use `--on-primary` for text on a primary fill, and keep text at 11px or larger.
 
 | Token | Dark | Light |
 |---|---|---|
-| `--bg-app` | `#090B0E` | `#F8FAFC` |
-| `--bg-subtle` | `#0E1217` | `#F1F5F9` |
-| `--bg-surface` | `#13171F` | `#FFFFFF` |
-| `--bg-surface-elevated` | `#181E29` | `#FFFFFF` |
-| `--bg-surface-hover` | `#1F2736` | `#F8FAFC` |
-| `--bg-surface-active` | `#252F42` | `#F1F5F9` |
-| `--bg-input` | `#0E1217` | `#F1F5F9` |
-| `--text-primary` | `#F1F5F9` | `#0F172A` |
-| `--text-secondary` | `#94A3B8` | `#475569` |
-| `--text-tertiary` | `#8695AD` | `#5B6B82` |
-| `--text-disabled` | `#5A6880` | `#94A3B8` |
-| `--border-app` | `#1E2638` | `#E2E8F0` |
-| `--border-subtle` | `#151C2A` | `#F1F5F9` |
-| `--border-strong` | `#2D3A54` | `#CBD5E1` |
+| `--bg-app` | `#020706` | `#F8FBFA` |
+| `--bg-subtle` | `#04100D` | `#EEF5F3` |
+| `--bg-surface` | `#061512` | `#FFFFFF` |
+| `--bg-surface-elevated` | `#0C1F1B` | `#FFFFFF` |
+| `--bg-surface-hover` | `#102B25` | `#F1F8F6` |
+| `--bg-surface-active` | `#16382F` | `#E6F1EE` |
+| `--bg-input` | `#04100D` | `#EEF5F3` |
+| `--text-primary` | `#F0F7F5` | `#0F172A` |
+| `--text-secondary` | `#9DB1AC` | `#475569` |
+| `--text-tertiary` | `#8CA19B` | `#5B6B82` |
+| `--text-disabled` | `#566964` | `#94A3B8` |
+| `--border-app` | `#11302A` | `#DAE7E3` |
+| `--border-subtle` | `#0B221D` | `#E9F1EF` |
+| `--border-strong` | `#1C4A41` | `#BFD4CE` |
 | `--primary` | `#00D2B4` | `#00786A` |
 | `--primary-hover` | `#00E8C7` | `#006659` |
 | `--primary-active` | `#00BFA3` | `#00554B` |
-| `--on-primary` | `#090B0E` | `#FFFFFF` |
+| `--on-primary` | `#020706` | `#FFFFFF` |
 | `--primary-subtle` | `rgba(0, 210, 180, 0.12)` | `rgba(0, 120, 106, 0.08)` |
 | `--primary-glow` | `rgba(0, 210, 180, 0.25)` | `rgba(0, 158, 135, 0.18)` |
 | `--success` | `#10B981` | `#047857` |
@@ -98,3 +98,7 @@ Use `--on-primary` for text on a primary fill, and keep text at 11px or larger.
 3. **Concentrated Liquidity Visualizer:** Interactive range boundaries with live fee estimation and in-range APR calculations.
 4. **Market Explorer:** High-density data tables with responsive column collapsing, chain filtering, and volume charts.
 5. **Wallet Connect Modal & State:** EVM wallet connection and account state.
+
+## Home page
+
+The whole site shares the home page's look: Bricolage Grotesque headings and buttons, a two-tone page title (`PageHeader`: `Explore /tokens`), pill buttons and tabs, near-black green surfaces, panels lit from the top edge (`.glow-card`), the string field behind the page top, and sections that rise in (`.page-rise`). There is one accent: older blue, indigo, purple and cyan classes resolve to `--primary`; network, token and wallet logos keep their own colours. Every animation stops under `prefers-reduced-motion`. All figures come from the token list, the chain list or live prices; do not add invented user counts, ratings or awards.

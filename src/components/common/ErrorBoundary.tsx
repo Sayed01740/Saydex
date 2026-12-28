@@ -35,8 +35,8 @@ export class ErrorBoundary extends (React.Component as any) {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#090B0E] text-[#F0F4F8] flex items-center justify-center p-6 font-sans">
-          <div className="max-w-lg w-full bg-[#13171F] border border-[#262C36] rounded-2xl p-6 shadow-2xl space-y-4">
+        <div className="min-h-screen bg-[#020706] text-[#F0F4F8] flex items-center justify-center p-6 font-sans">
+          <div className="max-w-lg w-full bg-[#061512] border border-[#11302A] rounded-2xl p-6 shadow-2xl space-y-4">
             <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400">
               <AlertTriangle className="w-6 h-6" />
             </div>
@@ -49,14 +49,14 @@ export class ErrorBoundary extends (React.Component as any) {
             </div>
 
             {this.state.error && (
-              <div className="p-3.5 rounded-xl bg-[#090B0E] border border-[#262C36] font-mono text-xs text-red-300 overflow-x-auto max-h-48 whitespace-pre-wrap">
+              <div className="p-3.5 rounded-xl bg-[#020706] border border-[#11302A] font-mono text-xs text-red-300 overflow-x-auto max-h-48 whitespace-pre-wrap">
                 {this.state.error.name}: {this.state.error.message}
               </div>
             )}
 
             <button
               onClick={this.handleReset}
-              className="w-full py-3 px-4 rounded-xl bg-[#00D2B4] hover:bg-[#00B89E] text-[#090B0E] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-[#00D2B4] hover:bg-[#00B89E] text-[#020706] font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <RefreshCw className="w-4 h-4" />
               Reload Application
