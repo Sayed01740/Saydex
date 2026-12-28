@@ -163,7 +163,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                 e.stopPropagation();
                 setIsExpanded(!isExpanded);
               }}
-              className="p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+              className="tap p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
               title={isExpanded ? 'Minimize / Collapse' : 'Expand / Open'}
             >
               <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
@@ -200,7 +200,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                   <div className="flex items-center p-1 bg-[var(--bg-subtle)] rounded-lg border border-[var(--border-app)] text-xs font-semibold">
                     <button
                       onClick={() => setNetworkFilter('all')}
-                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      className={`tap px-2.5 py-1 rounded-md transition cursor-pointer ${
                         networkFilter === 'all'
                           ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -210,7 +210,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                     </button>
                     <button
                       onClick={() => setNetworkFilter('current')}
-                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      className={`tap px-2.5 py-1 rounded-md transition cursor-pointer ${
                         networkFilter === 'current'
                           ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -224,7 +224,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                   <div className="flex items-center p-1 bg-[var(--bg-subtle)] rounded-lg border border-[var(--border-app)] text-xs font-semibold">
                     <button
                       onClick={() => setStatusFilter('all')}
-                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      className={`tap px-2.5 py-1 rounded-md transition cursor-pointer ${
                         statusFilter === 'all'
                           ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -234,7 +234,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                     </button>
                     <button
                       onClick={() => setStatusFilter('confirmed')}
-                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      className={`tap px-2.5 py-1 rounded-md transition cursor-pointer ${
                         statusFilter === 'confirmed'
                           ? 'bg-[var(--bg-surface)] text-[var(--success)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -244,7 +244,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                     </button>
                     <button
                       onClick={() => setStatusFilter('pending')}
-                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      className={`tap px-2.5 py-1 rounded-md transition cursor-pointer ${
                         statusFilter === 'pending'
                           ? 'bg-[var(--bg-surface)] text-[var(--warning)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -263,7 +263,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                         }
                       }}
                       title="Clear trade history"
-                      className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-rose-500/10 text-[var(--text-tertiary)] hover:text-[var(--error)] border border-[var(--border-app)] hover:border-rose-500/30 transition cursor-pointer"
+                      className="tap p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-rose-500/10 text-[var(--text-tertiary)] hover:text-[var(--error)] border border-[var(--border-app)] hover:border-rose-500/30 transition cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -405,7 +405,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                           <button
                             onClick={() => handleRepeatSwap(tx)}
                             title="Load this pair into swap card"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-[11px] font-semibold text-[var(--text-primary)] transition cursor-pointer shadow-2xs"
+                            className="tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-[11px] font-semibold text-[var(--text-primary)] transition cursor-pointer shadow-2xs"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span className="hidden sm:inline">Swap Again</span>
@@ -426,7 +426,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                           <button
                             onClick={() => setSelectedTx(tx)}
                             title="View trade receipt"
-                            className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition inline-flex items-center justify-center cursor-pointer"
+                            className="tap p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition inline-flex items-center justify-center cursor-pointer"
                           >
                             <Receipt className="w-3.5 h-3.5" />
                           </button>

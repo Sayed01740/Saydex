@@ -241,14 +241,14 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={() => switchChain(selectedChain.id)}
-                  className="px-2.5 py-1 rounded-lg bg-amber-500 text-black font-semibold text-[11px] hover:bg-amber-400 cursor-pointer transition-colors"
+                  className="tap px-2.5 py-1 rounded-lg bg-amber-500 text-black font-semibold text-[11px] hover:bg-amber-400 cursor-pointer transition-colors"
                 >
                   Switch Wallet to {selectedChain.shortName}
                 </button>
                 <button
                   type="button"
                   onClick={() => syncAppWithWalletChain()}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-amber-500/40 text-amber-200 font-semibold text-[11px] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition-colors"
+                  className="tap px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-amber-500/40 text-amber-200 font-semibold text-[11px] hover:bg-[var(--bg-surface-hover)] cursor-pointer transition-colors"
                 >
                   Switch App to {availableChains.find(c => c.id === detectedChainId)?.shortName || `#${detectedChainId}`}
                 </button>
@@ -300,7 +300,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
               <div className="flex items-center gap-1.5">
                 <button
                   onClick={handleCopy}
-                  className="p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors border border-[var(--border-subtle)] cursor-pointer"
+                  className="tap p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors border border-[var(--border-subtle)] cursor-pointer"
                   title="Copy full address"
                 >
                   {copied ? <Check className="w-4 h-4 text-[var(--success)]" /> : <Copy className="w-4 h-4" />}
@@ -331,7 +331,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   onClick={() => refreshBalances(true)}
                   disabled={isRefreshingBalances}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--primary)] bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 border border-[var(--primary)]/30 transition cursor-pointer disabled:opacity-50"
+                  className="tap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--primary)] bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 border border-[var(--primary)]/30 transition cursor-pointer disabled:opacity-50"
                   title="Debounced on-chain RPC balance refresh"
                 >
                   <RefreshCw className={`w-3 h-3 ${isRefreshingBalances ? 'animate-spin' : ''}`} />
@@ -429,7 +429,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                     window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'swap' }));
                     onClose();
                   }}
-                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 text-xs font-semibold text-[var(--primary)] transition-colors cursor-pointer spring-tactile"
+                  className="tap flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 text-xs font-semibold text-[var(--primary)] transition-colors cursor-pointer spring-tactile"
                 >
                   <ArrowRightLeft className="w-3.5 h-3.5" />
                   <span>Quick Swap</span>
@@ -441,7 +441,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                     window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'send' }));
                     onClose();
                   }}
-                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer spring-tactile"
+                  className="tap flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer spring-tactile"
                 >
                   <ArrowUpRight className="w-3.5 h-3.5 text-[var(--primary)]" />
                   <span>Send Tokens</span>
@@ -452,7 +452,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={() => verifySessionSiwe()}
-                  className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-400 transition-colors cursor-pointer"
+                  className="tap w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-semibold text-emerald-400 transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>Verify Ownership (SIWE)</span>
@@ -464,7 +464,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={() => requestFreshAccountSelection()}
-                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
+                  className="tap flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
                   title="Prompt wallet extension to choose a different address"
                 >
                   <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -473,7 +473,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={() => setShowSwitchList(true)}
-                  className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
+                  className="tap flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
                 >
                   <ArrowRightLeft className="w-3.5 h-3.5 text-[var(--primary)]" />
                   <span>Switch Provider</span>
@@ -496,7 +496,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                   type="button"
                   disabled={isTestingSignature}
                   onClick={handleTestSignature}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] text-xs font-semibold text-[var(--primary)] transition cursor-pointer disabled:opacity-50"
+                  className="tap w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] text-xs font-semibold text-[var(--primary)] transition cursor-pointer disabled:opacity-50"
                 >
                   {isTestingSignature ? (
                     <>
@@ -651,7 +651,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={() => switchChainRpc(selectedChain.id)}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30 font-semibold text-[11px] hover:bg-[var(--primary)]/20 cursor-pointer transition flex items-center gap-1"
+                  className="tap px-2.5 py-1 rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30 font-semibold text-[11px] hover:bg-[var(--primary)]/20 cursor-pointer transition flex items-center gap-1"
                   title="Rotate to next backup RPC"
                 >
                   <RefreshCw className="w-3 h-3" />
@@ -702,7 +702,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                       <button
                         type="button"
                         onClick={() => switchChainRpc(selectedChain.id, url)}
-                        className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] border border-[var(--border-app)] cursor-pointer transition-colors shrink-0"
+                        className="tap px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] border border-[var(--border-app)] cursor-pointer transition-colors shrink-0"
                       >
                         Make Active
                       </button>
@@ -734,7 +734,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                       }
                     }}
                     disabled={!customRpcInput.trim()}
-                    className="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 transition-opacity"
+                    className="tap px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 transition-opacity"
                   >
                     Add
                   </button>

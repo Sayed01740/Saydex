@@ -17,7 +17,7 @@ export const MobileNav: React.FC = () => {
   return (
     <nav
       aria-label="Main"
-      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border-app)] px-1 pt-1.5 pb-safe grid grid-cols-5"
+      className="bottom-nav lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border-app)] px-1 pt-1.5 pb-safe grid grid-cols-5"
     >
       {items.map((item) => {
         const Icon = item.icon;

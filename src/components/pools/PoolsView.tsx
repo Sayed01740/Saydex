@@ -54,7 +54,7 @@ export const PoolsView: React.FC = () => {
             <button
               onClick={() => refreshPools()}
               disabled={isLoadingPools}
-              className="px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="tap px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               title="Refresh on-chain liquidity data"
             >
               <RotateCw className={`w-3.5 h-3.5 ${isLoadingPools ? 'animate-spin text-[var(--primary)]' : ''}`} />
@@ -78,7 +78,7 @@ export const PoolsView: React.FC = () => {
       <div className="flex items-center gap-1.5 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-app)] w-fit">
         <button
           onClick={() => setActiveSubTab('pools')}
-          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-full text-xs font-semibold transition cursor-pointer ${
+          className={`tap flex items-center gap-1.5 px-4 min-h-[36px] rounded-full text-xs font-semibold transition cursor-pointer ${
             activeSubTab === 'pools'
               ? 'bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--border-strong)] shadow-xs'
               : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -90,7 +90,7 @@ export const PoolsView: React.FC = () => {
 
         <button
           onClick={() => setActiveSubTab('positions')}
-          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-full text-xs font-semibold transition cursor-pointer ${
+          className={`tap flex items-center gap-1.5 px-4 min-h-[36px] rounded-full text-xs font-semibold transition cursor-pointer ${
             activeSubTab === 'positions'
               ? 'bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--border-strong)] shadow-xs'
               : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -190,7 +190,7 @@ export const PoolsView: React.FC = () => {
                           <span className="block font-semibold text-sm text-[var(--text-primary)] truncate">
                             {pool.token0.symbol} / {pool.token1.symbol}
                           </span>
-                          <span className="block text-xs text-[var(--text-tertiary)] truncate">
+                          <span className="block text-xs text-[var(--text-tertiary)]">
                             {pool.feePercent}% fee, {formatCompactUSD(pool.tvlUSD)} TVL
                           </span>
                         </span>
@@ -269,7 +269,7 @@ export const PoolsView: React.FC = () => {
                         <td className="py-3.5 px-4 text-right">
                           <button
                             onClick={() => handleOpenDeposit(pool)}
-                            className="px-3 min-h-[32px] rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] font-semibold text-xs transition cursor-pointer border border-[var(--primary)]/30 inline-flex items-center gap-1"
+                            className="tap px-3 min-h-[32px] rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] font-semibold text-xs transition cursor-pointer border border-[var(--primary)]/30 inline-flex items-center gap-1"
                           >
                             Deposit
                           </button>

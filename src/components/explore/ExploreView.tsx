@@ -137,7 +137,7 @@ export const ExploreView: React.FC = () => {
                 type="button"
                 aria-pressed={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id as typeof activeTab)}
-                className={`px-3 min-h-[36px] rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border ${
+                className={`tap px-3 min-h-[36px] rounded-xl text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap border ${
                   activeTab === tab.id
                     ? 'bg-[var(--primary-subtle)] text-[var(--primary)] font-semibold border-[var(--primary)]/30'
                     : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
@@ -183,7 +183,7 @@ export const ExploreView: React.FC = () => {
             <button
               type="button"
               onClick={() => setSortAsc(!sortAsc)}
-              className="min-h-[36px] px-2 inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
+              className="tap min-h-[36px] px-2 inline-flex items-center gap-1 font-semibold text-[var(--text-primary)] cursor-pointer"
             >
               {sortAsc ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />}
               {sortAsc ? 'Lowest first' : 'Highest first'}
@@ -241,7 +241,7 @@ export const ExploreView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleSort(field)}
-                        className={`inline-flex items-center gap-1 min-h-[32px] font-semibold cursor-pointer transition-colors hover:text-[var(--text-primary)] ${
+                        className={`tap inline-flex items-center gap-1 min-h-[32px] font-semibold cursor-pointer transition-colors hover:text-[var(--text-primary)] ${
                           active ? 'text-[var(--primary)]' : ''
                         }`}
                       >
@@ -294,7 +294,7 @@ export const ExploreView: React.FC = () => {
                         type="button"
                         onClick={() => tradeToken(tok)}
                         aria-label={`Trade ${tok.symbol} on ${chain.shortName}`}
-                        className="px-3 min-h-[32px] rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
+                        className="tap px-3 min-h-[32px] rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition-colors cursor-pointer"
                       >
                         Trade
                       </button>

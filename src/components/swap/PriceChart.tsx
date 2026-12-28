@@ -144,7 +144,7 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
                 type="button"
                 aria-pressed={timeframe === tf}
                 onClick={() => setTimeframe(tf)}
-                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                className={`tap px-2.5 py-1 rounded-lg transition cursor-pointer ${
                   timeframe === tf
                     ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'

@@ -753,7 +753,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                       onClose();
                       window.location.hash = '#pools';
                     }}
-                    className="flex-1 py-2 px-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                    className="tap flex-1 py-2 px-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                     <span>Go to Pools & Deposit</span>
@@ -761,7 +761,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleConfirmSwap(true)}
-                    className="flex-1 py-2 px-2.5 rounded-lg bg-[var(--bg-subtle)] border border-blue-500/40 text-blue-300 font-bold text-xs hover:bg-blue-500/20 transition cursor-pointer flex items-center justify-center gap-1.5"
+                    className="tap flex-1 py-2 px-2.5 rounded-lg bg-[var(--bg-subtle)] border border-blue-500/40 text-blue-300 font-bold text-xs hover:bg-blue-500/20 transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <span>Simulate Trade</span>
                   </button>
@@ -801,7 +801,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
             <button
               type="button"
               onClick={() => handleConfirmSwap(true)}
-              className="w-full py-2 px-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--primary)]/40 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
+              className="tap w-full py-2 px-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--primary)]/40 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
             >
               Simulate Swap (Dev & Test Mode)
             </button>

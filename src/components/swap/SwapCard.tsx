@@ -57,6 +57,10 @@ interface SwapCardProps {
   onQuoteChanged?: (quote: SwapQuote) => void;
 }
 
+/** Long amounts step down in size, so a phone shows every digit. */
+const amountSize = (value = '') =>
+  value.length > 11 ? 'text-xl sm:text-2xl' : value.length > 8 ? 'text-lg min-[360px]:text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl';
+
 export const SwapCard: React.FC<SwapCardProps> = ({
   onToggleChart,
   isChartOpen = false,
@@ -549,7 +553,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
   return (
     <>
-      <div className="relative w-full max-w-[480px] mx-auto">
+      <div className="relative w-full max-w-[30rem] mx-auto">
         <div className="glow-card relative w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-4 sm:p-5 shadow-2xl">
         {/* Header: Tab Switcher (Swap vs Limit), Chart toggle, Settings */}
         <div className="flex items-center justify-between mb-3 px-1">
@@ -557,7 +561,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             <button
               type="button"
               onClick={() => setTradeMode('swap')}
-              className={`px-3 py-1.5 rounded-xl text-base font-bold transition cursor-pointer ${
+              className={`tap px-3 py-1.5 rounded-xl text-base font-bold transition cursor-pointer ${
                 tradeMode === 'swap'
                   ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -573,7 +577,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                   if (tokenIn.priceUSD > 0) setLimitTargetPrice((tokenIn.priceUSD * 1.05).toFixed(2));
                 }
               }}
-              className={`px-3 py-1.5 rounded-xl text-base font-bold transition cursor-pointer ${
+              className={`tap px-3 py-1.5 rounded-xl text-base font-bold transition cursor-pointer ${
                 tradeMode === 'limit'
                   ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -587,7 +591,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             {onToggleChart && (
               <button
                 onClick={onToggleChart}
-                className={`p-2 rounded-xl transition cursor-pointer ${
+                className={`tap p-2 rounded-xl transition cursor-pointer ${
                   isChartOpen
                     ? 'text-[var(--primary)] bg-[var(--primary-subtle)]'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
@@ -602,7 +606,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
             <button
               onClick={() => setIsSettingsOpen(true)}
-              className="p-2 rounded-xl text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition cursor-pointer"
+              className="tap p-2 rounded-xl text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition cursor-pointer"
               title="Trade Settings"
               aria-label="Trade settings"
             >
@@ -624,7 +628,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               <button
                 type="button"
                 onClick={() => switchChain(selectedChain.id)}
-                className="px-2 py-1 rounded bg-amber-500 text-black font-semibold text-[11px] hover:bg-amber-400 cursor-pointer transition-colors"
+                className="tap px-2 py-1 rounded bg-amber-500 text-black font-semibold text-[11px] hover:bg-amber-400 cursor-pointer transition-colors"
                 title={`Switch wallet extension to ${selectedChain.name}`}
               >
                 Sync Wallet
@@ -644,7 +648,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                   <button
                     type="button"
                     onClick={() => handlePercentInput(1.0)}
-                    className="text-[var(--primary)] hover:underline font-bold cursor-pointer text-[11px]"
+                    className="tap-area text-[var(--primary)] hover:underline font-bold cursor-pointer text-[11px]"
                   >
                     Max
                   </button>
@@ -661,14 +665,14 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               aria-label={`Amount of ${tokenIn.symbol} to sell`}
               value={amountIn}
               onChange={(e) => handleAmountChange(e.target.value)}
-              className="w-full bg-transparent text-3xl sm:text-4xl font-medium tracking-tight text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:outline-none tabular-nums"
+              className={`w-full min-w-0 bg-transparent ${amountSize(amountIn)} font-medium tracking-tight text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:outline-none tabular-nums`}
               min="0"
               step="any"
             />
 
             <button
               onClick={() => setSelectorTarget('in')}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition cursor-pointer shadow-xs shrink-0"
+              className="tap flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition cursor-pointer shadow-xs shrink-0"
             >
               <TokenIcon symbol={tokenIn.symbol} icon={tokenIn.icon} size="sm" />
               <span className="font-bold text-sm tracking-tight text-[var(--text-primary)]">
@@ -713,7 +717,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
           </div>
 
           <div className="flex items-center justify-between gap-3">
-            <div className="w-full text-3xl sm:text-4xl font-medium tracking-tight text-[var(--text-primary)] select-all truncate flex items-center gap-2 tabular-nums">
+            <div className={`w-full min-w-0 min-h-10 ${amountSize(quote.amountOut)} font-medium tracking-tight text-[var(--text-primary)] select-all truncate flex items-center gap-2 tabular-nums`}>
               {isQuoting ? (
                 <div className="h-9 w-44 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] shimmer-wave" />
               ) : (
@@ -723,7 +727,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
             <button
               onClick={() => setSelectorTarget('out')}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition cursor-pointer shadow-xs shrink-0"
+              className="tap flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition cursor-pointer shadow-xs shrink-0"
             >
               <TokenIcon symbol={tokenOut.symbol} icon={tokenOut.icon} size="sm" />
               <span className="font-bold text-sm tracking-tight text-[var(--text-primary)]">
@@ -745,7 +749,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
         {/* LIMIT ORDER CONTROLS (Only visible in Limit Mode) */}
         {tradeMode === 'limit' && (
           <div className="my-3 p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-bold text-[var(--text-primary)]">Target Rate Price</span>
               <div className="flex items-center gap-1">
                 {[
@@ -764,7 +768,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                       setLimitTargetPrice(calculated);
                       setLimitCondition(preset.mult >= 1.0 ? 'gte' : 'lte');
                     }}
-                    className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition cursor-pointer"
+                    className="tap px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition cursor-pointer"
                   >
                     {preset.label}
                   </button>
@@ -780,14 +784,14 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                   value={limitTargetPrice}
                   onChange={(e) => setLimitTargetPrice(e.target.value)}
                   placeholder="Target USD price..."
-                  className="w-full pl-6 pr-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] focus:border-[var(--primary)] text-sm font-mono font-bold text-[var(--text-primary)] outline-none"
+                  className="tap w-full pl-6 pr-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] focus:border-[var(--primary)] text-sm font-mono font-bold text-[var(--text-primary)] outline-none"
                 />
               </div>
 
               <select
                 value={limitExpiryDays}
                 onChange={(e) => setLimitExpiryDays(parseInt(e.target.value, 10))}
-                className="px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer focus:outline-none"
+                className="tap px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] cursor-pointer focus:outline-none"
               >
                 <option value={1}>1 Day</option>
                 <option value={7}>1 Week</option>
@@ -810,7 +814,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               type="button"
               onClick={() => setShowDetails(!showDetails)}
               aria-expanded={showDetails}
-              className="w-full flex items-center justify-between text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-1 transition-colors cursor-pointer select-none"
+              className="tap w-full flex items-center justify-between text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-1 transition-colors cursor-pointer select-none"
             >
               <div className="flex items-center gap-1 text-[12px] tabular-nums">
                 {hasQuote ? (
@@ -937,7 +941,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
       {/* Render Active Limit Orders below the card when on Limit Mode */}
       {tradeMode === 'limit' && (
-        <div className="w-full max-w-[480px] mx-auto mt-4">
+        <div className="w-full max-w-[30rem] mx-auto mt-4">
           <LimitOrdersManager />
         </div>
       )}

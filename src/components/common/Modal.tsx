@@ -86,7 +86,7 @@ export const Modal: React.FC<ModalProps> = ({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/65 lg:backdrop-blur-sm"
           />
 
           {/* Modal Card / Bottom sheet on mobile */}
@@ -122,7 +122,7 @@ export const Modal: React.FC<ModalProps> = ({
                     type="button"
                     aria-label="Close"
                     onClick={onClose}
-                    className="-m-1.5 p-2.5 cursor-pointer rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                    className="tap -m-1.5 p-2.5 cursor-pointer rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>

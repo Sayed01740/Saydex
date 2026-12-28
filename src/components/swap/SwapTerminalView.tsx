@@ -174,7 +174,7 @@ export const SwapTerminalView: React.FC = () => {
           </AnimatePresence>
 
           {/* Center: Unified Trade Hub (Swap | Send | Bridge) */}
-          <div id="swap-card-container" className="w-full max-w-[480px] shrink-0 mx-auto scroll-mt-24 space-y-3">
+          <div id="swap-card-container" className="w-full max-w-[30rem] shrink-0 mx-auto scroll-mt-24 space-y-3">
             {/* Segmented Mode Switcher */}
             <div className="grid grid-cols-3 p-1 rounded-full saydex-glass-panel shadow-xs">
               {hubTabs.map((tab) => {

@@ -34,6 +34,10 @@ export const StringField: React.FC<{ className?: string }> = ({ className = '' }
     let height = 0;
     let lastPaint = 0;
     let time = 4;
+    let lastScroll = -1000;
+    const onScroll = () => {
+      lastScroll = performance.now();
+    };
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
@@ -56,7 +60,9 @@ export const StringField: React.FC<{ className?: string }> = ({ className = '' }
     };
 
     const fit = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Thin, faint lines look the same at 1.5x, with far fewer pixels to fill.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (width === canvas.offsetWidth && height === canvas.offsetHeight) return;
       width = canvas.offsetWidth;
       height = canvas.offsetHeight;
       canvas.width = width * dpr;
@@ -67,8 +73,8 @@ export const StringField: React.FC<{ className?: string }> = ({ className = '' }
 
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
-      // 30 fps is plenty for a slow drift.
-      if (now - lastPaint < 32) return;
+      // 30 fps is plenty for a slow drift. While the page scrolls, the scroll gets every frame.
+      if (now - lastPaint < 32 || now - lastScroll < 140) return;
       time += lastPaint ? Math.min(now - lastPaint, 100) / 1000 : 0;
       lastPaint = now;
       draw();
@@ -89,6 +95,7 @@ export const StringField: React.FC<{ className?: string }> = ({ className = '' }
     visibility.observe(canvas);
     size.observe(canvas);
     document.addEventListener('visibilitychange', sync);
+    window.addEventListener('scroll', onScroll, { passive: true });
     reduceMotion.addEventListener('change', sync);
 
     return () => {
@@ -96,6 +103,7 @@ export const StringField: React.FC<{ className?: string }> = ({ className = '' }
       visibility.disconnect();
       size.disconnect();
       document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('scroll', onScroll);
       reduceMotion.removeEventListener('change', sync);
     };
   }, [theme]);

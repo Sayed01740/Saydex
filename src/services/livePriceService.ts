@@ -457,18 +457,18 @@ class LivePriceService {
   /**
    * Enriches a token array with latest live prices and returns a new list
    */
+  /** Returns the same array when no price moved, so React has nothing to redraw. */
   public enrichTokensWithLivePrices(tokens: Token[]): Token[] {
-    return tokens.map((token) => {
+    let changed = false;
+    const next = tokens.map((token) => {
       const live = this.getCachedPrice(token);
-      if (live && live.priceUSD > 0) {
-        return {
-          ...token,
-          priceUSD: live.priceUSD,
-          change24h: live.change24h !== 0 ? live.change24h : token.change24h,
-        };
-      }
-      return token;
+      if (!live || !(live.priceUSD > 0)) return token;
+      const change24h = live.change24h !== 0 ? live.change24h : token.change24h;
+      if (live.priceUSD === token.priceUSD && change24h === token.change24h) return token;
+      changed = true;
+      return { ...token, priceUSD: live.priceUSD, change24h };
     });
+    return changed ? next : tokens;
   }
 }
 

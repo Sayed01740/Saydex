@@ -192,7 +192,7 @@ export const PortfolioView: React.FC = () => {
             <button
               onClick={handleManualRefresh}
               disabled={isRefreshing}
-              className="p-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer disabled:opacity-50"
+              className="tap p-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer disabled:opacity-50"
               title="Refresh on-chain balances"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[var(--primary)]' : ''}`} />
@@ -230,7 +230,7 @@ export const PortfolioView: React.FC = () => {
           </div>
           <button
             onClick={() => switchChain(1)}
-            className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            className="tap self-start sm:self-auto px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-semibold transition-colors cursor-pointer shrink-0"
           >
             Switch to Mainnet
           </button>
@@ -522,7 +522,7 @@ export const PortfolioView: React.FC = () => {
                             <td className="py-3 px-4 text-right font-sans">
                               <button
                                 onClick={() => jumpToTrade('swap')}
-                                className="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer"
+                                className="tap px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer"
                               >
                                 Swap
                               </button>
@@ -549,7 +549,7 @@ export const PortfolioView: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setActiveView('swap')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                  className="tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   <span>Trade Tokens</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -599,7 +599,7 @@ export const PortfolioView: React.FC = () => {
                     key={chip.id}
                     type="button"
                     onClick={() => setTxFilter(chip.id)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                    className={`tap px-3 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                       active
                         ? 'bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/40'
                         : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-app)]'

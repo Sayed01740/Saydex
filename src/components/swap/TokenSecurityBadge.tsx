@@ -131,7 +131,7 @@ export const TokenSecurityBadge: React.FC<TokenSecurityBadgeProps> = ({
         type="button"
         onClick={open}
         title="View contract check"
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${TONE_CLASS[tone]} ${className}`}
+        className={`tap-area inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${TONE_CLASS[tone]} ${className}`}
       >
         <Icon className="w-3 h-3" />
         <span>{label}</span>
@@ -182,7 +182,7 @@ const SecurityDetails: React.FC<SecurityDetailsProps> = ({ audit, token, onClose
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in"
+      className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 lg:backdrop-blur-sm animate-in"
       onClick={(e) => {
         e.stopPropagation();
         onClose();

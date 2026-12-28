@@ -64,7 +64,7 @@ export const MarketPreview: React.FC<{ onTrade: () => void }> = ({ onTrade }) =>
         className="landing-panel relative rounded-2xl border border-[var(--border-app)] overflow-hidden"
       >
         <div aria-hidden="true" className="landing-panel-glow" />
-        <div className="relative grid lg:grid-cols-[1fr_300px] gap-3 p-3 sm:p-5">
+        <div className="relative grid lg:grid-cols-[1fr_18.75rem] gap-3 p-3 sm:p-5">
           <div className="space-y-3 min-w-0">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {cards.map((t) => (

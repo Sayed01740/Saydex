@@ -80,7 +80,7 @@ export const LimitOrdersManager: React.FC = () => {
           <button
             type="button"
             onClick={() => setFilter('OPEN')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+            className={`tap px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
               filter === 'OPEN'
                 ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-sm'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -91,7 +91,7 @@ export const LimitOrdersManager: React.FC = () => {
           <button
             type="button"
             onClick={() => setFilter('HISTORY')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
+            className={`tap px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
               filter === 'HISTORY'
                 ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-sm'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -169,7 +169,7 @@ export const LimitOrdersManager: React.FC = () => {
                       type="button"
                       disabled={isExecuting}
                       onClick={() => handleExecuteOnChain(order.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#020706] font-bold text-xs shadow-sm cursor-pointer transition disabled:opacity-50"
+                      className="tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#020706] font-bold text-xs shadow-sm cursor-pointer transition disabled:opacity-50"
                     >
                       {isExecuting ? (
                         <>
@@ -195,7 +195,7 @@ export const LimitOrdersManager: React.FC = () => {
                         type="button"
                         disabled={isExecuting}
                         onClick={() => handleExecuteOnChain(order.id)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--bg-surface-elevated)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] text-[11px] font-semibold transition cursor-pointer border border-[var(--border-subtle)]"
+                        className="tap inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--bg-surface-elevated)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] text-[11px] font-semibold transition cursor-pointer border border-[var(--border-subtle)]"
                         title="Execute swap immediately at current market rate"
                       >
                         <Zap className="w-3 h-3" />
@@ -236,7 +236,7 @@ export const LimitOrdersManager: React.FC = () => {
                       type="button"
                       onClick={() => handleCancel(order.id)}
                       title="Cancel Order"
-                      className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      className="tap p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

@@ -113,7 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-app)] saydex-glass-panel transition-colors">
+      <header className="app-header sticky top-0 z-40 w-full border-b border-[var(--border-app)] saydex-glass-panel transition-colors">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-5 xl:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
           {/* Left: Brand & Main Navigation */}
           <div className="flex items-center gap-3 sm:gap-6 lg:gap-4 xl:gap-8 shrink-0">
@@ -136,7 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                     onClick={() => setActiveView(item.id)}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
-                    className={`relative px-2.5 xl:px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
+                    className={`tap relative px-2.5 xl:px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
                       isActive
                         ? 'text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -238,7 +238,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                             syncAppWithWalletChain();
                             setIsChainDropdownOpen(false);
                           }}
-                          className="px-2 py-0.5 rounded bg-amber-500 text-black font-semibold text-[11px] hover:bg-amber-400 cursor-pointer shrink-0"
+                          className="tap px-2 py-0.5 rounded bg-amber-500 text-black font-semibold text-[11px] hover:bg-amber-400 cursor-pointer shrink-0"
                         >
                           Sync
                         </button>
@@ -280,7 +280,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                           setIsChainDropdownOpen(false);
                           setIsChainModalOpen(true);
                         }}
-                        className="w-full py-1.5 px-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-left text-[11px] font-medium text-[var(--primary)] flex items-center justify-between cursor-pointer transition-colors"
+                        className="tap w-full py-1.5 px-2 rounded-lg bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-left text-[11px] font-medium text-[var(--primary)] flex items-center justify-between cursor-pointer transition-colors"
                       >
                         <span className="flex items-center gap-1.5">
                           <Network className="w-3.5 h-3.5" />
@@ -298,7 +298,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             <button
               type="button"
               onClick={() => setIsCommandPaletteOpen(true)}
-              className="hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="tap hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               title="Search (Ctrl/Cmd + K)"
               aria-label="Search"
             >
@@ -313,7 +313,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             {isConnected ? (
               <button
                 onClick={() => setIsWalletModalOpen(true)}
-                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition text-xs font-semibold text-[var(--text-primary)] cursor-pointer shadow-xs shrink-0 spring-tactile"
+                className="tap flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition text-xs font-semibold text-[var(--text-primary)] cursor-pointer shadow-xs shrink-0 spring-tactile"
               >
                 <span className="max-sm:hidden shrink-0">
                 {authMode === 'watch' ? (
@@ -350,7 +350,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             {/* Theme Toggle Button (sm+) */}
             <button
               onClick={toggleTheme}
-              className="hidden sm:flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
+              className="tap hidden sm:flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
               title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
@@ -364,7 +364,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             {/* Settings Trigger (sm+) */}
             <button
               onClick={onOpenSettings || (() => setIsSettingsModalOpen(true))}
-              className="hidden sm:flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
+              className="tap hidden sm:flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
               title="Trade settings"
               aria-label="Trade settings"
             >
@@ -393,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="fixed inset-0 bg-black/65 backdrop-blur-sm"
+              className="fixed inset-0 bg-black/65 lg:backdrop-blur-sm"
             />
             <motion.div
               initial={{ x: '100%' }}

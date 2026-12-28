@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, MotionValue, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight, Check, Eye, ChevronRight } from 'lucide-react';
 import { useProtocol } from '../../context/ProtocolContext';
@@ -32,7 +32,7 @@ const StackPanel: React.FC<{
   const scale = useTransform(progress, [index / PANEL_COUNT, 1], [1, end]);
 
   return (
-    <div className="md:sticky md:mb-28 last:mb-0" style={{ top: 88 + index * 22 }}>
+    <div className="stack-panel" style={{ top: `calc(5.5rem + ${index * 22}px)` }}>
       <motion.div
         style={{ scale, transformOrigin: '50% 0%' }}
         className="landing-panel rounded-2xl border border-[var(--border-app)] p-5 sm:p-10 grid md:grid-cols-2 gap-8 md:gap-14 items-center md:min-h-[430px]"
@@ -59,6 +59,23 @@ export const HeroSection: React.FC = () => {
   const stackRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress: stackProgress } = useScroll({ target: stackRef, offset: ['start 88px', 'end end'] });
 
+  // A section that is off screen pauses its looping animations, so scrolling stays light.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const seen = new IntersectionObserver(
+      (entries) =>
+        entries.forEach(({ target, isIntersecting }) => {
+          target.toggleAttribute('data-paused', !isIntersecting);
+          target.querySelectorAll('svg').forEach((svg) => (isIntersecting ? svg.unpauseAnimations() : svg.pauseAnimations()));
+        }),
+      { rootMargin: '80px 0px' }
+    );
+    root.querySelectorAll(':scope > section').forEach((section) => seen.observe(section));
+    return () => seen.disconnect();
+  }, []);
+
   const openTrade = (tab: TradeTab) => {
     setActiveView('swap');
     window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: tab }));
@@ -75,15 +92,15 @@ export const HeroSection: React.FC = () => {
   const feed = tokens.filter((t) => t.chainId === 1 && t.priceUSD > 0 && t.change24h !== 0).slice(0, 14);
 
   return (
-    <div className="landing relative overflow-x-clip">
+    <div ref={rootRef} className="landing relative overflow-x-clip">
       {/* Hero */}
       <section className="relative">
         <StringField className="landing-strings absolute inset-x-0 top-0 w-full h-[640px] sm:h-[720px]" />
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16">
           <div className="text-center">
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, filter: 'blur(12px)' }}
-              animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, ease: EASE }}
               className="mb-8"
             >
@@ -100,10 +117,10 @@ export const HeroSection: React.FC = () => {
               <span className="text-[var(--primary)]">Uniswap</span> V3 and V4 routing
             </motion.p>
 
-            <h1 className="landing-display mt-5 text-[2.6rem] sm:text-6xl lg:text-7xl font-semibold leading-[1.08] text-[var(--text-primary)]">
+            <h1 className="landing-display mt-5 text-[clamp(2rem,12vw,2.6rem)] sm:text-6xl lg:text-7xl font-semibold leading-[1.08] text-[var(--text-primary)]">
               <motion.span
-                initial={{ opacity: 0, y: 20, filter: 'blur(10px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7, ease: EASE }}
                 className="inline-block"
               >
@@ -309,7 +326,7 @@ export const HeroSection: React.FC = () => {
           </h2>
         </Reveal>
 
-        <div ref={stackRef} className="mt-12 space-y-4 md:space-y-0">
+        <div ref={stackRef} className="mt-12">
           <StackPanel
             index={0}
             progress={stackProgress}

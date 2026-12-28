@@ -254,7 +254,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
               aria-label="From network"
               value={fromChainId}
               onChange={(e) => setFromChainId(Number(e.target.value))}
-              className="w-full bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+              className="tap w-full min-w-0 bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
             >
               {chains.map((c) => (
                 <option key={c.id} value={c.id} className="bg-[var(--bg-surface)]">
@@ -269,7 +269,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
           type="button"
           onClick={handleSwapChains}
           aria-label="Swap networks"
-          className="flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-8 h-8 rounded-full bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] items-center justify-center text-[var(--primary)] cursor-pointer shadow-md spring-tactile"
+          className="tap-area flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] items-center justify-center text-[var(--primary)] cursor-pointer shadow-md spring-tactile"
         >
           <ArrowDownUp className="w-3.5 h-3.5 sm:rotate-90" />
         </button>
@@ -284,7 +284,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
               aria-label="To network"
               value={toChainId}
               onChange={(e) => setToChainId(Number(e.target.value))}
-              className="w-full bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+              className="tap w-full min-w-0 bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
             >
               {chains.map((c) => (
                 <option key={c.id} value={c.id} className="bg-[var(--bg-surface)]">
@@ -303,7 +303,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
           <button
             type="button"
             onClick={() => balance > 0 && setAmount(balance.toFixed(4))}
-            className="font-mono hover:text-[var(--primary)] cursor-pointer"
+            className="tap-area font-mono hover:text-[var(--primary)] cursor-pointer"
           >
             Bal: {balance.toLocaleString(undefined, { maximumFractionDigits: 4 })} {activeToken.symbol}
           </button>
@@ -328,7 +328,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
               aria-label="Asset"
               value={activeToken.symbol}
               onChange={(e) => setSelectedSymbol(e.target.value)}
-              className="bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+              className="tap -my-2 bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
             >
               {bridgeTokens.map((t) => (
                 <option key={t.symbol} value={t.symbol} className="bg-[var(--bg-surface)]">

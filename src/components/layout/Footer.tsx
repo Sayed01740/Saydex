@@ -24,7 +24,7 @@ export const Footer: React.FC = () => {
         <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
           <button
             onClick={() => setActiveView('docs')}
-            className="flex items-center gap-1.5 text-[var(--primary)] hover:underline cursor-pointer font-medium"
+            className="tap flex items-center gap-1.5 text-[var(--primary)] hover:underline cursor-pointer font-medium"
           >
             <BookOpen className="w-3.5 h-3.5" />
             <span>Documentation</span>

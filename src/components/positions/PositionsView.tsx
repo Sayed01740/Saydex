@@ -347,14 +347,14 @@ export const PositionsView: React.FC = () => {
                   <button
                     disabled={isProcessing}
                     onClick={() => handleClaim(pos.id, pos.unclaimedFeesUSD)}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-[var(--success-subtle)] text-[var(--success)] hover:bg-[var(--success)] hover:text-white font-semibold text-xs transition-colors cursor-pointer border border-[var(--success)]/30 disabled:opacity-50"
+                    className="tap flex-1 py-1.5 px-3 rounded-lg bg-[var(--success-subtle)] text-[var(--success)] hover:bg-[var(--success)] hover:text-white font-semibold text-xs transition-colors cursor-pointer border border-[var(--success)]/30 disabled:opacity-50"
                   >
                     Claim Fees
                   </button>
                 )}
                 <button
                   onClick={() => setSelectedPosToManage(pos)}
-                  className="flex-1 py-1.5 px-3 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-xs transition-colors cursor-pointer"
+                  className="tap flex-1 py-1.5 px-3 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-xs transition-colors cursor-pointer"
                 >
                   Manage Position
                 </button>

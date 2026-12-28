@@ -281,7 +281,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({
               <button
                 key={p.id}
                 onClick={() => setRangePreset(p.id as any)}
-                className={`py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
+                className={`tap py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
                   rangePreset === p.id
                     ? 'bg-[var(--bg-surface-elevated)] border-[var(--primary)] text-[var(--primary)] font-semibold'
                     : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'

@@ -107,7 +107,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
             <button
               type="button"
               onClick={() => setSelectedStrategy('smart_split')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+              className={`tap px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                 selectedStrategy === 'smart_split'
                   ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs font-bold'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -120,7 +120,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
             <button
               type="button"
               onClick={() => setSelectedStrategy('direct')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+              className={`tap px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                 selectedStrategy === 'direct'
                   ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs font-bold'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -133,7 +133,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
             <button
               type="button"
               onClick={() => setSelectedStrategy('mev_shield')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+              className={`tap px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                 selectedStrategy === 'mev_shield'
                   ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs font-bold'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -147,7 +147,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
           <button
             type="button"
             onClick={() => setIsCompact(!isCompact)}
-            className="p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="tap p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             title={isCompact ? 'Expand Visual Diagram' : 'Compact View'}
           >
             {isCompact ? <Maximize2 className="w-4 h-4" /> : <Minimize2 className="w-4 h-4" />}

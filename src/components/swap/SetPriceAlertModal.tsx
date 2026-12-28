@@ -247,7 +247,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
                 key={preset.label}
                 type="button"
                 onClick={() => applyPresetPercent(preset.val)}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] hover:text-[var(--primary)] border border-[var(--border-subtle)] text-[11px] font-mono font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
+                className="tap px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] hover:text-[var(--primary)] border border-[var(--border-subtle)] text-[11px] font-mono font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -340,7 +340,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
           <button
             type="button"
             onClick={handleTestSound}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-[11px] font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="tap inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-[11px] font-medium text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <Volume2 className="w-3.5 h-3.5 text-[var(--primary)]" />
             <span>{hasTestedChime ? 'Chimed!' : 'Test Sound'}</span>

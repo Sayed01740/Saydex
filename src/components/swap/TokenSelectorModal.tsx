@@ -258,7 +258,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 setChainFilter('selected');
                 setDisplayCount(45);
               }}
-              className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`tap flex-1 flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 chainFilter === 'selected'
                   ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] shadow-xs border border-[var(--border-subtle)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -280,7 +280,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 setChainFilter('all');
                 setDisplayCount(45);
               }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition cursor-pointer ${
+              className={`tap flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition cursor-pointer ${
                 chainFilter === 'all'
                   ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs border border-[var(--border-subtle)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -319,7 +319,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
               <button
                 key={`${tok.chainId || 1}-${tok.symbol}`}
                 onClick={() => handleTokenClick(tok)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium spring-tactile cursor-pointer ${
+                className={`tap flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium spring-tactile cursor-pointer ${
                   selectedToken?.symbol === tok.symbol
                     ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/50 text-[var(--primary)] font-semibold shadow-xs'
                     : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:bg-[var(--bg-surface-hover)]'
@@ -343,7 +343,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 <button
                   key={cat.id}
                   onClick={() => handleCategoryChange(cat.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  className={`tap px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     activeCategory === cat.id
                       ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs border border-[var(--border-subtle)]'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
@@ -361,7 +361,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                   setVerifiedOnly(!verifiedOnly);
                   setDisplayCount(45);
                 }}
-                className={`px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer border ${
+                className={`tap px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer border ${
                   verifiedOnly
                     ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/40 text-[var(--primary)] font-semibold'
                     : 'border-[var(--border-subtle)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -381,7 +381,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
             </span>
             <button
               onClick={() => setIsImportModalOpen(true)}
-              className="text-[var(--primary)] hover:underline flex items-center gap-1 cursor-pointer font-medium"
+              className="tap-area shrink-0 text-[var(--primary)] hover:underline flex items-center gap-1 cursor-pointer font-medium"
             >
               <Plus className="w-3 h-3" />
               <span>Import custom ERC-20</span>

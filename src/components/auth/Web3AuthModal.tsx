@@ -130,7 +130,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                   setTab(item);
                   setErrorMsg(null);
                 }}
-                className={`relative py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                className={`tap relative py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                   active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -329,7 +329,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                           key={chain.id}
                           type="button"
                           onClick={() => switchChain(chain.id)}
-                          className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer ${
+                          className={`tap flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer ${
                             active
                               ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/50 text-[var(--primary)]'
                               : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

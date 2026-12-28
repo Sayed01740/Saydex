@@ -60,7 +60,7 @@ export const ToastContainer: React.FC = () => {
               type="button"
               aria-label="Dismiss"
               onClick={() => removeToast(toast.id)}
-              className="-m-1.5 p-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer"
+              className="tap -m-1.5 p-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

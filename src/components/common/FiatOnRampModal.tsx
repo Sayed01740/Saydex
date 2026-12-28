@@ -108,7 +108,7 @@ export const FiatOnRampModal: React.FC<FiatOnRampModalProps> = ({
                   key={preset}
                   type="button"
                   onClick={() => setFiatAmount(preset.toString())}
-                  className="px-2 py-0.5 rounded-md text-[11px] bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer font-semibold transition-colors"
+                  className="tap px-2 py-0.5 rounded-md text-[11px] bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer font-semibold transition-colors"
                 >
                   ${preset}
                 </button>

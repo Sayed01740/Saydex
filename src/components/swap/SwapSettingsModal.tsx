@@ -108,7 +108,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
                   key={preset.label}
                   type="button"
                   onClick={() => handleSelectPreset(preset.value, preset.isAuto)}
-                  className={`py-2 px-1.5 rounded-xl text-xs font-mono font-semibold transition border cursor-pointer text-center ${
+                  className={`tap py-2 px-1.5 rounded-xl text-xs font-mono font-semibold transition border cursor-pointer text-center ${
                     isSelected
                       ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)] shadow-2xs'
                       : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
@@ -126,7 +126,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
                 placeholder="Custom"
                 value={customSlippageVal}
                 onChange={handleCustomSlippageChange}
-                className={`w-full py-2 px-2 rounded-xl bg-[var(--bg-surface)] border text-xs font-mono text-center focus:outline-none transition pr-4 ${
+                className={`tap w-full py-2 px-2 rounded-xl bg-[var(--bg-surface)] border text-xs font-mono text-center focus:outline-none transition pr-4 ${
                   settings.customSlippage
                     ? 'border-[var(--primary)] text-[var(--primary)] font-bold ring-1 ring-[var(--primary)]/30'
                     : 'border-[var(--border-app)] text-[var(--text-primary)] focus:border-[var(--primary)]'
@@ -175,7 +175,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
                 type="number"
                 value={settings.deadlineMinutes}
                 onChange={(e) => handleDeadlineChange(parseInt(e.target.value) || 20)}
-                className="w-16 py-1 px-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-app)] focus:border-[var(--primary)] text-xs font-mono font-bold text-[var(--text-primary)] text-right focus:outline-none"
+                className="tap w-16 py-1 px-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-app)] focus:border-[var(--primary)] text-xs font-mono font-bold text-[var(--text-primary)] text-right focus:outline-none"
                 min="1"
                 max="180"
               />
@@ -199,7 +199,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={() => updateSettings({ routingProtocol: 'v3' })}
-              className={`py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
+              className={`tap py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
                 (settings.routingProtocol || 'v3') === 'v3'
                   ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -211,7 +211,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={() => updateSettings({ routingProtocol: 'v4' })}
-              className={`py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
+              className={`tap py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
                 settings.routingProtocol === 'v4'
                   ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -231,7 +231,10 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={() => updateSettings({ mevProtection: !settings.mevProtection })}
-              className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+              role="switch"
+              aria-checked={settings.mevProtection}
+              aria-label="MEV and private RPC shield"
+              className={`tap-area w-9 h-5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
                 settings.mevProtection
                   ? 'bg-[var(--primary)]'
                   : 'bg-[var(--bg-surface-elevated)] border border-[var(--border-app)]'
@@ -252,7 +255,10 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={() => updateSettings({ autoRouter: !settings.autoRouter })}
-              className={`w-9 h-5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
+              role="switch"
+              aria-checked={settings.autoRouter}
+              aria-label="Split auto-router"
+              className={`tap-area w-9 h-5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
                 settings.autoRouter
                   ? 'bg-[var(--primary)]'
                   : 'bg-[var(--bg-surface-elevated)] border border-[var(--border-app)]'
@@ -272,7 +278,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
           <button
             type="button"
             onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            className="tap inline-flex items-center gap-1.5 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Defaults</span>

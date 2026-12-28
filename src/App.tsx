@@ -14,18 +14,14 @@ const SwapTerminalView = lazy(() => loadTrade().then((m) => ({ default: m.SwapTe
 const HeroSection = lazy(() =>
   import('./components/landing/HeroSection').then((m) => ({ default: m.HeroSection }))
 );
-const ExploreView = lazy(() =>
-  import('./components/explore/ExploreView').then((m) => ({ default: m.ExploreView }))
-);
-const PoolsView = lazy(() =>
-  import('./components/pools/PoolsView').then((m) => ({ default: m.PoolsView }))
-);
-const PortfolioView = lazy(() =>
-  import('./components/portfolio/PortfolioView').then((m) => ({ default: m.PortfolioView }))
-);
-const DocsView = lazy(() =>
-  import('./components/docs/DocsView').then((m) => ({ default: m.DocsView }))
-);
+const loadExplore = () => import('./components/explore/ExploreView');
+const ExploreView = lazy(() => loadExplore().then((m) => ({ default: m.ExploreView })));
+const loadPools = () => import('./components/pools/PoolsView');
+const PoolsView = lazy(() => loadPools().then((m) => ({ default: m.PoolsView })));
+const loadPortfolio = () => import('./components/portfolio/PortfolioView');
+const PortfolioView = lazy(() => loadPortfolio().then((m) => ({ default: m.PortfolioView })));
+const loadDocs = () => import('./components/docs/DocsView');
+const DocsView = lazy(() => loadDocs().then((m) => ({ default: m.DocsView })));
 
 const ViewSkeleton = () => (
   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -47,11 +43,22 @@ export default function App() {
   const viewKey = activeView === 'positions' ? 'pools' : activeView;
 
   useEffect(() => {
-    const id = window.setTimeout(() => {
+    let stopped = false;
+    const id = window.setTimeout(async () => {
       loadTrade().catch(() => {});
       preloadCommonModals();
+      // Then the other pages, one at a time, so a tap on the menu opens at once.
+      if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+      for (const load of [loadExplore, loadPools, loadPortfolio, loadDocs]) {
+        await new Promise((resolve) => window.setTimeout(resolve, 400));
+        if (stopped) return;
+        await load().catch(() => {});
+      }
     }, 2500);
-    return () => window.clearTimeout(id);
+    return () => {
+      stopped = true;
+      window.clearTimeout(id);
+    };
   }, []);
 
   // A new page starts at its top instead of keeping the last page's scroll position.

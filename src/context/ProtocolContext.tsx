@@ -658,17 +658,7 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
         const triggeredAlerts: { alert: PriceAlert; currentRate: number }[] = [];
 
         setTokens((prev) => {
-          const nextTokens = prev.map((tok) => {
-            const cached = livePriceService.getCachedPrice(tok);
-            if (cached && cached.priceUSD > 0) {
-              return {
-                ...tok,
-                priceUSD: cached.priceUSD,
-                change24h: cached.change24h ?? tok.change24h,
-              };
-            }
-            return tok;
-          });
+          const nextTokens = livePriceService.enrichTokensWithLivePrices(prev);
 
           // Evaluate active price alerts
           const currentAlerts = alertsRef.current;

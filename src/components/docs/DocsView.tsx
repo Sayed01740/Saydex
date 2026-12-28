@@ -184,7 +184,7 @@ export const DocsView: React.FC = () => {
         {' '}— Production Multi-Chain Deployments —{' '}
         <button
           onClick={() => setActiveView('swap')}
-          className="text-[var(--primary)] hover:underline font-semibold cursor-pointer inline-flex items-center gap-1 font-sans"
+          className="tap-area text-[var(--primary)] hover:underline font-semibold cursor-pointer inline-flex items-center gap-1 font-sans"
         >
           <span>Launch Terminal</span>
           <ArrowUpRight className="w-3 h-3" />
@@ -376,7 +376,7 @@ export const DocsView: React.FC = () => {
 
             <button
               onClick={() => setActiveDoc('networks')}
-              className="px-4 py-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+              className="tap px-4 py-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer shrink-0 inline-flex items-center gap-1.5"
             >
               <span>View Network Matrix</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -395,7 +395,7 @@ export const DocsView: React.FC = () => {
 
             <button
               onClick={() => setActiveDoc('home')}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              className="tap w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             >
               <Home className="w-4 h-4 text-[var(--primary)]" />
               <span>Docs Overview</span>
@@ -430,7 +430,7 @@ export const DocsView: React.FC = () => {
                             setActiveDoc(item.id);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-left transition cursor-pointer ${
+                          className={`tap w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-left transition cursor-pointer ${
                             isActive
                               ? 'bg-[var(--primary-subtle)] text-[var(--primary)] font-semibold border border-[var(--primary)]/20'
                               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'

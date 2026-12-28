@@ -4,15 +4,15 @@ import { ArrowRight } from 'lucide-react';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-/** Fades content up out of a blur the first time it scrolls into view. */
+/** Fades content up the first time it scrolls into view. */
 export const Reveal: React.FC<{ children?: React.ReactNode; delay?: number; className?: string }> = ({
   children,
   delay = 0,
   className,
 }) => (
   <motion.div
-    initial={{ opacity: 0, y: 28, filter: 'blur(8px)' }}
-    whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+    initial={{ opacity: 0, y: 28 }}
+    whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true, margin: '0px 0px -12% 0px' }}
     transition={{ duration: 0.7, delay, ease: EASE }}
     className={className}
@@ -32,7 +32,7 @@ export const PillButton: React.FC<{ onClick: () => void; children?: React.ReactN
   <button
     type="button"
     onClick={onClick}
-    className="group inline-flex items-center rounded-full p-1.5 bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] cursor-pointer spring-tactile"
+    className="tap group inline-flex items-center rounded-full p-1.5 bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] cursor-pointer spring-tactile"
   >
     <span className="landing-display inline-flex items-center min-h-[40px] px-5 rounded-full bg-[var(--primary)] group-hover:bg-[var(--primary-hover)] text-[var(--on-primary)] text-base font-semibold transition-colors">
       {children}
