@@ -241,7 +241,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({
               <button
                 key={f.tier}
                 onClick={() => setFeeTier(f.tier)}
-                className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
                   feeTier === f.tier
                     ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--text-primary)]'
                     : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
@@ -249,9 +249,9 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({
               >
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs font-mono">{f.label}</span>
-                  <span className="text-[10px] text-[var(--primary)] font-semibold">{f.share}</span>
+                  <span className="text-[11px] text-[var(--primary)] font-semibold">{f.share}</span>
                 </div>
-                <div className="text-[10px] text-[var(--text-tertiary)] mt-1 line-clamp-1">
+                <div className="text-[11px] text-[var(--text-tertiary)] mt-1 line-clamp-1">
                   {f.desc}
                 </div>
               </button>
@@ -280,7 +280,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({
               <button
                 key={p.id}
                 onClick={() => setRangePreset(p.id as any)}
-                className={`py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                className={`py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
                   rangePreset === p.id
                     ? 'bg-[var(--bg-surface-elevated)] border-[var(--primary)] text-[var(--primary)] font-semibold'
                     : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'

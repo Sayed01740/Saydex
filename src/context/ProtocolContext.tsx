@@ -204,7 +204,7 @@ const ProtocolContext = createContext<ProtocolContextType | undefined>(undefined
 export function ProtocolProvider({ children }: { children: React.ReactNode }) {
   const { selectedChain } = useWallet();
   const [tokens, setTokens] = useState<Token[]>(() => livePriceService.enrichTokensWithLivePrices(TOKENS));
-  const [pools, setPools] = useState<LiquidityPool[]>(MOCK_POOLS);
+  const [pools, setPools] = useState<LiquidityPool[]>(() => MOCK_POOLS.map((p) => ({ ...p, isReference: true })));
   const [isLoadingPools, setIsLoadingPools] = useState(false);
 
   // Real-time live token price synchronization across all chains
@@ -212,6 +212,7 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
 
     const syncLivePrices = async () => {
+      if (document.hidden) return;
       try {
         await livePriceService.fetchPrices(TOKENS);
         if (mounted) {

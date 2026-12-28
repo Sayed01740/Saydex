@@ -5,11 +5,7 @@ import { useWallet } from '../../context/WalletContext';
 import { useTheme } from '../../context/ThemeContext';
 import { BrandLogo } from '../common/BrandLogo';
 import { Button } from '../common/Button';
-import { WalletModal } from '../wallet/WalletModal';
-import { Web3AuthModal } from '../auth/Web3AuthModal';
 import { WalletIcon } from '../wallet/WalletIcon';
-import { ChainsModal } from '../chains/ChainsModal';
-import { SwapSettingsModal } from '../swap/SwapSettingsModal';
 import { ChainIcon } from '../common/ChainIcon';
 import { getAllChains } from '../../config/chains';
 import { Chain, ChainId } from '../../types';
@@ -34,7 +30,13 @@ import {
   Search,
   Loader2,
 } from 'lucide-react';
-import { CommandPaletteModal } from '../common/CommandPaletteModal';
+import {
+  ChainsModal,
+  CommandPaletteModal,
+  SwapSettingsModal,
+  WalletModal,
+  Web3AuthModal,
+} from '../common/lazyModals';
 
 interface NavbarProps {
   onOpenSettings?: () => void;
@@ -118,20 +120,23 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             <button
               onClick={() => setActiveView('landing')}
               className="cursor-pointer focus:outline-none shrink-0 saydex-focus-ring rounded-xl"
-              title="Saydex Home"
+              title="Saydex home"
+              aria-label="Saydex home"
             >
               <BrandLogo size="md" showText={false} />
             </button>
 
             {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center gap-1 shrink-0 p-1 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-app)]">
+            <nav aria-label="Main" className="hidden lg:flex items-center gap-1 shrink-0 p-1 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-app)]">
               {primaryNavItems.map((item) => {
                 const isActive = activeView === item.id || (item.id === 'pools' && activeView === 'positions');
                 return (
                   <button
                     key={item.id}
                     onClick={() => setActiveView(item.id)}
-                    className={`relative px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
+                    type="button"
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`relative px-3 xl:px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
                       isActive
                         ? 'text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -181,13 +186,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                     setIsChainDropdownOpen(!isChainDropdownOpen);
                   }
                 }}
-                className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 min-h-[40px] sm:min-h-[36px] rounded-xl border text-xs font-medium transition cursor-pointer ${
                   isChainMismatch
                     ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
                     : selectedChain.testnet
                     ? 'bg-amber-500/10 border-amber-500/35 hover:border-amber-500/60 text-[var(--text-primary)]'
                     : 'bg-[var(--bg-surface-elevated)] border-[var(--border-app)] hover:border-[var(--border-strong)] text-[var(--text-primary)]'
                 }`}
+                aria-label={`Network: ${selectedChain.name}`}
                 title={`Selected Network: ${selectedChain.name}${selectedChain.testnet ? ' (Testnet)' : ''}`}
               >
                 <div className="relative">
@@ -198,7 +204,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                 </div>
                 <span className="hidden sm:inline font-semibold">{selectedChain.shortName}</span>
                 {selectedChain.testnet && (
-                  <span className="hidden md:inline-flex items-center px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[9px] font-mono font-bold uppercase tracking-wider">
+                  <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[11px] font-mono font-bold uppercase tracking-wider">
                     Testnet
                   </span>
                 )}
@@ -216,7 +222,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                     <div className="px-3 py-1.5 text-[11px] font-semibold text-[var(--text-tertiary)] uppercase tracking-wider flex items-center justify-between">
                       <span>Select Network</span>
                       {detectedChainId && (
-                        <span className="text-[9px] text-[var(--text-tertiary)] font-mono">
+                        <span className="text-[11px] text-[var(--text-tertiary)] font-mono">
                           Wallet: #{detectedChainId}
                         </span>
                       )}
@@ -232,7 +238,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                             syncAppWithWalletChain();
                             setIsChainDropdownOpen(false);
                           }}
-                          className="px-2 py-0.5 rounded bg-amber-500 text-black font-semibold text-[10px] hover:bg-amber-400 cursor-pointer shrink-0"
+                          className="px-2 py-0.5 rounded bg-amber-500 text-black font-semibold text-[11px] hover:bg-amber-400 cursor-pointer shrink-0"
                         >
                           Sync
                         </button>
@@ -256,12 +262,12 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                             <ChainIcon chain={chain} size="xs" />
                             <span className="truncate">{chain.name}</span>
                             {chain.isCustom && (
-                              <span className="px-1 py-0.2 rounded text-[8px] bg-purple-500/20 text-purple-300 border border-purple-500/40">
+                              <span className="px-1 py-0.5 rounded text-[11px] bg-purple-500/20 text-purple-300 border border-purple-500/40">
                                 Custom
                               </span>
                             )}
                           </div>
-                          <span className="font-mono text-[10px] text-[var(--text-tertiary)]">
+                          <span className="font-mono text-[11px] text-[var(--text-tertiary)]">
                             {chain.gasPriceGwei} gwei
                           </span>
                         </button>
@@ -293,12 +299,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               type="button"
               onClick={() => setIsCommandPaletteOpen(true)}
               className="hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-              title="Command Palette (Ctrl/Cmd + K)"
+              title="Search (Ctrl/Cmd + K)"
+              aria-label="Search"
             >
               <Search className="w-3.5 h-3.5" />
               <span className="hidden xl:inline">Search</span>
-              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[10px] font-mono">
-                ⌘K
+              <kbd className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[11px] font-mono">
+                {/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
               </kbd>
             </button>
 
@@ -306,7 +313,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             {isConnected ? (
               <button
                 onClick={() => setIsWalletModalOpen(true)}
-                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition-all text-xs font-semibold text-[var(--text-primary)] cursor-pointer shadow-xs shrink-0 spring-tactile"
+                className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition text-xs font-semibold text-[var(--text-primary)] cursor-pointer shadow-xs shrink-0 spring-tactile"
               >
                 {authMode === 'watch' ? (
                   <Eye className="w-3.5 h-3.5 text-[var(--info)] shrink-0" />
@@ -318,11 +325,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                 <span className="hidden md:inline text-[var(--text-secondary)] font-mono text-[11px]">
                   {ethBalance.toFixed(3)} {selectedChain.nativeCurrency.symbol}
                 </span>
-                <span className="font-mono px-1 sm:px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[10px] sm:text-[11px] max-w-[96px] truncate">
+                <span className="font-mono px-1 sm:px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] sm:text-[11px] max-w-[96px] truncate">
                   {profileAlias || ensName || formatAddress(address, 3)}
                 </span>
                 {isReadOnly && (
-                  <span className="hidden xl:inline text-[9px] uppercase font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                  <span className="hidden xl:inline text-[11px] uppercase font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">
                     Read
                   </span>
                 )}
@@ -331,7 +338,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               <Button
                 variant="primary"
                 size="sm"
-                className="px-3 text-xs whitespace-nowrap spring-tactile"
+                className="px-3 text-xs whitespace-nowrap spring-tactile max-sm:min-h-[40px]"
                 onClick={() => setIsAuthModalOpen(true)}
               >
                 <span>Sign In</span>
@@ -343,6 +350,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               onClick={toggleTheme}
               className="hidden sm:flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
               title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4 text-amber-400" />
@@ -355,7 +363,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             <button
               onClick={onOpenSettings || (() => setIsSettingsModalOpen(true))}
               className="hidden sm:flex p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
-              title="Protocol Settings & Routing Engine"
+              title="Trade settings"
+              aria-label="Trade settings"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
@@ -364,7 +373,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
+              className="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] transition-colors cursor-pointer"
               aria-label="Open menu"
             >
               <Menu className="w-4 h-4" />
@@ -389,7 +398,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="fixed top-0 right-0 bottom-0 w-72 bg-[var(--bg-surface)] border-l border-[var(--border-app)] p-5 flex flex-col justify-between z-10 shadow-2xl"
+              className="fixed top-0 right-0 bottom-0 w-72 max-w-[85vw] overflow-y-auto overscroll-contain bg-[var(--bg-surface)] border-l border-[var(--border-app)] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] flex flex-col justify-between z-10 shadow-2xl"
             >
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
@@ -397,7 +406,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                   <button
                     type="button"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="p-2 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    aria-label="Close menu"
+                    className="p-2.5 rounded-xl bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -438,7 +448,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                       <Search className="w-4 h-4 text-[var(--primary)]" />
                       Quick Search
                     </span>
-                    <span className="font-mono text-[10px] text-[var(--text-tertiary)]">⌘K</span>
                   </button>
 
                   <button
@@ -495,35 +504,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
         )}
       </AnimatePresence>
 
-      {/* Web3-Native Auth Modal */}
-      <Web3AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
-
-      {/* Wallet Modal */}
-      <WalletModal
-        isOpen={isWalletModalOpen}
-        onClose={() => setIsWalletModalOpen(false)}
-      />
-
-      {/* Chains & Custom EVM Network Modal */}
-      <ChainsModal
-        isOpen={isChainModalOpen}
-        onClose={() => setIsChainModalOpen(false)}
-      />
-
-      {/* Swap & Global Protocol Settings Modal */}
-      <SwapSettingsModal
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-      />
-
-      {/* Global Command Palette Modal (Cmd+K) */}
-      <CommandPaletteModal
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
-      />
+      <Web3AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      <WalletModal isOpen={isWalletModalOpen} onClose={() => setIsWalletModalOpen(false)} />
+      <ChainsModal isOpen={isChainModalOpen} onClose={() => setIsChainModalOpen(false)} />
+      <SwapSettingsModal isOpen={isSettingsModalOpen} onClose={() => setIsSettingsModalOpen(false)} />
+      <CommandPaletteModal isOpen={isCommandPaletteOpen} onClose={() => setIsCommandPaletteOpen(false)} />
     </>
   );
 };

@@ -132,7 +132,7 @@ export const ProtocolFeesView: React.FC = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border-app)] pb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-[var(--error)] border border-rose-500/20">
               <Flame className="w-3.5 h-3.5" />
               Uniswap Protocol Fees & Firepit
             </span>
@@ -153,7 +153,7 @@ export const ProtocolFeesView: React.FC = () => {
             href="https://github.com/Uniswap/protocol-fees"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-[var(--text-primary)] transition-all cursor-pointer shadow-xs"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-[var(--text-primary)] transition cursor-pointer shadow-xs"
           >
             <FileCode className="w-4 h-4 text-[var(--primary)]" />
             <span>GitHub Repository</span>
@@ -186,9 +186,9 @@ export const ProtocolFeesView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)]">
             <span>Total UNI Burned Lifetime</span>
-            <Flame className="w-4 h-4 text-rose-500" />
+            <Flame className="w-4 h-4 text-[var(--error)]" />
           </div>
-          <div className="text-2xl font-bold font-mono text-rose-500">
+          <div className="text-2xl font-bold font-mono text-[var(--error)]">
             {totalUniBurnedAllChains.toLocaleString()} UNI
           </div>
           <p className="text-[11px] text-[var(--text-secondary)] font-mono">
@@ -199,12 +199,12 @@ export const ProtocolFeesView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs space-y-1">
           <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)]">
             <span>Active Fee Adapters</span>
-            <Zap className="w-4 h-4 text-amber-500" />
+            <Zap className="w-4 h-4 text-[var(--warning)]" />
           </div>
           <div className="text-2xl font-bold font-mono text-[var(--text-primary)]">
             3 Adapters Active
           </div>
-          <p className="text-[11px] text-emerald-500 font-medium">V2, V3 & V4 Hooks Monitored</p>
+          <p className="text-[11px] text-[var(--success)] font-medium">V2, V3 & V4 Hooks Monitored</p>
         </div>
 
         <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs space-y-1">
@@ -212,7 +212,7 @@ export const ProtocolFeesView: React.FC = () => {
             <span>Governance Fee Switch</span>
             <Sliders className="w-4 h-4 text-[var(--primary)]" />
           </div>
-          <div className="text-2xl font-bold font-mono text-emerald-500">
+          <div className="text-2xl font-bold font-mono text-[var(--success)]">
             Activated (3 Tiers)
           </div>
           <p className="text-[11px] text-[var(--text-secondary)] font-mono">UGP-48 Policy Enforced</p>
@@ -224,14 +224,14 @@ export const ProtocolFeesView: React.FC = () => {
         {[
           { id: 'overview', label: 'Protocol Architecture', icon: <Layers className="w-4 h-4" /> },
           { id: 'tokenjar', label: 'TokenJar Vaults', icon: <Lock className="w-4 h-4" /> },
-          { id: 'firepit', label: 'Firepit Burn Auction', icon: <Flame className="w-4 h-4 text-rose-500" /> },
+          { id: 'firepit', label: 'Firepit Burn Auction', icon: <Flame className="w-4 h-4 text-[var(--error)]" /> },
           { id: 'policy', label: 'Fee Policy & Switch', icon: <Sliders className="w-4 h-4 text-indigo-500" /> },
-          { id: 'contracts', label: 'Contract ABI & Verified Code', icon: <FileCode className="w-4 h-4 text-amber-500" /> },
+          { id: 'contracts', label: 'Contract ABI & Verified Code', icon: <FileCode className="w-4 h-4 text-[var(--warning)]" /> },
         ].map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id as any)}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer whitespace-nowrap ${
               activeTab === tab.id
                 ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] shadow-xs border border-[var(--border-subtle)]'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
@@ -273,7 +273,7 @@ export const ProtocolFeesView: React.FC = () => {
                 <div className="space-y-1.5 pt-2">
                   <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-app)] text-xs flex justify-between items-center">
                     <span className="font-semibold text-[var(--text-primary)]">V3FeeAdapter</span>
-                    <span className="font-mono text-xs text-emerald-500">Active (842 pools)</span>
+                    <span className="font-mono text-xs text-[var(--success)]">Active (842 pools)</span>
                   </div>
                   <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-app)] text-xs flex justify-between items-center">
                     <span className="font-semibold text-[var(--text-primary)]">V4FeeAdapter</span>
@@ -323,10 +323,10 @@ export const ProtocolFeesView: React.FC = () => {
               {/* Layer 3: Releasers & Firepit */}
               <div className="bg-[var(--bg-subtle)] border border-[var(--border-subtle)] rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-rose-500/10 text-[var(--error)] border border-rose-500/20">
                     LAYER 3: THE FIREPIT
                   </span>
-                  <Flame className="w-4 h-4 text-rose-500" />
+                  <Flame className="w-4 h-4 text-[var(--error)]" />
                 </div>
                 <h3 className="font-bold text-sm text-[var(--text-primary)]">Firepit Releaser Engine</h3>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -372,7 +372,7 @@ export const ProtocolFeesView: React.FC = () => {
                       <span className="text-xs font-bold font-mono px-2 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--border-subtle)]">
                         {adapter.protocolVersion} Adapter
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-emerald-500 font-medium">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--success)] font-medium">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         Online
                       </span>
@@ -392,7 +392,7 @@ export const ProtocolFeesView: React.FC = () => {
                     </div>
                     <div className="flex justify-between text-xs">
                       <span className="text-[var(--text-tertiary)]">Pending Sweep:</span>
-                      <span className="font-mono font-semibold text-amber-500">
+                      <span className="font-mono font-semibold text-[var(--warning)]">
                         ${adapter.pendingUncollectedUSD.toLocaleString()} USD
                       </span>
                     </div>
@@ -430,7 +430,7 @@ export const ProtocolFeesView: React.FC = () => {
                     <div
                       className={`p-2 rounded-xl border shrink-0 ${
                         evt.type === 'burn'
-                          ? 'bg-rose-500/10 border-rose-500/20 text-rose-500'
+                          ? 'bg-rose-500/10 border-rose-500/20 text-[var(--error)]'
                           : evt.type === 'sweep'
                           ? 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400'
                           : 'bg-amber-500/10 border-amber-500/20 text-amber-400'
@@ -461,11 +461,11 @@ export const ProtocolFeesView: React.FC = () => {
                       </div>
                     )}
                     {evt.uniAmount && (
-                      <div className="text-[11px] font-mono text-rose-500">
+                      <div className="text-[11px] font-mono text-[var(--error)]">
                         {evt.uniAmount.toLocaleString()} UNI
                       </div>
                     )}
-                    <span className="text-[10px] font-mono text-[var(--text-tertiary)]">
+                    <span className="text-[11px] font-mono text-[var(--text-tertiary)]">
                       {evt.hash}
                     </span>
                   </div>
@@ -490,9 +490,9 @@ export const ProtocolFeesView: React.FC = () => {
               <button
                 key={chain.id}
                 onClick={() => setSelectedChainId(chain.id)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
                   selectedChainId === chain.id
-                    ? 'bg-[var(--primary)] text-[#090B0E] font-bold shadow-xs'
+                    ? 'bg-[var(--primary)] text-[var(--on-primary)] font-bold shadow-xs'
                     : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-app)]'
                 }`}
               >
@@ -549,10 +549,10 @@ export const ProtocolFeesView: React.FC = () => {
                     </div>
 
                     <div className="text-right">
-                      <span className="text-[10px] text-emerald-500 font-mono font-medium block">
+                      <span className="text-[11px] text-[var(--success)] font-mono font-medium block">
                         +${tok.accrualRate24hUSD.toLocaleString()}/day
                       </span>
-                      <span className="text-[10px] text-[var(--text-tertiary)]">accrual rate</span>
+                      <span className="text-[11px] text-[var(--text-tertiary)]">accrual rate</span>
                     </div>
                   </div>
                 ))}
@@ -600,7 +600,7 @@ export const ProtocolFeesView: React.FC = () => {
           <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-6 shadow-xs space-y-6">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-[var(--border-subtle)] pb-6">
               <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-rose-500 border border-rose-500/20">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/10 text-[var(--error)] border border-rose-500/20">
                   <Flame className="w-4 h-4" />
                   Active Firepit Lot #{currentAuction.lotNumber} ({currentJar.chainName})
                 </div>
@@ -617,7 +617,7 @@ export const ProtocolFeesView: React.FC = () => {
                 <div className="text-2xl font-bold font-mono text-[var(--text-primary)]">
                   ${formatUSD(currentAuction.basketValueUSD)}
                 </div>
-                <div className="text-xs font-mono text-emerald-500 font-semibold">
+                <div className="text-xs font-mono text-[var(--success)] font-semibold">
                   {currentAuction.discountPercent}% MEV Searcher Arbitrage Incentive
                 </div>
               </div>
@@ -633,7 +633,7 @@ export const ProtocolFeesView: React.FC = () => {
                 <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-3">
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-[var(--text-secondary)]">Required UNI to Burn:</span>
-                    <span className="font-mono text-lg font-bold text-rose-500">
+                    <span className="font-mono text-lg font-bold text-[var(--error)]">
                       {currentAuction.currentUniPriceTokens.toLocaleString()} UNI
                     </span>
                   </div>
@@ -645,7 +645,7 @@ export const ProtocolFeesView: React.FC = () => {
                   </div>
                   <div className="flex justify-between items-center text-xs">
                     <span className="text-[var(--text-secondary)]">Lot Settlement Status:</span>
-                    <span className="inline-flex items-center gap-1 text-emerald-500 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-[var(--success)] font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       Open for Permissionless Settlement
                     </span>
@@ -671,7 +671,7 @@ export const ProtocolFeesView: React.FC = () => {
                 <div className="space-y-3">
                   <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] flex justify-between items-center">
                     <span className="text-xs text-[var(--text-secondary)]">Lifetime UNI Burned:</span>
-                    <span className="font-mono font-bold text-rose-500 text-sm">
+                    <span className="font-mono font-bold text-[var(--error)] text-sm">
                       {currentAuction.totalUniBurnedLifetime.toLocaleString()} UNI
                     </span>
                   </div>
@@ -719,7 +719,7 @@ export const ProtocolFeesView: React.FC = () => {
                           {tier.label}
                         </span>
                         <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded-md font-semibold ${
+                          className={`text-[11px] font-mono px-2 py-0.5 rounded-md font-semibold ${
                             tier.status === 'active'
                               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                               : tier.status === 'governance_proposal'
@@ -751,9 +751,9 @@ export const ProtocolFeesView: React.FC = () => {
                         <button
                           key={btn.val}
                           onClick={() => updateFeePolicyFraction(tier.feeTier, btn.val)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer ${
+                          className={`px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition cursor-pointer ${
                             tier.protocolFeeFraction === btn.val
-                              ? 'bg-[var(--primary)] text-[#090B0E] font-bold shadow-xs'
+                              ? 'bg-[var(--primary)] text-[var(--on-primary)] font-bold shadow-xs'
                               : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]'
                           }`}
                         >
@@ -773,7 +773,7 @@ export const ProtocolFeesView: React.FC = () => {
                     </div>
                     <div className="p-2.5 rounded-lg bg-[var(--bg-subtle)] text-xs">
                       <span className="text-[var(--text-tertiary)] block text-[11px]">Est. Annual Protocol Rev:</span>
-                      <span className="font-mono font-bold text-emerald-500">
+                      <span className="font-mono font-bold text-[var(--success)]">
                         ${(tier.projectedAnnualRevenueUSD / 1000000).toFixed(1)}M / yr
                       </span>
                     </div>
@@ -821,7 +821,7 @@ export const ProtocolFeesView: React.FC = () => {
                 <button
                   key={t.id}
                   onClick={() => setSelectedContractTab(t.id as any)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition cursor-pointer ${
                     selectedContractTab === t.id
                       ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] border border-[var(--border-subtle)]'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -918,7 +918,7 @@ contract FirepitReleaser {
           isOpen={true}
           onClose={() => setIsBurnModalOpen(false)}
           title={
-            <div className="flex items-center gap-2 text-rose-500 font-bold">
+            <div className="flex items-center gap-2 text-[var(--error)] font-bold">
               <Flame className="w-5 h-5" />
               <span>Burn UNI in Firepit Releaser</span>
             </div>
@@ -928,7 +928,7 @@ contract FirepitReleaser {
         >
           <div className="space-y-4 text-xs">
             <div className="bg-rose-500/10 border border-rose-500/20 rounded-xl p-3.5 space-y-2">
-              <div className="flex items-center justify-between font-semibold text-rose-500">
+              <div className="flex items-center justify-between font-semibold text-[var(--error)]">
                 <span>Burn Destination:</span>
                 <span className="font-mono">0x0000...dEaD</span>
               </div>
@@ -963,7 +963,7 @@ contract FirepitReleaser {
               </div>
               <div className="flex justify-between">
                 <span className="text-[var(--text-tertiary)]">Jar Basket Unlocked:</span>
-                <span className="font-mono font-bold text-emerald-500">
+                <span className="font-mono font-bold text-[var(--success)]">
                   ≈ ${formatUSD(parseFloat(uniBurnInput || '0') * 8.37 * 1.05)} USD
                 </span>
               </div>

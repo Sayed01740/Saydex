@@ -78,7 +78,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
   return (
     <div
       id="trade-route-path-indicator"
-      className={`w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl shadow-xs overflow-hidden transition-all ${className}`}
+      className={`w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl shadow-xs overflow-hidden transition ${className}`}
     >
       {/* Header Bar */}
       <div className="p-4 sm:p-5 border-b border-[var(--border-app)] flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -108,7 +108,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
             <button
               type="button"
               onClick={() => setSelectedStrategy('smart_split')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                 selectedStrategy === 'smart_split'
                   ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs font-bold'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -121,7 +121,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
             <button
               type="button"
               onClick={() => setSelectedStrategy('direct')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                 selectedStrategy === 'direct'
                   ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs font-bold'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -134,7 +134,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
             <button
               type="button"
               onClick={() => setSelectedStrategy('mev_shield')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
                 selectedStrategy === 'mev_shield'
                   ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs font-bold'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -166,7 +166,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
               layout
               className="w-full md:w-56 p-4 rounded-2xl bg-[var(--bg-surface-elevated)] border-2 border-[var(--primary)]/40 shadow-xs relative shrink-0 z-10 flex flex-col items-center text-center"
             >
-              <div className="absolute -top-2.5 px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[#090B0E] text-[10px] font-bold tracking-wider uppercase">
+              <div className="absolute -top-2.5 px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-[var(--on-primary)] text-[11px] font-bold tracking-wider uppercase">
                 Input Source
               </div>
 
@@ -205,7 +205,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: hopIdx * 0.08 }}
                       onClick={() => setSelectedHopIndex(isSelected ? null : hopIdx)}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer relative overflow-hidden group ${
+                      className={`p-3 rounded-xl border transition cursor-pointer relative overflow-hidden group ${
                         isSelected
                           ? 'bg-[var(--primary-subtle)] border-[var(--primary)] shadow-xs'
                           : 'bg-[var(--bg-surface)] border-[var(--border-app)] hover:border-[var(--border-strong)] hover:shadow-2xs'
@@ -217,7 +217,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded-md font-mono text-[11px] font-bold ${
                               hop.percentage === 100
-                                ? 'bg-[var(--primary)] text-[#090B0E]'
+                                ? 'bg-[var(--primary)] text-[var(--on-primary)]'
                                 : 'bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30'
                             }`}
                           >
@@ -255,7 +255,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
                                 key={iIdx}
                                 className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-primary)] font-semibold shadow-2xs"
                               >
-                                <span className="text-[10px] text-[var(--text-tertiary)] mr-0.5">
+                                <span className="text-[11px] text-[var(--text-tertiary)] mr-0.5">
                                   Hop:
                                 </span>
                                 <span>{interToken}</span>
@@ -331,7 +331,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
                               {hop.hopSteps.map((step, sIdx) => (
                                 <div
                                   key={sIdx}
-                                  className="p-1.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] flex items-center justify-between font-mono text-[10px]"
+                                  className="p-1.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] flex items-center justify-between font-mono text-[11px]"
                                 >
                                   <span className="text-[var(--text-primary)] font-semibold">
                                     Step {sIdx + 1}: {step.fromToken} ➔ {step.toToken}
@@ -354,7 +354,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
               layout
               className="w-full md:w-56 p-4 rounded-2xl bg-[var(--bg-surface-elevated)] border-2 border-[var(--success)]/40 shadow-xs relative shrink-0 z-10 flex flex-col items-center text-center"
             >
-              <div className="absolute -top-2.5 px-2.5 py-0.5 rounded-full bg-[var(--success)] text-[#090B0E] text-[10px] font-bold tracking-wider uppercase">
+              <div className="absolute -top-2.5 px-2.5 py-0.5 rounded-full bg-[var(--success)] text-[var(--on-primary)] text-[11px] font-bold tracking-wider uppercase">
                 Expected Output
               </div>
 
@@ -442,7 +442,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="text-[10px] underline hover:text-[var(--text-primary)] cursor-pointer font-sans"
+                  className="text-[11px] underline hover:text-[var(--text-primary)] cursor-pointer font-sans"
                 >
                   Edit
                 </button>
@@ -475,7 +475,7 @@ export const TradeRouteVisualizer: React.FC<TradeRouteVisualizerProps> = ({
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
-            className="mt-3 p-3 rounded-xl bg-black/60 border border-[var(--border-app)] text-[10px] font-mono text-[var(--text-secondary)] space-y-1.5"
+            className="mt-3 p-3 rounded-xl bg-black/60 border border-[var(--border-app)] text-[11px] font-mono text-[var(--text-secondary)] space-y-1.5"
           >
             <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)]">
               <span className="font-semibold text-[var(--primary)]">Router Calldata Payload:</span>

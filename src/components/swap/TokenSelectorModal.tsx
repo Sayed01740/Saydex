@@ -121,13 +121,13 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
 
   const categories: { id: CategoryTab; label: string; icon?: React.ReactNode }[] = [
     { id: 'all', label: 'All' },
-    { id: 'popular', label: 'Popular', icon: <Flame className="w-3 h-3 text-amber-500" /> },
+    { id: 'popular', label: 'Popular', icon: <Flame className="w-3 h-3 text-[var(--warning)]" /> },
     { id: 'defi', label: 'DeFi', icon: <Layers className="w-3 h-3 text-indigo-500" /> },
-    { id: 'stablecoin', label: 'Stablecoins', icon: <DollarSign className="w-3 h-3 text-emerald-500" /> },
+    { id: 'stablecoin', label: 'Stablecoins', icon: <DollarSign className="w-3 h-3 text-[var(--success)]" /> },
     { id: 'lst', label: 'LST & Staking', icon: <Coins className="w-3 h-3 text-cyan-500" /> },
     { id: 'layer2', label: 'L2 & L1' },
     { id: 'ai', label: 'AI & Data', icon: <Cpu className="w-3 h-3 text-purple-500" /> },
-    { id: 'meme', label: 'Memes', icon: <Sparkles className="w-3 h-3 text-rose-500" /> },
+    { id: 'meme', label: 'Memes', icon: <Sparkles className="w-3 h-3 text-[var(--error)]" /> },
   ];
 
   const popularTokens = useMemo(() => {
@@ -258,7 +258,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 setChainFilter('selected');
                 setDisplayCount(45);
               }}
-              className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-2 py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 chainFilter === 'selected'
                   ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] shadow-xs border border-[var(--border-subtle)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -280,7 +280,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 setChainFilter('all');
                 setDisplayCount(45);
               }}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium transition cursor-pointer ${
                 chainFilter === 'all'
                   ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs border border-[var(--border-subtle)]'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -299,7 +299,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
               placeholder={`Search name, symbol on ${selectedChain.shortName}, or paste 0x...`}
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              className="w-full pl-10 pr-24 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--text-primary)] placeholder-[var(--text-tertiary)] transition-all font-sans"
+              className="w-full pl-10 pr-24 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] focus:border-[var(--primary)] focus:outline-none text-sm text-[var(--text-primary)] placeholder-[var(--text-tertiary)] transition font-sans"
               autoFocus
             />
             {searchQuery && (
@@ -328,7 +328,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 <TokenIcon symbol={tok.symbol} icon={tok.icon} size="xs" />
                 <span>{tok.symbol}</span>
                 {tok.chainId && tok.chainId !== selectedChain.id && (
-                  <span className="text-[9px] px-1 py-0.2 rounded bg-[var(--bg-surface)] text-[var(--text-tertiary)]">
+                  <span className="text-[11px] px-1 py-0.5 rounded bg-[var(--bg-surface)] text-[var(--text-tertiary)]">
                     {getChainName(tok.chainId)}
                   </span>
                 )}
@@ -343,7 +343,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 <button
                   key={cat.id}
                   onClick={() => handleCategoryChange(cat.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                     activeCategory === cat.id
                       ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs border border-[var(--border-subtle)]'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
@@ -410,10 +410,10 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                       <span className="font-bold text-sm text-[var(--text-primary)]">
                         {discoveredToken.symbol}
                       </span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded font-medium bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30">
+                      <span className="text-[11px] px-1.5 py-0.5 rounded font-medium bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30">
                         {tokenDiscoveryService.getChainName(discoveredToken.chainId)}
                       </span>
-                      <span className="text-[9px] px-1.5 py-0.2 rounded font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 font-semibold">
+                      <span className="text-[11px] px-1.5 py-0.5 rounded font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 font-semibold">
                         Live On-Chain Found
                       </span>
                     </div>
@@ -427,7 +427,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                       <div className="text-xs font-mono text-[var(--text-primary)] mt-0.5">
                         ${discoveredToken.priceUSD < 0.01 ? discoveredToken.priceUSD.toFixed(6) : discoveredToken.priceUSD.toLocaleString()}
                         {discoveredToken.change24h !== 0 && (
-                          <span className={`ml-1.5 text-[10px] font-semibold ${discoveredToken.change24h >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          <span className={`ml-1.5 text-[11px] font-semibold ${discoveredToken.change24h >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                             {discoveredToken.change24h >= 0 ? '+' : ''}{discoveredToken.change24h.toFixed(2)}%
                           </span>
                         )}
@@ -458,10 +458,18 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
               const chainName = getChainName(tok.chainId);
 
               return (
-                <button
+                // Not a <button>: the row holds its own contract-check button.
+                <div
                   key={`${tok.chainId}-${tok.address}-${tok.symbol}`}
+                  role="button"
+                  tabIndex={0}
                   onClick={() => handleTokenClick(tok)}
-                  className={`w-full group flex items-center justify-between p-2.5 rounded-xl transition-all text-left cursor-pointer border ${
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+                    e.preventDefault();
+                    handleTokenClick(tok);
+                  }}
+                  className={`w-full group flex items-center justify-between p-2.5 rounded-xl transition text-left cursor-pointer border ${
                     isSelected
                       ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/40 shadow-xs'
                       : 'hover:bg-[var(--bg-surface-hover)] border-transparent hover:border-[var(--border-subtle)]'
@@ -482,7 +490,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                               setCopiedAddress(tok.address);
                               setTimeout(() => setCopiedAddress(null), 1500);
                             }}
-                            className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+                            className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-[var(--bg-surface)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition cursor-pointer"
                             title="Copy Contract Address"
                           >
                             {copiedAddress === tok.address ? (
@@ -493,7 +501,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                           </span>
                         )}
                         {chainName && (
-                          <span className={`text-[10px] px-1.5 py-0.2 rounded font-medium border ${
+                          <span className={`text-[11px] px-1.5 py-0.5 rounded font-medium border ${
                             tok.chainId === selectedChain.id
                               ? 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary)]/30 font-semibold'
                               : 'bg-[var(--bg-subtle)] text-[var(--text-tertiary)] border-[var(--border-subtle)]'
@@ -506,8 +514,8 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                           chainId={tok.chainId || selectedChain.id}
                           variant="compact"
                         />
-                        {tok.category && (
-                          <span className="text-[9px] px-1.5 py-0.2 rounded-md bg-[var(--bg-subtle)] text-[var(--text-tertiary)] uppercase font-mono tracking-wider">
+                        {tok.category && tok.category !== 'native' && (
+                          <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-tertiary)] uppercase font-mono tracking-wider">
                             {tok.category}
                           </span>
                         )}
@@ -535,7 +543,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                       </span>
                       <span
                         className={`text-[11px] font-medium flex items-center ${
-                          isPositive ? 'text-emerald-500' : 'text-rose-500'
+                          isPositive ? 'text-[var(--success)]' : 'text-[var(--error)]'
                         }`}
                       >
                         {isPositive ? '+' : ''}
@@ -543,7 +551,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                       </span>
                     </div>
                   </div>
-                </button>
+                </div>
               );
             })}
 
@@ -551,7 +559,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setDisplayCount((prev) => prev + 50)}
-                className="w-full py-2.5 text-xs font-semibold text-[var(--primary)] bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] rounded-xl transition-all cursor-pointer text-center"
+                className="w-full py-2.5 text-xs font-semibold text-[var(--primary)] bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] rounded-xl transition cursor-pointer text-center"
               >
                 Show more tokens ({filteredTokens.length - displayCount} remaining)
               </button>

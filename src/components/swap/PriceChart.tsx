@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Token } from '../../types';
 import { useProtocol } from '../../context/ProtocolContext';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar, ReferenceLine } from 'recharts';
-import { TrendingUp, TrendingDown, Clock, BarChart2, Bell, Target, Plus } from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
+import { TrendingUp, TrendingDown, Bell, LineChart } from 'lucide-react';
+import { fetchPairHistory, HistoryRange, PricePoint } from '../../services/priceHistoryService';
 
 interface PriceChartProps {
   tokenIn?: Token;
@@ -13,46 +14,23 @@ interface PriceChartProps {
   onOpenSetAlertModal?: (tokenIn?: Token, tokenOut?: Token) => void;
 }
 
-type Timeframe = '1H' | '1D' | '1W' | '1M' | '1Y' | 'ALL';
+type Timeframe = HistoryRange;
 
 export const PriceChart: React.FC<PriceChartProps> = (props) => {
   const { priceAlerts } = useProtocol();
   const [timeframe, setTimeframe] = useState<Timeframe>('1D');
-  const [chartType, setChartType] = useState<'price' | 'volume'>('price');
 
   const inTok = props.tokenIn || props.token0;
   const outTok = props.tokenOut || props.token1;
 
-  const currentTokenIn = inTok || {
-    id: 'eth',
-    symbol: 'ETH',
-    name: 'Ethereum',
-    decimals: 18,
-    priceUSD: 2688.50,
-    change24h: 1.42,
-    volume24hUSD: 425000000,
-    color: '#627EEA',
-    iconUrl: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png',
-  };
+  const currentTokenIn = inTok || { symbol: 'ETH', priceUSD: 0, change24h: 0 };
 
-  const currentTokenOut = outTok || {
-    id: 'usdc',
-    symbol: 'USDC',
-    name: 'USD Coin',
-    decimals: 6,
-    priceUSD: 1.00,
-    change24h: 0.01,
-    volume24hUSD: 850000000,
-    color: '#2775CA',
-    iconUrl: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png',
-  };
+  const currentTokenOut = outTok || { symbol: 'USDC', priceUSD: 0, change24h: 0 };
 
   // Live real-time rate from on-chain quoter / swap quote, fallback to price ratio
   const liveTargetPrice = props.liveRate && props.liveRate > 0
     ? props.liveRate
     : (currentTokenIn.priceUSD || 1) / Math.max(0.0001, currentTokenOut.priceUSD || 1);
-
-  const isPositive = (currentTokenIn.change24h ?? 0) >= 0;
 
   // Active alerts for this specific pair
   const pairAlerts = useMemo(() => {
@@ -64,47 +42,49 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
     );
   }, [priceAlerts, currentTokenIn.symbol, currentTokenOut.symbol]);
 
-  // Generate realistic smooth price series leading up directly to the exact live current price
-  const chartData = useMemo(() => {
-    const pointsCount = timeframe === '1H' ? 24 : timeframe === '1D' ? 48 : timeframe === '1W' ? 56 : 60;
-    const data = [];
-    const now = Date.now();
-    const stepMs =
-      timeframe === '1H'
-        ? 1000 * 60 * 2.5
-        : timeframe === '1D'
-        ? 1000 * 60 * 30
-        : timeframe === '1W'
-        ? 1000 * 60 * 60 * 3
-        : 1000 * 60 * 60 * 12;
+  const [history, setHistory] = useState<PricePoint[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'empty'>('loading');
 
-    const netChangePct = (currentTokenIn.change24h ?? 1.5) / 100;
-    const startPrice = liveTargetPrice / (1 + netChangePct);
-
-    for (let i = pointsCount; i >= 0; i--) {
-      const time = new Date(now - i * stepMs);
-      const progress = 1 - (i / pointsCount); // 0 at start, 1 at end
-
-      // Interpolate smoothly from startPrice to liveTargetPrice with micro-volatility
-      const interpolated = startPrice + (liveTargetPrice - startPrice) * progress;
-      const noise = (Math.sin(i * 0.7) * 0.4 + (Math.cos(i * 1.3) * 0.3)) * (liveTargetPrice * 0.004) * (1 - progress);
-      const pointPrice = i === 0 ? liveTargetPrice : Math.max(0.00001, interpolated + noise);
-
-      const timeLabel =
-        timeframe === '1H' || timeframe === '1D'
-          ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          : time.toLocaleDateString([], { month: 'short', day: 'numeric' });
-
-      data.push({
-        timestamp: time.getTime(),
-        timeLabel,
-        price: parseFloat(pointPrice.toFixed(pointPrice > 10 ? 2 : 5)),
-        volumeUSD: Math.round(150000 + Math.random() * 850000),
+  useEffect(() => {
+    if (!inTok || !outTok) return;
+    const controller = new AbortController();
+    setStatus('loading');
+    setHoveredPoint(null);
+    fetchPairHistory(inTok, outTok, timeframe, controller.signal)
+      .then((points) => {
+        if (controller.signal.aborted) return;
+        setHistory(points);
+        setStatus(points.length > 1 ? 'ready' : 'empty');
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus('empty');
       });
-    }
+    return () => controller.abort();
+  }, [inTok?.symbol, inTok?.address, inTok?.chainId, outTok?.symbol, outTok?.address, outTok?.chainId, timeframe]);
 
-    return data;
-  }, [liveTargetPrice, timeframe, currentTokenIn.change24h]);
+  const chartData = useMemo(
+    () =>
+      history.map((p) => {
+        const time = new Date(p.timestamp);
+        return {
+          timestamp: p.timestamp,
+          timeLabel:
+            timeframe === '1D'
+              ? time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : time.toLocaleDateString([], { month: 'short', day: 'numeric' }),
+          price: Number(p.price.toPrecision(7)),
+        };
+      }),
+    [history, timeframe]
+  );
+
+  const [low, high] = useMemo(() => {
+    const prices = chartData.map((p) => p.price);
+    return prices.length ? [Math.min(...prices), Math.max(...prices)] : [0, 0];
+  }, [chartData]);
+
+  const formatRate = (value: number) =>
+    value.toLocaleString(undefined, value > 10 ? { maximumFractionDigits: 2 } : { maximumSignificantDigits: 5 });
 
   const [hoveredPoint, setHoveredPoint] = useState<any | null>(null);
 
@@ -114,13 +94,13 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
 
   // Compute exact timeframe percentage gain/loss from chart data
   const timeframeChangePct = useMemo(() => {
-    if (!chartData || chartData.length < 2) return currentTokenIn.change24h || 0;
+    if (chartData.length < 2) return null;
     const first = chartData[0].price;
     const last = chartData[chartData.length - 1].price;
     if (first <= 0) return 0;
     const pct = ((last - first) / first) * 100;
     return parseFloat(pct.toFixed(2));
-  }, [chartData, currentTokenIn.change24h]);
+  }, [chartData]);
 
   return (
     <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-5 shadow-sm space-y-4">
@@ -131,7 +111,7 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
             <span className="text-sm font-semibold text-[var(--text-secondary)]">
               {currentTokenIn.symbol} / {currentTokenOut.symbol}
             </span>
-            <span
+            {status === 'ready' && timeframeChangePct !== null && <span
               className={`inline-flex items-center gap-0.5 text-xs font-semibold px-2 py-0.5 rounded-md ${
                 timeframeChangePct >= 0
                   ? 'bg-[var(--success-subtle)] text-[var(--success)]'
@@ -140,7 +120,7 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
             >
               {timeframeChangePct >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
               <span>{timeframeChangePct >= 0 ? '+' : ''}{timeframeChangePct}% ({timeframe})</span>
-            </span>
+            </span>}
           </div>
 
           <div className="flex items-baseline gap-2 mt-1">
@@ -157,11 +137,13 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
         <div className="flex flex-wrap items-center gap-2">
 
           <div className="flex items-center p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs font-medium">
-            {(['1H', '1D', '1W', '1M', '1Y', 'ALL'] as Timeframe[]).map((tf) => (
+            {(['1D', '1W', '1M', '1Y'] as Timeframe[]).map((tf) => (
               <button
                 key={tf}
+                type="button"
+                aria-pressed={timeframe === tf}
                 onClick={() => setTimeframe(tf)}
-                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                   timeframe === tf
                     ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -171,18 +153,6 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
               </button>
             ))}
           </div>
-
-          <button
-            onClick={() => setChartType(chartType === 'price' ? 'volume' : 'price')}
-            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-              chartType === 'volume'
-                ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/40 text-[var(--primary)]'
-                : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
-            }`}
-            title="Toggle Volume Chart"
-          >
-            <BarChart2 className="w-4 h-4" />
-          </button>
         </div>
       </div>
 
@@ -210,8 +180,17 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
 
       {/* Chart Canvas */}
       <div className="h-64 w-full select-none pt-2">
+        {status === 'loading' ? (
+          <div className="h-full w-full rounded-xl bg-[var(--bg-subtle)] shimmer-wave" role="status" aria-label="Loading price history" />
+        ) : status === 'empty' ? (
+          <div className="h-full w-full rounded-xl bg-[var(--bg-subtle)] flex flex-col items-center justify-center gap-2 text-center px-4">
+            <LineChart className="w-6 h-6 text-[var(--text-tertiary)]" />
+            <p className="text-xs text-[var(--text-secondary)]">
+              No price history is available for {currentTokenIn.symbol} / {currentTokenOut.symbol}.
+            </p>
+          </div>
+        ) : (
         <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-          {chartType === 'price' ? (
             <AreaChart
               data={chartData}
               onMouseMove={(e: any) => {
@@ -230,20 +209,21 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
               </defs>
               <XAxis
                 dataKey="timeLabel"
-                stroke="var(--text-disabled)"
+                stroke="var(--text-tertiary)"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
                 minTickGap={30}
               />
               <YAxis
-                domain={['dataMin - 0.005', 'dataMax + 0.005']}
+                domain={['auto', 'auto']}
                 orientation="right"
-                stroke="var(--text-disabled)"
+                stroke="var(--text-tertiary)"
                 fontSize={11}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(val) => val.toFixed(val > 10 ? 1 : 4)}
+                tickFormatter={formatRate}
+                width={64}
               />
               <Tooltip
                 content={({ active, payload }) => {
@@ -266,13 +246,13 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
                 <ReferenceLine
                   key={alt.id}
                   y={alt.targetPrice}
-                  stroke="#10B981"
+                  stroke="var(--success)"
                   strokeDasharray="4 4"
                   strokeWidth={1.5}
                   label={{
                     value: `Target: ${alt.targetPrice}`,
-                    fill: '#10B981',
-                    fontSize: 10,
+                    fill: 'var(--success)',
+                    fontSize: 11,
                     position: 'insideTopRight',
                   }}
                 />
@@ -286,51 +266,25 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
                 fill="url(#priceGradient)"
               />
             </AreaChart>
-          ) : (
-            <BarChart data={chartData}>
-              <XAxis
-                dataKey="timeLabel"
-                stroke="var(--text-disabled)"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                minTickGap={30}
-              />
-              <YAxis
-                orientation="right"
-                stroke="var(--text-disabled)"
-                fontSize={11}
-                tickLine={false}
-                axisLine={false}
-                tickFormatter={(val) => `$${(val / 1000).toFixed(0)}k`}
-              />
-              <Bar dataKey="volumeUSD" fill="var(--primary)" opacity={0.65} radius={[4, 4, 0, 0]} />
-            </BarChart>
-          )}
         </ResponsiveContainer>
+        )}
       </div>
 
-      {/* Metrics Footer */}
-      <div className="grid grid-cols-3 gap-3 pt-3 border-t border-[var(--border-subtle)] text-xs">
-        <div>
-          <span className="text-[var(--text-tertiary)]">24h High</span>
-          <p className="font-semibold font-mono text-[var(--text-primary)] mt-0.5">
-            {(liveTargetPrice * 1.042).toFixed(liveTargetPrice > 10 ? 2 : 4)}
-          </p>
+      {status === 'ready' && (
+        <div className="flex flex-wrap items-end justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] text-xs">
+          <div className="flex gap-8">
+            <div>
+              <span className="text-[var(--text-tertiary)]">{timeframe} high</span>
+              <p className="font-semibold font-mono text-[var(--text-primary)] mt-0.5">{formatRate(high)}</p>
+            </div>
+            <div>
+              <span className="text-[var(--text-tertiary)]">{timeframe} low</span>
+              <p className="font-semibold font-mono text-[var(--text-primary)] mt-0.5">{formatRate(low)}</p>
+            </div>
+          </div>
+          <span className="text-[11px] text-[var(--text-tertiary)]">Market history from DefiLlama</span>
         </div>
-        <div>
-          <span className="text-[var(--text-tertiary)]">24h Low</span>
-          <p className="font-semibold font-mono text-[var(--text-primary)] mt-0.5">
-            {(liveTargetPrice * 0.965).toFixed(liveTargetPrice > 10 ? 2 : 4)}
-          </p>
-        </div>
-        <div>
-          <span className="text-[var(--text-tertiary)]">24h Total Volume</span>
-          <p className="font-semibold font-mono text-[var(--text-primary)] mt-0.5">
-            ${((currentTokenIn.volume24hUSD || 42000000) / 1000000).toFixed(1)}M
-          </p>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

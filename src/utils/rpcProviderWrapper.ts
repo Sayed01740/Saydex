@@ -60,72 +60,55 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
   1: [
     'https://cloudflare-eth.com',
     'https://ethereum-rpc.publicnode.com',
-    'https://eth.llamarpc.com',
-    'https://rpc.ankr.com/eth',
     'https://1rpc.io/eth',
   ],
   // Arbitrum One (42161)
   42161: [
     'https://arb1.arbitrum.io/rpc',
     'https://arbitrum-one-rpc.publicnode.com',
-    'https://arbitrum.llamarpc.com',
-    'https://rpc.ankr.com/arbitrum',
     'https://1rpc.io/arb',
   ],
   // Base (8453)
   8453: [
     'https://mainnet.base.org',
     'https://base-rpc.publicnode.com',
-    'https://base.llamarpc.com',
     'https://1rpc.io/base',
   ],
   // OP Mainnet (10)
   10: [
     'https://mainnet.optimism.io',
     'https://optimism-rpc.publicnode.com',
-    'https://optimism.llamarpc.com',
-    'https://rpc.ankr.com/optimism',
     'https://1rpc.io/op',
   ],
   // Polygon PoS (137)
   137: [
-    'https://polygon-rpc.com',
     'https://polygon-bor-rpc.publicnode.com',
-    'https://polygon.llamarpc.com',
-    'https://rpc.ankr.com/polygon',
     'https://1rpc.io/matic',
   ],
   // BNB Smart Chain (56)
   56: [
-    'https://binance.llamarpc.com',
     'https://bsc-rpc.publicnode.com',
     'https://bsc-dataseed.binance.org',
-    'https://rpc.ankr.com/bsc',
     'https://1rpc.io/bnb',
   ],
   // Avalanche C-Chain (43114)
   43114: [
     'https://api.avax.network/ext/bc/C/rpc',
     'https://avalanche-c-chain-rpc.publicnode.com',
-    'https://rpc.ankr.com/avalanche',
     'https://1rpc.io/avax/c',
   ],
   // Sepolia Testnet (11155111)
   11155111: [
     ...(getAlchemyRpc('eth-sepolia') ? [getAlchemyRpc('eth-sepolia')!] : []),
     'https://ethereum-sepolia-rpc.publicnode.com',
-    'https://rpc.sepolia.org',
-    'https://rpc2.sepolia.org',
     'https://1rpc.io/sepolia',
     'https://sepolia.gateway.tenderly.co',
-    'https://endpoints.omniatech.io/v1/eth/sepolia/public',
   ],
   // Base Sepolia Testnet (84532)
   84532: [
     ...(getAlchemyRpc('base-sepolia') ? [getAlchemyRpc('base-sepolia')!] : []),
     'https://sepolia.base.org',
     'https://base-sepolia-rpc.publicnode.com',
-    'https://1rpc.io/base-sepolia',
     'https://base-sepolia.gateway.tenderly.co',
   ],
   // Arbitrum Sepolia Testnet (421614)
@@ -133,14 +116,12 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
     ...(getAlchemyRpc('arb-sepolia') ? [getAlchemyRpc('arb-sepolia')!] : []),
     'https://sepolia-rollup.arbitrum.io/rpc',
     'https://arbitrum-sepolia-rpc.publicnode.com',
-    'https://1rpc.io/arb-sepolia',
   ],
   // Optimism Sepolia Testnet (11155420)
   11155420: [
     ...(getAlchemyRpc('opt-sepolia') ? [getAlchemyRpc('opt-sepolia')!] : []),
     'https://sepolia.optimism.io',
     'https://optimism-sepolia-rpc.publicnode.com',
-    'https://endpoints.omniatech.io/v1/op/sepolia/public',
   ],
   // Celo Mainnet (42220)
   42220: [
@@ -151,28 +132,20 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
   // Blast Mainnet (81457)
   81457: [
     'https://rpc.blast.io',
-    'https://blast-rpc.publicnode.com',
-    'https://blast.dinorpc.com',
-    'https://1rpc.io/blast',
   ],
   // Zora (7777777)
   7777777: [
     'https://rpc.zora.energy',
-    'https://zora-rpc.publicnode.com',
-    'https://1rpc.io/zora',
   ],
   // ZKsync Era (324)
   324: [
     'https://mainnet.era.zksync.io',
-    'https://zksync-era.blockpi.network/v1/rpc/public',
     'https://1rpc.io/zksync2-era',
-    'https://zksync-rpc.publicnode.com',
   ],
   // World Chain (480)
   480: [
     'https://worldchain-mainnet.g.alchemy.com/public',
     'https://worldchain.drpc.org',
-    'https://rpc.worldchain.org',
   ],
   // Unichain Mainnet (130)
   130: [
@@ -182,7 +155,6 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
   // Unichain Sepolia Testnet (1301)
   1301: [
     'https://sepolia.unichain.org',
-    'https://unichain-sepolia.blockpi.network/v1/rpc/public',
     'https://unichain-sepolia-rpc.publicnode.com',
   ],
 };

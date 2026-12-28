@@ -52,13 +52,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
   // Build searchable items
   const navigationItems = [
-    { id: 'nav-home', type: 'nav', title: 'Saydex Home & Landing', subtitle: 'Overview, protocol metrics & bento features', icon: <Sparkles className="w-4 h-4 text-[var(--primary)]" />, action: () => { setActiveView('landing'); onClose(); } },
+    { id: 'nav-home', type: 'nav', title: 'Saydex Home & Landing', subtitle: 'Overview and features', icon: <Sparkles className="w-4 h-4 text-[var(--primary)]" />, action: () => { setActiveView('landing'); onClose(); } },
     { id: 'nav-swap', type: 'nav', title: 'Swap & Trade', subtitle: 'Execute instant DEX trades', icon: <ArrowRight className="w-4 h-4 text-emerald-400" />, action: () => { setActiveView('swap'); window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'swap' })); onClose(); } },
-    { id: 'nav-send', type: 'nav', title: 'Send Assets', subtitle: 'Transfer tokens to any 0x address', icon: <ArrowRight className="w-4 h-4 text-sky-400" />, action: () => { setActiveView('swap'); setTimeout(() => window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'send' })), 30); onClose(); } },
-    { id: 'nav-bridge', type: 'nav', title: 'Cross-Chain Bridge', subtitle: 'Multi-route HyperBridge + Gas Refuel', icon: <Layers className="w-4 h-4 text-[var(--primary)]" />, action: () => { setActiveView('swap'); setTimeout(() => window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'bridge' })), 30); onClose(); } },
+    { id: 'nav-send', type: 'nav', title: 'Send Assets', subtitle: 'Transfer tokens to any 0x address', icon: <ArrowRight className="w-4 h-4 text-[var(--info)]" />, action: () => { setActiveView('swap'); setTimeout(() => window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'send' })), 30); onClose(); } },
+    { id: 'nav-bridge', type: 'nav', title: 'Cross-Chain Bridge', subtitle: 'Preview only, no funds move', icon: <Layers className="w-4 h-4 text-[var(--primary)]" />, action: () => { setActiveView('swap'); setTimeout(() => window.dispatchEvent(new CustomEvent('saydex_trade_tab', { detail: 'bridge' })), 30); onClose(); } },
     { id: 'nav-explore', type: 'nav', title: 'Explore Market', subtitle: 'Live token prices and trending pairs', icon: <TrendingUp className="w-4 h-4 text-cyan-400" />, action: () => { setActiveView('explore'); onClose(); } },
     { id: 'nav-pools', type: 'nav', title: 'Liquidity Pools', subtitle: 'Concentrated liquidity positions & fees', icon: <Layers className="w-4 h-4 text-indigo-400" />, action: () => { setActiveView('pools'); onClose(); } },
-    { id: 'nav-portfolio', type: 'nav', title: 'Portfolio Terminal', subtitle: 'Real-time on-chain accounting & PnL', icon: <Wallet className="w-4 h-4 text-purple-400" />, action: () => { setActiveView('portfolio'); onClose(); } },
+    { id: 'nav-portfolio', type: 'nav', title: 'Portfolio Terminal', subtitle: 'On-chain balances and activity', icon: <Wallet className="w-4 h-4 text-purple-400" />, action: () => { setActiveView('portfolio'); onClose(); } },
   ];
 
   const actionItems = [
@@ -203,7 +203,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             placeholder="Type a command, token (ETH, USDC), or network..."
             className="w-full bg-transparent text-sm text-[var(--text-primary)] placeholder-[var(--text-tertiary)] outline-none font-sans"
           />
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-tertiary)]">
+          <kbd className="hidden sm:inline-block px-1.5 py-0.5 text-[11px] font-mono rounded bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-tertiary)]">
             ESC
           </kbd>
         </div>
@@ -241,7 +241,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)] font-mono uppercase">
+                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)] font-mono uppercase">
                       {item.category}
                     </span>
                     {isSelected && <ArrowRight className="w-3.5 h-3.5 text-[var(--primary)]" />}
@@ -263,7 +263,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             <span>↵ Select</span>
             <span>ESC Close</span>
           </div>
-          <span className="text-[10px] text-[var(--primary)] font-semibold">Saydex Terminal</span>
+          <span className="text-[11px] text-[var(--primary)] font-semibold">Saydex Terminal</span>
         </div>
       </div>
     </div>

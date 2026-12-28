@@ -20,7 +20,11 @@ export const ToastContainer: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-x-0 sm:left-auto sm:right-5 bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 z-[60] flex flex-col gap-2 sm:max-w-sm w-full pointer-events-none px-4 sm:px-0"
+    >
       <AnimatePresence>
         {toasts.map((toast) => (
           <motion.div
@@ -28,15 +32,15 @@ export const ToastContainer: React.FC = () => {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
-            className="pointer-events-auto bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] rounded-xl p-3.5 shadow-xl flex items-start gap-3 backdrop-blur-md"
+            className="pointer-events-auto bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] rounded-xl p-3.5 shadow-xl flex items-start gap-3"
           >
             <div className="mt-0.5">{getIcon(toast.type)}</div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-[var(--text-primary)]">
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
                 {toast.title}
               </p>
               {toast.description && (
-                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-relaxed">
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-relaxed">
                   {toast.description}
                 </p>
               )}
@@ -53,8 +57,10 @@ export const ToastContainer: React.FC = () => {
               )}
             </div>
             <button
+              type="button"
+              aria-label="Dismiss"
               onClick={() => removeToast(toast.id)}
-              className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] p-0.5 rounded transition-colors"
+              className="-m-1.5 p-2 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] rounded-lg transition-colors cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>

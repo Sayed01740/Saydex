@@ -302,7 +302,7 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
                 key={pct.label}
                 type="button"
                 onClick={() => handlePercent(pct.val)}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border-app)] text-[10px] font-bold text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer transition-colors"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border-app)] text-[11px] font-bold text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer transition-colors"
               >
                 {pct.label}
               </button>
@@ -373,7 +373,7 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
                 <button
                   type="button"
                   onClick={handleSaveContact}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[#090B0E] text-[11px] font-bold cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] text-[11px] font-bold cursor-pointer"
                 >
                   Save
                 </button>
@@ -384,7 +384,7 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
 
         {contacts.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[10px] text-[var(--text-tertiary)] inline-flex items-center gap-1">
+            <span className="text-[11px] text-[var(--text-tertiary)] inline-flex items-center gap-1">
               <BookMarked className="w-3 h-3 text-[var(--primary)]" /> Contacts:
             </span>
             {contacts.map((c) => (
@@ -392,7 +392,7 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
                 key={c.address}
                 type="button"
                 onClick={() => setRecipient(c.address)}
-                className="px-2 py-0.5 rounded-md bg-[var(--primary-subtle)] border border-[var(--primary)]/30 text-[10px] font-semibold text-[var(--primary)] cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--primary-subtle)] border border-[var(--primary)]/30 text-[11px] font-semibold text-[var(--primary)] cursor-pointer"
               >
                 {c.label}
               </button>
@@ -402,7 +402,7 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
 
         {recentRecipients.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[10px] text-[var(--text-tertiary)] inline-flex items-center gap-1">
+            <span className="text-[11px] text-[var(--text-tertiary)] inline-flex items-center gap-1">
               <Clock className="w-3 h-3" /> Recent:
             </span>
             {recentRecipients.map((addr) => (
@@ -410,7 +410,7 @@ export const SendCard: React.FC<SendCardProps> = ({ onOpenAuth }) => {
                 key={addr}
                 type="button"
                 onClick={() => setRecipient(addr)}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--primary-subtle)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer"
               >
                 {formatAddress(addr, 4)}
               </button>

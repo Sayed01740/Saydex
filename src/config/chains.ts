@@ -35,16 +35,13 @@ export const mainnet = defineChain({
     default: {
       http: [
         'https://cloudflare-eth.com',
-        'https://eth.llamarpc.com',
         'https://ethereum-rpc.publicnode.com',
-        'https://rpc.ankr.com/eth',
         'https://1rpc.io/eth',
       ],
     },
     public: {
       http: [
         'https://cloudflare-eth.com',
-        'https://eth.llamarpc.com',
         'https://ethereum-rpc.publicnode.com',
       ],
     },
@@ -83,7 +80,6 @@ export const arbitrum = defineChain({
       http: [
         'https://arb1.arbitrum.io/rpc',
         'https://arbitrum-one-rpc.publicnode.com',
-        'https://rpc.ankr.com/arbitrum',
         'https://1rpc.io/arb',
       ],
     },
@@ -122,7 +118,6 @@ export const base = defineChain({
       http: [
         'https://mainnet.base.org',
         'https://base-rpc.publicnode.com',
-        'https://base.llamarpc.com',
         'https://1rpc.io/base',
       ],
     },
@@ -161,8 +156,6 @@ export const optimism = defineChain({
       http: [
         'https://mainnet.optimism.io',
         'https://optimism-rpc.publicnode.com',
-        'https://optimism.llamarpc.com',
-        'https://1rpc.io/op',
       ],
     },
     public: {
@@ -194,19 +187,16 @@ export const polygon = defineChain({
   shortName: 'Polygon',
   icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/polygon/info/logo.png',
   nativeCurrency: { name: 'Polygon Ecosystem Token', symbol: 'POL', decimals: 18 },
-  rpcUrl: 'https://polygon-rpc.com',
+  rpcUrl: 'https://polygon-bor-rpc.publicnode.com',
   rpcUrls: {
     default: {
       http: [
-        'https://polygon-rpc.com',
         'https://polygon-bor-rpc.publicnode.com',
-        'https://polygon.llamarpc.com',
         'https://1rpc.io/matic',
       ],
     },
     public: {
       http: [
-        'https://polygon-rpc.com',
         'https://polygon-bor-rpc.publicnode.com',
       ],
     },
@@ -269,20 +259,17 @@ export const sepolia = defineChain({
   shortName: 'Sepolia',
   icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png',
   nativeCurrency: { name: 'Sepolia Ether', symbol: 'ETH', decimals: 18 },
-  rpcUrl: getAlchemyRpc('eth-sepolia') || 'https://rpc.sepolia.org',
+  rpcUrl: getAlchemyRpc('eth-sepolia') || 'https://ethereum-sepolia-rpc.publicnode.com',
   rpcUrls: {
     default: {
       http: [
         ...(getAlchemyRpc('eth-sepolia') ? [getAlchemyRpc('eth-sepolia')!] : []),
-        'https://rpc.sepolia.org',
         'https://ethereum-sepolia-rpc.publicnode.com',
-        'https://rpc2.sepolia.org',
         'https://1rpc.io/sepolia',
       ],
     },
     public: {
       http: [
-        'https://rpc.sepolia.org',
         'https://ethereum-sepolia-rpc.publicnode.com',
       ],
     },
@@ -315,7 +302,6 @@ export const baseSepolia = defineChain({
         ...(getAlchemyRpc('base-sepolia') ? [getAlchemyRpc('base-sepolia')!] : []),
         'https://sepolia.base.org',
         'https://base-sepolia-rpc.publicnode.com',
-        'https://1rpc.io/base-sepolia',
       ],
     },
     public: {
@@ -353,7 +339,6 @@ export const arbitrumSepolia = defineChain({
         ...(getAlchemyRpc('arb-sepolia') ? [getAlchemyRpc('arb-sepolia')!] : []),
         'https://sepolia-rollup.arbitrum.io/rpc',
         'https://arbitrum-sepolia-rpc.publicnode.com',
-        'https://1rpc.io/arb-sepolia',
       ],
     },
     public: {
@@ -420,11 +405,10 @@ export const bsc = defineChain({
   shortName: 'BNB Chain',
   icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/binance/info/logo.png',
   nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
-  rpcUrl: 'https://binance.llamarpc.com',
+  rpcUrl: 'https://bsc-dataseed.binance.org',
   rpcUrls: {
     default: {
       http: [
-        'https://binance.llamarpc.com',
         'https://bsc-dataseed.binance.org',
         'https://bsc-rpc.publicnode.com',
         'https://1rpc.io/bnb',
@@ -432,7 +416,6 @@ export const bsc = defineChain({
     },
     public: {
       http: [
-        'https://binance.llamarpc.com',
         'https://bsc-dataseed.binance.org',
       ],
     },
@@ -511,8 +494,8 @@ export const blast = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrl: 'https://rpc.blast.io',
   rpcUrls: {
-    default: { http: ['https://rpc.blast.io', 'https://blast-rpc.publicnode.com'] },
-    public: { http: ['https://rpc.blast.io', 'https://blast-rpc.publicnode.com'] },
+    default: { http: ['https://rpc.blast.io'] },
+    public: { http: ['https://rpc.blast.io'] },
   },
   blockExplorerUrl: 'https://blastscan.io',
   blockExplorers: {
@@ -537,8 +520,8 @@ export const zora = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrl: 'https://rpc.zora.energy',
   rpcUrls: {
-    default: { http: ['https://rpc.zora.energy', 'https://zora-rpc.publicnode.com'] },
-    public: { http: ['https://rpc.zora.energy', 'https://zora-rpc.publicnode.com'] },
+    default: { http: ['https://rpc.zora.energy'] },
+    public: { http: ['https://rpc.zora.energy'] },
   },
   blockExplorerUrl: 'https://explorer.zora.energy',
   blockExplorers: {
@@ -563,7 +546,7 @@ export const zksync = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrl: 'https://mainnet.era.zksync.io',
   rpcUrls: {
-    default: { http: ['https://mainnet.era.zksync.io', 'https://zksync-era.blockpi.network/v1/rpc/public', 'https://1rpc.io/zksync2-era'] },
+    default: { http: ['https://mainnet.era.zksync.io', 'https://1rpc.io/zksync2-era'] },
     public: { http: ['https://mainnet.era.zksync.io'] },
   },
   blockExplorerUrl: 'https://era.zksync.network',
@@ -614,7 +597,7 @@ export const unichain = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrl: 'https://sepolia.unichain.org',
   rpcUrls: {
-    default: { http: ['https://sepolia.unichain.org', 'https://unichain-sepolia.blockpi.network/v1/rpc/public', 'https://unichain-sepolia-rpc.publicnode.com'] },
+    default: { http: ['https://sepolia.unichain.org', 'https://unichain-sepolia-rpc.publicnode.com'] },
     public: { http: ['https://sepolia.unichain.org', 'https://unichain-sepolia-rpc.publicnode.com'] },
   },
   blockExplorerUrl: 'https://sepolia.uniscan.xyz',
@@ -677,13 +660,11 @@ export const arcMainnet = defineChain({
     default: {
       http: [
         'https://rpc.mainnet.arc.io',
-        'https://rpc.arc.network',
       ],
     },
     public: {
       http: [
         'https://rpc.mainnet.arc.io',
-        'https://rpc.arc.network',
       ],
     },
   },
@@ -707,17 +688,15 @@ export const arcTestnet = defineChain({
   shortName: 'Arc Testnet',
   icon: '/arc_logo.png',
   nativeCurrency: { name: 'USD Coin', symbol: 'USDC', decimals: 18 },
-  rpcUrl: 'https://rpc.testnet.arc.network',
+  rpcUrl: 'https://rpc.testnet.arc.io',
   rpcUrls: {
     default: {
       http: [
-        'https://rpc.testnet.arc.network',
         'https://rpc.testnet.arc.io',
       ],
     },
     public: {
       http: [
-        'https://rpc.testnet.arc.network',
         'https://rpc.testnet.arc.io',
       ],
     },

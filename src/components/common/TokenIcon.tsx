@@ -11,7 +11,7 @@ export const TokenIcon: React.FC<TokenIconProps> = ({ symbol, icon, size = 'md',
   const [imgError, setImgError] = useState(false);
 
   const sizeClasses = {
-    xs: 'w-4 h-4 text-[9px]',
+    xs: 'w-4 h-4 text-[11px]',
     sm: 'w-6 h-6 text-xs',
     md: 'w-8 h-8 text-sm',
     lg: 'w-10 h-10 text-base',
@@ -47,6 +47,7 @@ export const TokenIcon: React.FC<TokenIconProps> = ({ symbol, icon, size = 'md',
           className="w-full h-full object-cover rounded-full"
           referrerPolicy="no-referrer"
           loading="lazy"
+          decoding="async"
         />
       ) : (
         <div

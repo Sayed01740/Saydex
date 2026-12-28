@@ -47,7 +47,7 @@ export const DesignSystemView: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-[var(--primary-subtle)] text-[var(--primary)] font-semibold border border-[var(--primary)]/30'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -121,19 +121,19 @@ export const DesignSystemView: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
               <div className="p-3 rounded-xl bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/30 font-bold">
                 <div>Success (#10B981)</div>
-                <div className="text-[10px] mt-1 opacity-80">Confirmed, In-Range</div>
+                <div className="text-[11px] mt-1 opacity-80">Confirmed, In-Range</div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--warning-subtle)] text-[var(--warning)] border border-[var(--warning)]/30 font-bold">
                 <div>Warning (#F59E0B)</div>
-                <div className="text-[10px] mt-1 opacity-80">High Slippage, Out of Range</div>
+                <div className="text-[11px] mt-1 opacity-80">High Slippage, Out of Range</div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--error-subtle)] text-[var(--error)] border border-[var(--error)]/30 font-bold">
                 <div>Error (#F43F5E)</div>
-                <div className="text-[10px] mt-1 opacity-80">Unverified, Revert, Tax</div>
+                <div className="text-[11px] mt-1 opacity-80">Unverified, Revert, Tax</div>
               </div>
               <div className="p-3 rounded-xl bg-[var(--info-subtle)] text-[var(--info)] border border-[var(--info)]/30 font-bold">
                 <div>Info (#38BDF8)</div>
-                <div className="text-[10px] mt-1 opacity-80">Gas, Calldata, Bridge</div>
+                <div className="text-[11px] mt-1 opacity-80">Gas, Calldata, Bridge</div>
               </div>
             </div>
           </div>
@@ -231,23 +231,23 @@ export const DesignSystemView: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 font-mono text-xs text-center">
               <div className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-[6px]">
                 <div>XS (6px)</div>
-                <div className="text-[10px] text-[var(--text-tertiary)] mt-1">Tags, Tooltips</div>
+                <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Tags, Tooltips</div>
               </div>
               <div className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-[8px]">
                 <div>SM (8px)</div>
-                <div className="text-[10px] text-[var(--text-tertiary)] mt-1">Dropdowns, Chips</div>
+                <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Dropdowns, Chips</div>
               </div>
               <div className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-[12px]">
                 <div>MD (12px)</div>
-                <div className="text-[10px] text-[var(--text-tertiary)] mt-1">Buttons, Inputs</div>
+                <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Buttons, Inputs</div>
               </div>
               <div className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-[16px]">
                 <div>LG (16px)</div>
-                <div className="text-[10px] text-[var(--text-tertiary)] mt-1">Swap Card</div>
+                <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Swap Card</div>
               </div>
               <div className="p-3 bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-[24px]">
                 <div>XL (24px)</div>
-                <div className="text-[10px] text-[var(--text-tertiary)] mt-1">Modals, Hero</div>
+                <div className="text-[11px] text-[var(--text-tertiary)] mt-1">Modals, Hero</div>
               </div>
             </div>
           </div>
@@ -275,7 +275,7 @@ export const DesignSystemView: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <button className="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[#090B0E] font-bold text-xs shrink-0 cursor-pointer">
+              <button className="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] font-bold text-xs shrink-0 cursor-pointer">
                 Read Release Notes
               </button>
             </div>

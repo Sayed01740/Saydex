@@ -80,7 +80,7 @@ export const AnalyticsView: React.FC = () => {
           <div className="flex items-center p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs font-medium">
             <button
               onClick={() => setMetricTab('tvl')}
-              className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                 metricTab === 'tvl'
                   ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -90,7 +90,7 @@ export const AnalyticsView: React.FC = () => {
             </button>
             <button
               onClick={() => setMetricTab('volume')}
-              className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
+              className={`px-3 py-1 rounded-lg transition cursor-pointer ${
                 metricTab === 'volume'
                   ? 'bg-[var(--bg-surface-elevated)] text-[var(--primary)] font-semibold shadow-xs'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -176,7 +176,7 @@ export const AnalyticsView: React.FC = () => {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs font-mono">
-            <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-sans font-semibold text-[10px] tracking-wider">
+            <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-sans font-semibold text-[11px] tracking-wider">
               <tr>
                 <th className="py-2.5 px-4">Pool</th>
                 <th className="py-2.5 px-4 text-right">TVL</th>
@@ -195,7 +195,7 @@ export const AnalyticsView: React.FC = () => {
                         <TokenIcon symbol={p.token1.symbol} icon={p.token1.icon} size="xs" />
                       </div>
                       <span>{p.token0.symbol}/{p.token1.symbol}</span>
-                      <span className="text-[10px] text-[var(--text-tertiary)] font-mono">({p.feePercent}%)</span>
+                      <span className="text-[11px] text-[var(--text-tertiary)] font-mono">({p.feePercent}%)</span>
                     </div>
                   </td>
                   <td className="py-3 px-4 text-right text-[var(--text-primary)]">

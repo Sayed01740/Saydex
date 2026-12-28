@@ -1,21 +1,21 @@
 import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { useProtocol } from '../../context/ProtocolContext';
+import { useTheme } from '../../context/ThemeContext';
 import { Button } from '../common/Button';
+import { ALL_CHAINS } from '../../config/chains';
 import {
   ArrowRight,
-  ShieldCheck,
-  Zap,
   Layers,
   Sparkles,
   ArrowLeftRight,
   Send,
-  Lock,
-  Cpu,
+  Wallet,
 } from 'lucide-react';
 
 export const HeroSection: React.FC = () => {
-  const { setActiveView } = useProtocol();
+  const { setActiveView, tokens } = useProtocol();
+  const { theme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const handleLaunchTerminal = (tab: 'swap' | 'send' | 'bridge' = 'swap') => {
@@ -29,6 +29,9 @@ export const HeroSection: React.FC = () => {
     }, 60);
   };
 
+  const mainnetCount = ALL_CHAINS.filter((c) => !c.testnet).length;
+  const testnetCount = ALL_CHAINS.length - mainnetCount;
+
   // Subtle animated canvas of liquidity paths, market routes, and traveling particles (Section 15, 16)
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -36,9 +39,21 @@ export const HeroSection: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let animationFrameId: number;
-    let width = (canvas.width = canvas.offsetWidth || 1200);
-    let height = (canvas.height = canvas.offsetHeight || 400);
+    let animationFrameId = 0;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const rgb = theme === 'dark' ? '0, 210, 180' : '0, 120, 106';
+    let width = 0;
+    let height = 0;
+
+    const fitCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.offsetWidth || 1200;
+      height = canvas.offsetHeight || 400;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    fitCanvas();
 
     const initNodes = (w: number, h: number) =>
       Array.from({ length: 14 }, (_, i) => ({
@@ -51,10 +66,11 @@ export const HeroSection: React.FC = () => {
     let nodes = initNodes(width, height);
 
     const handleResize = () => {
-      if (!canvas) return;
-      width = canvas.width = canvas.offsetWidth || 1200;
-      height = canvas.height = canvas.offsetHeight || 400;
+      // Mobile browsers fire resize while the address bar hides; only width matters.
+      if (canvas.offsetWidth === width) return;
+      fitCanvas();
       nodes = initNodes(width, height);
+      if (!animationFrameId) draw();
     };
 
     window.addEventListener('resize', handleResize);
@@ -69,7 +85,7 @@ export const HeroSection: React.FC = () => {
 
     let time = 0;
 
-    const render = () => {
+    const draw = () => {
       time += 0.015;
       ctx.clearRect(0, 0, width, height);
 
@@ -83,7 +99,7 @@ export const HeroSection: React.FC = () => {
 
           if (dist < width * 0.32) {
             const alpha = Math.max(0, (1 - dist / (width * 0.32)) * 0.12);
-            ctx.strokeStyle = `rgba(0, 210, 180, ${alpha})`;
+            ctx.strokeStyle = `rgba(${rgb}, ${alpha})`;
             ctx.beginPath();
             ctx.moveTo(nodes[i].x, nodes[i].y);
             ctx.lineTo(nodes[j].x, nodes[j].y);
@@ -95,7 +111,7 @@ export const HeroSection: React.FC = () => {
       // Draw nodes
       nodes.forEach((node) => {
         const pulseFactor = Math.sin(time + node.pulse) * 0.3 + 0.7;
-        ctx.fillStyle = `rgba(0, 210, 180, ${0.35 * pulseFactor})`;
+        ctx.fillStyle = `rgba(${rgb}, ${0.35 * pulseFactor})`;
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius * pulseFactor, 0, Math.PI * 2);
         ctx.fill();
@@ -115,32 +131,54 @@ export const HeroSection: React.FC = () => {
         const px = from.x + (to.x - from.x) * p.progress;
         const py = from.y + (to.y - from.y) * p.progress;
 
-        ctx.fillStyle = 'rgba(0, 232, 199, 0.75)';
+        ctx.fillStyle = `rgba(${rgb}, 0.75)`;
         ctx.beginPath();
         ctx.arc(px, py, 1.8, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      animationFrameId = requestAnimationFrame(render);
     };
 
-    render();
+    const loop = () => {
+      draw();
+      animationFrameId = requestAnimationFrame(loop);
+    };
+
+    // Run only while the canvas is on screen, the tab is visible and motion is allowed.
+    let onScreen = true;
+    const sync = () => {
+      cancelAnimationFrame(animationFrameId);
+      animationFrameId = 0;
+      if (onScreen && !document.hidden && !reduceMotion.matches) loop();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(canvas);
+    document.addEventListener('visibilitychange', sync);
+    reduceMotion.addEventListener('change', sync);
+    draw();
 
     return () => {
       cancelAnimationFrame(animationFrameId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      reduceMotion.removeEventListener('change', sync);
       window.removeEventListener('resize', handleResize);
     };
-  }, []);
+  }, [theme]);
 
   return (
     <div className="relative overflow-hidden pt-10 pb-20 sm:pt-14 sm:pb-24">
       {/* Background Interactive Route Flow Canvas */}
       <canvas
         ref={canvasRef}
+        aria-hidden="true"
         className="absolute inset-0 w-full h-full pointer-events-none opacity-45 dark:opacity-35"
       />
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-14">
         {/* Hero Split / Centered Stage */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -155,17 +193,17 @@ export const HeroSection: React.FC = () => {
             className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/30 text-xs font-semibold text-[var(--primary)] shadow-xs"
           >
             <span className="w-2 h-2 rounded-full bg-[var(--primary)] animate-pulse" />
-            <span>Saydex Intent & Concentrated Routing v3.2</span>
+            <span>Uniswap V3 and V4 routing</span>
             <Sparkles className="w-3.5 h-3.5" />
           </motion.div>
 
           <div className="space-y-4">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.08] text-heading-gradient">
-              Swap, Bridge &amp; Send across chains with{' '}
-              <span className="text-brand-gradient">zero-friction precision.</span>
+              Swap and send tokens on{' '}
+              <span className="text-brand-gradient">{mainnetCount} networks</span>
             </h1>
             <p className="text-sm sm:text-lg text-[var(--text-secondary)] max-w-2xl mx-auto leading-relaxed">
-              Institutional-grade DEX routing, multi-route bridge comparison, pre-sign security simulation, and real-time portfolio telemetry—built in one unified obsidian terminal.
+              Get a quote from the pool, check the token's contract, and sign from your own wallet. Saydex never holds your funds.
             </p>
           </div>
 
@@ -177,26 +215,16 @@ export const HeroSection: React.FC = () => {
               rightIcon={<ArrowRight className="w-4 h-4" />}
               className="w-full sm:w-auto shadow-lg shadow-[var(--primary)]/15 spring-tactile"
             >
-              Launch Trade Terminal
+              Start trading
             </Button>
 
             <Button
               variant="secondary"
               size="lg"
-              onClick={() => handleLaunchTerminal('bridge')}
-              leftIcon={<Layers className="w-4 h-4 text-[var(--primary)]" />}
+              onClick={() => setActiveView('explore')}
               className="w-full sm:w-auto spring-tactile"
             >
-              Open HyperBridge
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="lg"
-              onClick={() => setActiveView('explore')}
-              className="w-full sm:w-auto text-[var(--text-secondary)]"
-            >
-              Explore Markets
+              Explore tokens
             </Button>
           </div>
         </motion.div>
@@ -209,25 +237,24 @@ export const HeroSection: React.FC = () => {
           className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto"
         >
           {[
-            { label: 'Total Value Locked', value: '$12.48B', sub: '+4.82% 24h', tone: 'text-[var(--success)]' },
-            { label: '24h Multi-Chain Vol', value: '$3.18B', sub: 'Across 6+ EVM Chains', tone: 'text-[var(--primary)]' },
-            { label: 'Intent Execution', value: '< 14ms', sub: 'MEV & Permit2 Protected', tone: 'text-[var(--info)]' },
-            { label: 'Security Audits', value: '100% Pass', sub: 'Pre-Sign Simulation', tone: 'text-[var(--text-tertiary)]', icon: true },
-          ].map((stat, i) => (
+            { label: 'Networks', value: String(mainnetCount), sub: `plus ${testnetCount} testnets` },
+            { label: 'Tokens listed', value: String(tokens.length), sub: 'Uniswap token lists' },
+            { label: 'Fee tiers', value: '4', sub: '0.01% to 1%' },
+            { label: 'Custody', value: 'Yours', sub: 'You sign every trade' },
+          ].map((stat) => (
             <motion.div
               key={stat.label}
               whileHover={{ y: -3 }}
               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
               className="saydex-card-elevated rounded-2xl p-4 text-left"
             >
-              <span className="text-[11px] text-[var(--text-tertiary)] font-semibold uppercase tracking-wider">
+              <span className="text-xs text-[var(--text-tertiary)] font-semibold">
                 {stat.label}
               </span>
               <div className="text-xl sm:text-2xl font-bold font-mono text-[var(--text-primary)] mt-1 flex items-center gap-1.5">
-                {stat.icon && <ShieldCheck className="w-5 h-5 text-[var(--primary)] shrink-0" />}
                 <span>{stat.value}</span>
               </div>
-              <div className={`text-[11px] font-mono mt-1 ${stat.tone}`}>{stat.sub}</div>
+              <div className="text-xs mt-1 text-[var(--text-secondary)]">{stat.sub}</div>
             </motion.div>
           ))}
         </motion.div>
@@ -241,32 +268,32 @@ export const HeroSection: React.FC = () => {
         >
           {[
             {
-              title: 'Multi-Route Swap',
-              desc: 'Compare Best Return, Fastest Intent, and Lowest Gas routes with live price charts.',
+              title: 'Swap',
+              desc: 'On-chain quotes, limit orders and price history for every pair.',
               icon: ArrowLeftRight,
               action: () => handleLaunchTerminal('swap'),
-              cta: 'Swap Now',
+              cta: 'Open swap',
             },
             {
-              title: 'HyperBridge + Refuel',
-              desc: 'Cross-chain bridging with auto native gas refuel and live step-by-step tracking.',
+              title: 'Bridge preview',
+              desc: 'Walk through a cross-chain transfer. This is a simulation for now.',
               icon: Layers,
               action: () => handleLaunchTerminal('bridge'),
-              cta: 'Bridge Assets',
+              cta: 'Try the preview',
             },
             {
-              title: 'Direct Send & Contacts',
-              desc: 'Transfer tokens with 0x validation, saved address book, and recent recipients.',
+              title: 'Send',
+              desc: 'Transfer tokens to any address, with saved and recent recipients.',
               icon: Send,
               action: () => handleLaunchTerminal('send'),
-              cta: 'Send Tokens',
+              cta: 'Open send',
             },
             {
-              title: 'Pre-Sign Security',
-              desc: 'Automated contract verification, tax checks, and Watch-Only portfolio mode.',
-              icon: Lock,
+              title: 'Portfolio',
+              desc: 'See balances and activity, or watch any address without connecting.',
+              icon: Wallet,
               action: () => setActiveView('portfolio'),
-              cta: 'View Portfolio',
+              cta: 'View portfolio',
             },
           ].map((card) => {
             const Icon = card.icon;
@@ -293,18 +320,6 @@ export const HeroSection: React.FC = () => {
           })}
         </motion.div>
 
-        {/* Bottom Protocol Strip */}
-        <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-[var(--text-tertiary)] pt-2">
-          <span className="inline-flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-[var(--primary)]" /> Sub-second Intent Quotes
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Cpu className="w-3.5 h-3.5 text-[var(--info)]" /> Universal Router &amp; Permit2 Ready
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[var(--success)]" /> 100% Self-Custodial
-          </span>
-        </div>
       </div>
     </div>
   );

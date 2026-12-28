@@ -15,18 +15,23 @@ export const MobileNav: React.FC = () => {
   ] as const;
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 saydex-glass-panel border-t border-[var(--border-app)] px-2 pt-1.5 pb-2 pb-safe flex items-center justify-around">
+    <nav
+      aria-label="Main"
+      className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border-app)] px-1 pt-1.5 pb-safe grid grid-cols-5"
+    >
       {items.map((item) => {
         const Icon = item.icon;
         const isActive = activeView === item.id || (item.id === 'pools' && activeView === 'positions');
         return (
           <button
             key={item.id}
+            type="button"
+            aria-current={isActive ? 'page' : undefined}
             onClick={() => setActiveView(item.id)}
-            className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-colors cursor-pointer spring-tactile ${
+            className={`relative flex flex-col items-center justify-center min-h-[52px] rounded-xl transition-colors cursor-pointer spring-tactile ${
               isActive
                 ? 'text-[var(--primary)] font-semibold'
-                : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             {isActive && (
@@ -37,7 +42,7 @@ export const MobileNav: React.FC = () => {
               />
             )}
             <Icon className="w-5 h-5" />
-            <span className="text-[10px] mt-1 font-medium">{item.label}</span>
+            <span className="text-[11px] mt-1">{item.label}</span>
           </button>
         );
       })}

@@ -549,7 +549,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
       {/* 3. Transaction Signed Stage */}
       {status === 'signed' && (
         <div className="py-6 text-center space-y-4">
-          <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-500">
+          <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-[var(--success)]">
             <FileKey2 className="w-7 h-7" />
           </div>
 
@@ -564,9 +564,9 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
 
           {/* Lifecycle Stepper Badge */}
           <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)] pt-1">
-            <span className="text-emerald-500 font-bold">✓ 1. Signature Valid</span>
+            <span className="text-[var(--success)] font-bold">✓ 1. Signature Valid</span>
             <span>→</span>
-            <span className="text-emerald-500 font-bold flex items-center gap-1">
+            <span className="text-[var(--success)] font-bold flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
               2. Broadcasting
             </span>
@@ -594,7 +594,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
 
           {/* Lifecycle Stepper Badge */}
           <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)]">
-            <span className="text-emerald-500 font-bold">✓ Signed</span>
+            <span className="text-[var(--success)] font-bold">✓ Signed</span>
             <span>→</span>
             <span className="text-[var(--primary)] font-bold flex items-center gap-1">
               <Zap className="w-3 h-3 animate-bounce" />
@@ -664,7 +664,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
 
             <div className="flex items-center justify-between">
               <span className="text-[var(--text-tertiary)]">Lifecycle Status</span>
-              <span className="text-emerald-500 font-semibold flex items-center gap-1">
+              <span className="text-[var(--success)] font-semibold flex items-center gap-1">
                 <Check className="w-3.5 h-3.5" /> Signed & Confirmed
               </span>
             </div>
@@ -688,7 +688,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
           <div className="space-y-2 pt-1">
             <button
               onClick={handleAddTokenToWallet}
-              className="w-full py-2.5 px-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] transition flex items-center justify-center gap-2 cursor-pointer"
             >
               {tokenAdded ? (
                 <>
@@ -748,7 +748,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                       onClose();
                       window.location.hash = '#pools';
                     }}
-                    className="flex-1 py-2 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                     <span>Go to Pools & Deposit</span>
@@ -756,7 +756,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                   <button
                     type="button"
                     onClick={() => handleConfirmSwap(true)}
-                    className="flex-1 py-2 px-2.5 rounded-lg bg-[var(--bg-subtle)] border border-blue-500/40 text-blue-300 font-bold text-xs hover:bg-blue-500/20 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                    className="flex-1 py-2 px-2.5 rounded-lg bg-[var(--bg-subtle)] border border-blue-500/40 text-blue-300 font-bold text-xs hover:bg-blue-500/20 transition cursor-pointer flex items-center justify-center gap-1.5"
                   >
                     <span>Simulate Trade</span>
                   </button>
@@ -769,7 +769,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                 type="button"
                 disabled={isFixingRpc}
                 onClick={handleFixRpcAndRetry}
-                className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition-all cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
               >
                 {isFixingRpc ? (
                   <>
@@ -796,7 +796,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
             <button
               type="button"
               onClick={() => handleConfirmSwap(true)}
-              className="w-full py-2 px-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--primary)]/40 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+              className="w-full py-2 px-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--primary)]/40 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
             >
               Simulate Swap (Dev & Test Mode)
             </button>

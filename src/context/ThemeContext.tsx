@@ -27,6 +27,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       root.classList.add('light');
       root.setAttribute('data-theme', 'light');
     }
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#090B0E' : '#F8FAFC');
     localStorage.setItem('saydex_theme', theme);
   }, [theme]);
 

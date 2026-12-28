@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
 import { LiquidityPool } from '../../types';
+import { formatCompactUSD, formatRate } from '../../utils/format';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
 import { AddLiquidityModal } from './AddLiquidityModal';
@@ -24,6 +25,7 @@ export const PoolsView: React.FC = () => {
     `${p.token0.symbol}/${p.token1.symbol}`.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const showsReferenceData = !isLoadingPools && filteredPools.some((p) => p.isReference);
   const totalPoolsTvl = filteredPools.reduce((acc, p) => acc + (p.tvlUSD || 0), 0);
   const total24hFees = filteredPools.reduce(
     (acc, p) => acc + (p.fees24hUSD || (p.volume24hUSD ? p.volume24hUSD * (p.feeTier / 1000000) : 0)),
@@ -32,14 +34,6 @@ export const PoolsView: React.FC = () => {
   const topAprPool = filteredPools.length > 0
     ? filteredPools.reduce((prev, curr) => ((curr.apr || 0) > (prev.apr || 0) ? curr : prev), filteredPools[0])
     : null;
-
-  const formatCurrency = (val: number) => {
-    if (!val || isNaN(val)) return '$0';
-    if (val >= 1000000000) return `$${(val / 1000000000).toFixed(2)}B`;
-    if (val >= 1000000) return `$${(val / 1000000).toFixed(1)}M`;
-    if (val >= 1000) return `$${(val / 1000).toFixed(1)}K`;
-    return `$${val.toFixed(2)}`;
-  };
 
   const handleOpenDeposit = (pool?: LiquidityPool) => {
     setSelectedPoolForDeposit(pool || activePoolsList[0] || null);
@@ -53,15 +47,11 @@ export const PoolsView: React.FC = () => {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              Concentrated Pools
+              Pools
             </h1>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono text-emerald-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live On-Chain
-            </span>
           </div>
           <div className="flex items-center gap-3 mt-1 text-xs text-[var(--text-secondary)]">
-            <span>Deposit assets into concentrated price ticks to earn automated swap fees.</span>
+            <span>Provide liquidity in a price range and earn a share of swap fees.</span>
             <span className="hidden sm:inline-block text-[var(--border-app)]">•</span>
             <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[var(--primary)]">
               {selectedChain.name}
@@ -74,7 +64,7 @@ export const PoolsView: React.FC = () => {
             <button
               onClick={() => refreshPools()}
               disabled={isLoadingPools}
-              className="px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+              className="px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
               title="Refresh on-chain liquidity data"
             >
               <RotateCw className={`w-3.5 h-3.5 ${isLoadingPools ? 'animate-spin text-[var(--primary)]' : ''}`} />
@@ -88,7 +78,7 @@ export const PoolsView: React.FC = () => {
             leftIcon={<Plus className="w-4 h-4" />}
             onClick={() => handleOpenDeposit()}
           >
-            + New Position
+            New position
           </Button>
         </div>
       </div>
@@ -97,7 +87,7 @@ export const PoolsView: React.FC = () => {
       <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] w-fit">
         <button
           onClick={() => setActiveSubTab('pools')}
-          className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-lg text-xs font-semibold transition cursor-pointer ${
             activeSubTab === 'pools'
               ? 'bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--border-strong)] shadow-xs'
               : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -109,7 +99,7 @@ export const PoolsView: React.FC = () => {
 
         <button
           onClick={() => setActiveSubTab('positions')}
-          className={`flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-4 min-h-[36px] rounded-lg text-xs font-semibold transition cursor-pointer ${
             activeSubTab === 'positions'
               ? 'bg-[var(--bg-surface)] text-[var(--primary)] border border-[var(--border-strong)] shadow-xs'
               : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -118,7 +108,7 @@ export const PoolsView: React.FC = () => {
           <WalletCards className="w-3.5 h-3.5" />
           <span>Your Positions</span>
           {userPositions.length > 0 && (
-            <span className="px-1.5 py-0.2 rounded-full bg-[var(--primary)]/20 text-[var(--primary)] text-[10px] font-mono">
+            <span className="px-1.5 py-0.5 rounded-full bg-[var(--primary)]/20 text-[var(--primary)] text-[11px] font-mono">
               {userPositions.length}
             </span>
           )}
@@ -131,50 +121,56 @@ export const PoolsView: React.FC = () => {
       ) : (
         <>
           {/* Global Pool Highlights for Selected Chain */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
             <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-              <span className="text-xs text-[var(--text-tertiary)]">Total Pools TVL ({selectedChain.shortName})</span>
+              <span className="text-xs text-[var(--text-tertiary)]">Total value locked ({selectedChain.shortName})</span>
               <div className="text-xl font-bold font-mono text-[var(--text-primary)] mt-1">
-                {formatCurrency(totalPoolsTvl)}
+                {formatCompactUSD(totalPoolsTvl)}
               </div>
-              <span className="text-[11px] text-[var(--success)] font-mono flex items-center gap-1 mt-0.5">
-                <Sparkles className="w-3 h-3" /> Live Verified Reserves
-              </span>
+              <span className="text-[11px] text-[var(--text-secondary)] mt-0.5 block">Across {filteredPools.length} pools</span>
             </div>
 
             <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-              <span className="text-xs text-[var(--text-tertiary)]">24h Distributed Fees</span>
+              <span className="text-xs text-[var(--text-tertiary)]">24h fees</span>
               <div className="text-xl font-bold font-mono text-[var(--primary)] mt-1">
-                {formatCurrency(total24hFees)}
+                {formatCompactUSD(total24hFees)}
               </div>
               <span className="text-[11px] text-[var(--text-secondary)] font-mono mt-0.5 block">
-                100% to Active Liquidity Providers
+                Estimated from 24h volume
               </span>
             </div>
 
             <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-              <span className="text-xs text-[var(--text-tertiary)]">Top Concentrated APR</span>
+              <span className="text-xs text-[var(--text-tertiary)]">Highest estimated APR</span>
               <div className="text-xl font-bold font-mono text-[var(--success)] mt-1">
-                {topAprPool?.apr || 28.5}% APR
+                {topAprPool?.apr ? `${topAprPool.apr}%` : '—'}
               </div>
               <span className="text-[11px] text-[var(--text-secondary)] font-mono truncate mt-0.5 block">
-                {topAprPool ? `${topAprPool.token0.symbol}/${topAprPool.token1.symbol} (${(topAprPool.feeTier / 10000).toFixed(2)}%)` : 'Active Ticks'}
+                {topAprPool ? `${topAprPool.token0.symbol}/${topAprPool.token1.symbol} (${(topAprPool.feeTier / 10000).toFixed(2)}%)` : 'No pools yet'}
               </span>
             </div>
           </div>
+
+          {showsReferenceData && (
+            <p role="status" className="rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+              <span className="font-semibold text-[var(--warning)]">Live pool data is unavailable.</span>{' '}
+              TVL, volume, fees and APR below are reference figures. Use Refresh to try again.
+            </p>
+          )}
 
           {/* Pools Table Card */}
           <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl overflow-hidden shadow-xs">
             {/* Filter bar */}
             <div className="p-4 border-b border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="relative max-w-xs w-full">
+              <div className="relative sm:max-w-xs w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-tertiary)]" />
                 <input
                   type="text"
-                  placeholder={`Search ${selectedChain.shortName} pools (e.g. ETH/USDC)...`}
+                  aria-label="Search pools"
+                  placeholder="Search pools, e.g. ETH/USDC"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition-all"
+                  className="w-full pl-9 pr-3 min-h-[40px] rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition"
                 />
               </div>
 
@@ -186,8 +182,37 @@ export const PoolsView: React.FC = () => {
             {/* Table Desktop / Card Mobile */}
             <div className="overflow-x-auto">
               {filteredPools.length > 0 ? (
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-semibold text-[10px] tracking-wider">
+                <>
+                <ul className="md:hidden divide-y divide-[var(--border-subtle)]">
+                  {filteredPools.map((pool) => (
+                    <li key={`m-${pool.id}`}>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDeposit(pool)}
+                        className="w-full px-4 py-3 flex items-center gap-3 text-left active:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                      >
+                        <span className="flex -space-x-2 shrink-0">
+                          <TokenIcon symbol={pool.token0.symbol} icon={pool.token0.icon} size="md" />
+                          <TokenIcon symbol={pool.token1.symbol} icon={pool.token1.icon} size="md" />
+                        </span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block font-semibold text-sm text-[var(--text-primary)] truncate">
+                            {pool.token0.symbol} / {pool.token1.symbol}
+                          </span>
+                          <span className="block text-xs text-[var(--text-tertiary)] truncate">
+                            {pool.feePercent}% fee, {formatCompactUSD(pool.tvlUSD)} TVL
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-right">
+                          <span className="block font-mono font-semibold text-sm text-[var(--success)]">{pool.apr}%</span>
+                          <span className="block text-xs text-[var(--text-tertiary)]">Est. APR</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <table className="hidden md:table w-full text-left text-xs">
+                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] font-semibold text-xs">
                     <tr>
                       <th className="py-3 px-4">Pool Pair</th>
                       <th className="py-3 px-4">Fee Tier</th>
@@ -215,8 +240,8 @@ export const PoolsView: React.FC = () => {
                               <div className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
                                 <span>{pool.token0.symbol} / {pool.token1.symbol}</span>
                               </div>
-                              <div className="text-[10px] text-[var(--text-tertiary)] font-mono">
-                                1 {pool.token0.symbol} ≈ {pool.currentPrice < 0.001 ? pool.currentPrice.toExponential(3) : pool.currentPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })} {pool.token1.symbol}
+                              <div className="text-[11px] text-[var(--text-tertiary)] font-mono">
+                                1 {pool.token0.symbol} ≈ {formatRate(pool.currentPrice)} {pool.token1.symbol}
                               </div>
                             </div>
                           </div>
@@ -231,17 +256,17 @@ export const PoolsView: React.FC = () => {
 
                         {/* TVL */}
                         <td className="py-3.5 px-4 text-right font-mono font-semibold text-[var(--text-primary)]">
-                          {formatCurrency(pool.tvlUSD)}
+                          {formatCompactUSD(pool.tvlUSD)}
                         </td>
 
                         {/* 24h Volume */}
                         <td className="py-3.5 px-4 text-right font-mono text-[var(--text-secondary)]">
-                          {formatCurrency(pool.volume24hUSD)}
+                          {formatCompactUSD(pool.volume24hUSD)}
                         </td>
 
                         {/* 24h Fees */}
                         <td className="py-3.5 px-4 text-right font-mono text-[var(--text-secondary)]">
-                          {formatCurrency(pool.fees24hUSD)}
+                          {formatCompactUSD(pool.fees24hUSD)}
                         </td>
 
                         {/* APR */}
@@ -253,7 +278,7 @@ export const PoolsView: React.FC = () => {
                         <td className="py-3.5 px-4 text-right">
                           <button
                             onClick={() => handleOpenDeposit(pool)}
-                            className="px-3 py-1 rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[#090B0E] font-semibold text-xs transition-all cursor-pointer border border-[var(--primary)]/30 inline-flex items-center gap-1"
+                            className="px-3 min-h-[32px] rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] font-semibold text-xs transition cursor-pointer border border-[var(--primary)]/30 inline-flex items-center gap-1"
                           >
                             Deposit
                           </button>
@@ -262,6 +287,7 @@ export const PoolsView: React.FC = () => {
                     ))}
                   </tbody>
                 </table>
+                </>
               ) : (
                 <div className="p-12 text-center space-y-3">
                   <div className="w-12 h-12 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-app)] flex items-center justify-center mx-auto text-[var(--text-tertiary)]">
@@ -272,7 +298,7 @@ export const PoolsView: React.FC = () => {
                       No pools found on {selectedChain.name}
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
-                      Be the pioneer to seed concentrated liquidity on this chain and earn 100% of trading swap fees.
+                      Create the first pool on this network and set its starting price.
                     </p>
                   </div>
                   <div className="pt-2">

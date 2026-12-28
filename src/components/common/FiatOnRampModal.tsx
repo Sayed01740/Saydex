@@ -93,7 +93,7 @@ export const FiatOnRampModal: React.FC<FiatOnRampModalProps> = ({
             <Sparkles className="w-4 h-4 text-[var(--primary)]" />
             <span>Official Uniswap On-Ramp Partner Gateway</span>
           </div>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--primary)]/20 text-[var(--primary)] font-mono font-bold">
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--primary)]/20 text-[var(--primary)] font-mono font-bold">
             Live 🟢
           </span>
         </div>
@@ -108,7 +108,7 @@ export const FiatOnRampModal: React.FC<FiatOnRampModalProps> = ({
                   key={preset}
                   type="button"
                   onClick={() => setFiatAmount(preset.toString())}
-                  className="px-2 py-0.5 rounded-md text-[10px] bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer font-semibold transition-colors"
+                  className="px-2 py-0.5 rounded-md text-[11px] bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] cursor-pointer font-semibold transition-colors"
                 >
                   ${preset}
                 </button>
@@ -189,7 +189,7 @@ export const FiatOnRampModal: React.FC<FiatOnRampModalProps> = ({
               {userRecipientAddress}
             </span>
           </div>
-          <span className="text-[10px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full">
+          <span className="text-[11px] text-emerald-400 font-semibold bg-emerald-500/10 px-2 py-0.5 rounded-full">
             Direct Delivery
           </span>
         </div>
@@ -212,7 +212,7 @@ export const FiatOnRampModal: React.FC<FiatOnRampModalProps> = ({
           size="lg"
           onClick={handleLaunchOnRamp}
           disabled={isProcessing || parseFloat(fiatAmount) <= 0}
-          className="w-full justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black font-bold py-3 text-sm shadow-md"
+          className="w-full justify-center gap-2 bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold py-3 text-sm shadow-md"
         >
           {isProcessing ? (
             <span>Connecting Uniswap Gateway...</span>

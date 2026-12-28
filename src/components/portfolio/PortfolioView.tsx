@@ -3,10 +3,9 @@ import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, AreaChart, Area } from 'recharts';
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import {
   Wallet,
-  TrendingUp,
   ArrowUpRight,
   ExternalLink,
   RefreshCw,
@@ -24,8 +23,7 @@ import {
   Fingerprint,
 } from 'lucide-react';
 import { ALL_CHAINS } from '../../config/chains';
-import { WalletModal } from '../wallet/WalletModal';
-import { Web3AuthModal } from '../auth/Web3AuthModal';
+import { WalletModal, Web3AuthModal } from '../common/lazyModals';
 import { TokenBalanceResult } from '../../utils/balanceFetcher';
 
 export const PortfolioView: React.FC = () => {
@@ -50,7 +48,6 @@ export const PortfolioView: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [txSearch, setTxSearch] = useState('');
   const [txFilter, setTxFilter] = useState<'all' | 'swap' | 'send' | 'bridge' | 'liquidity'>('all');
-  const [pnlRange, setPnlRange] = useState<'24h' | '7d' | '30d'>('7d');
 
   const totalGasSpentUSD = useMemo(() => {
     return transactions.reduce((sum, tx) => sum + (tx.gasCostUSD || 0), 0);
@@ -130,20 +127,6 @@ export const PortfolioView: React.FC = () => {
 
   const totalNetWorth = tokensValUSD + positionsValUSD + unclaimedFeesUSD;
 
-  const pnlSeries = useMemo(() => {
-    const base = totalNetWorth > 0 ? totalNetWorth : 1000;
-    const offsets =
-      pnlRange === '24h'
-        ? [0.97, 0.985, 0.98, 0.992, 0.995, 1.0]
-        : pnlRange === '7d'
-        ? [0.91, 0.93, 0.92, 0.96, 0.985, 1.0]
-        : [0.84, 0.88, 0.86, 0.92, 0.97, 1.0];
-    return offsets.map((m, i) => ({
-      idx: i,
-      val: Number((base * m).toFixed(2)),
-    }));
-  }, [totalNetWorth, pnlRange]);
-
   // Build allocation slices from real positive holdings
   const allocationData = useMemo(() => {
     if (!isConnected || uniqueTokenHoldings.length === 0) {
@@ -183,26 +166,26 @@ export const PortfolioView: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
-              Portfolio Terminal
+              Portfolio
             </h1>
             {isConnected && authMode === 'watch' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--info-subtle)] text-[var(--info)] border border-[var(--info)]/30">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--info-subtle)] text-[var(--info)] border border-[var(--info)]/30">
                 <Eye className="w-3 h-3" /> Watch Mode
               </span>
             )}
             {isConnected && authMode === 'passkey' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30">
                 <Fingerprint className="w-3 h-3" /> {profileAlias || 'Passkey'}
               </span>
             )}
             {isConnected && isVerifiedSession && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/30">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/30">
                 <ShieldCheck className="w-3 h-3" /> Verified
               </span>
             )}
           </div>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Real-time on-chain balance accounting, multi-chain allocations, and activity history.
+            Your balances, allocation and activity across networks.
           </p>
         </div>
 
@@ -211,7 +194,7 @@ export const PortfolioView: React.FC = () => {
             <button
               onClick={handleManualRefresh}
               disabled={isRefreshing}
-              className="p-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer disabled:opacity-50"
+              className="p-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer disabled:opacity-50"
               title="Refresh on-chain balances"
             >
               <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[var(--primary)]' : ''}`} />
@@ -241,7 +224,7 @@ export const PortfolioView: React.FC = () => {
               <span className="font-semibold text-amber-200">
                 Connected to {selectedChain.name} (Testnet)
               </span>
-              <p className="text-[11px] text-amber-300/80 mt-0.5">
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                 Balances and liquidity positions reflect testnet assets only with zero real monetary value.
               </p>
             </div>
@@ -268,7 +251,7 @@ export const PortfolioView: React.FC = () => {
                 Sign in or watch an address
               </h2>
               <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                Connect your Web3 wallet, launch a Passkey session preview, or enter any 0x address in Read-Only Watch Mode to inspect live multi-chain balances.
+                Connect a wallet to see your balances, or enter any 0x address to view it read-only.
               </p>
             </div>
 
@@ -289,10 +272,10 @@ export const PortfolioView: React.FC = () => {
                 <Activity className="w-4 h-4" />
               </div>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                100% Real-Time On-Chain Data
+                Balances from the chain
               </h3>
               <p className="text-xs text-[var(--text-tertiary)] leading-relaxed">
-                Queries native and ERC-20 token balances directly from high-availability RPC nodes via standard contract calls.
+                Native and ERC-20 balances are read directly from public RPC nodes with standard contract calls.
               </p>
             </div>
 
@@ -301,7 +284,7 @@ export const PortfolioView: React.FC = () => {
                 <Layers className="w-4 h-4" />
               </div>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                Multi-Chain Asset Indexing
+                Every network in one place
               </h3>
               <p className="text-xs text-[var(--text-tertiary)] leading-relaxed">
                 Aggregates your holdings across Ethereum, Arbitrum, Optimism, Polygon, and Base in a single unified terminal.
@@ -330,7 +313,7 @@ export const PortfolioView: React.FC = () => {
             <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[var(--text-tertiary)] font-medium">Total Net Worth</span>
-                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[10px] font-mono text-[var(--text-secondary)]">
+                <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)]">
                   <span>{formatAddress(address, 4)}</span>
                   <button
                     onClick={handleCopy}
@@ -346,54 +329,7 @@ export const PortfolioView: React.FC = () => {
                 <h2 className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-[var(--text-primary)]">
                   ${totalNetWorth.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </h2>
-                <div className="flex items-center justify-between gap-2 mt-2">
-                  <div className="flex items-center gap-1.5 text-xs text-[var(--success)] font-mono">
-                    <TrendingUp className="w-3.5 h-3.5" />
-                    <span>
-                      {pnlRange === '24h' ? '+3.1%' : pnlRange === '7d' ? '+9.8%' : '+19.0%'} ({pnlRange})
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {(['24h', '7d', '30d'] as const).map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        onClick={() => setPnlRange(r)}
-                        className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold cursor-pointer ${
-                          pnlRange === r
-                            ? 'bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30'
-                            : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Net Worth PnL Sparkline */}
-                <div className="h-16 w-full mt-2">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={pnlSeries} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="saydexPnlGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#00D2B4" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#00D2B4" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <Area
-                        type="monotone"
-                        dataKey="val"
-                        stroke="#00D2B4"
-                        strokeWidth={2}
-                        fill="url(#saydexPnlGrad)"
-                        isAnimationActive={false}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-
-                <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono pt-1 border-t border-[var(--border-subtle)]">
+                <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono mt-3 pt-2 border-t border-[var(--border-subtle)]">
                   <span>Gas Spent: ${totalGasSpentUSD.toFixed(2)}</span>
                   <span>LP Fees: +${unclaimedFeesUSD.toFixed(2)}</span>
                 </div>
@@ -520,7 +456,7 @@ export const PortfolioView: React.FC = () => {
                             <div className="text-sm font-bold text-[var(--text-primary)] truncate">
                               {tok.symbol}
                             </div>
-                            <div className="text-[10px] text-[var(--text-tertiary)] truncate">
+                            <div className="text-[11px] text-[var(--text-tertiary)] truncate">
                               {chain.shortName} • {tok.formatted}
                             </div>
                           </div>
@@ -544,7 +480,7 @@ export const PortfolioView: React.FC = () => {
                 {/* Desktop / Tablet Table */}
                 <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-semibold text-[10px] tracking-wider">
+                    <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-semibold text-[11px] tracking-wider">
                       <tr>
                         <th className="py-2.5 px-4">Asset</th>
                         <th className="py-2.5 px-4">Network</th>
@@ -567,14 +503,14 @@ export const PortfolioView: React.FC = () => {
                                 <TokenIcon symbol={tok.symbol} icon={matchedToken?.icon} size="sm" />
                                 <div>
                                   <span className="text-[var(--text-primary)]">{tok.symbol}</span>
-                                  <div className="text-[10px] text-[var(--text-tertiary)] font-normal">
+                                  <div className="text-[11px] text-[var(--text-tertiary)] font-normal">
                                     {matchedToken?.name || tok.symbol}
                                   </div>
                                 </div>
                               </div>
                             </td>
                             <td className="py-3 px-4 font-sans">
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
                                 {chain.name}
                               </span>
                             </td>
@@ -587,7 +523,7 @@ export const PortfolioView: React.FC = () => {
                             <td className="py-3 px-4 text-right font-sans">
                               <button
                                 onClick={() => jumpToTrade('swap')}
-                                className="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[#090B0E] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition-all cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer"
                               >
                                 Swap
                               </button>
@@ -614,7 +550,7 @@ export const PortfolioView: React.FC = () => {
                 </div>
                 <button
                   onClick={() => setActiveView('swap')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[#090B0E] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   <span>Trade Tokens</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -696,7 +632,7 @@ export const PortfolioView: React.FC = () => {
                           <span className="font-semibold text-sm text-[var(--text-primary)]">
                             {tx.title}
                           </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${statusColor}`}>
+                          <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase border ${statusColor}`}>
                             {tx.status}
                           </span>
                         </div>

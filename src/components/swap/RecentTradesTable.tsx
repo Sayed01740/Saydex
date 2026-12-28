@@ -130,7 +130,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
 
   return (
     <div id="recent-trades-section" className="w-full mt-6">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl shadow-xs overflow-hidden transition-all">
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl shadow-xs overflow-hidden transition">
         {/* Clickable Header for Collapsible / Minimize */}
         <div
           onClick={() => setIsExpanded(!isExpanded)}
@@ -163,7 +163,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                 e.stopPropagation();
                 setIsExpanded(!isExpanded);
               }}
-              className="p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+              className="p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
               title={isExpanded ? 'Minimize / Collapse' : 'Expand / Open'}
             >
               <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
@@ -191,7 +191,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search token or hash..."
-                    className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--primary)] transition-all font-mono"
+                    className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--primary)] transition font-mono"
                   />
                 </div>
 
@@ -200,7 +200,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                   <div className="flex items-center p-1 bg-[var(--bg-subtle)] rounded-lg border border-[var(--border-app)] text-xs font-semibold">
                     <button
                       onClick={() => setNetworkFilter('all')}
-                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                         networkFilter === 'all'
                           ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -210,7 +210,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                     </button>
                     <button
                       onClick={() => setNetworkFilter('current')}
-                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                         networkFilter === 'current'
                           ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -224,7 +224,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                   <div className="flex items-center p-1 bg-[var(--bg-subtle)] rounded-lg border border-[var(--border-app)] text-xs font-semibold">
                     <button
                       onClick={() => setStatusFilter('all')}
-                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                         statusFilter === 'all'
                           ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -234,7 +234,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                     </button>
                     <button
                       onClick={() => setStatusFilter('confirmed')}
-                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                         statusFilter === 'confirmed'
                           ? 'bg-[var(--bg-surface)] text-[var(--success)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -244,7 +244,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                     </button>
                     <button
                       onClick={() => setStatusFilter('pending')}
-                      className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                         statusFilter === 'pending'
                           ? 'bg-[var(--bg-surface)] text-[var(--warning)] shadow-xs'
                           : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -263,7 +263,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                         }
                       }}
                       title="Clear trade history"
-                      className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-rose-500/10 text-[var(--text-tertiary)] hover:text-rose-500 border border-[var(--border-app)] hover:border-rose-500/30 transition-all cursor-pointer"
+                      className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-rose-500/10 text-[var(--text-tertiary)] hover:text-[var(--error)] border border-[var(--border-app)] hover:border-rose-500/30 transition cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -274,7 +274,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
               {/* Table Content */}
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-semibold text-[10px] tracking-wider">
+                  <thead className="bg-[var(--bg-subtle)] border-b border-[var(--border-subtle)] text-[var(--text-tertiary)] uppercase font-semibold text-[11px] tracking-wider">
                     <tr>
                       <th className="py-3 px-4">Token Pair & Network</th>
                       <th className="py-3 px-4">Swapped (In ➔ Out)</th>
@@ -324,9 +324,9 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                               <ArrowRight className="w-3 h-3 text-[var(--text-tertiary)]" />
                               <span>{tx.tokenOut?.symbol || 'Unknown'}</span>
                             </div>
-                            <div className="text-[10px] text-[var(--text-tertiary)] font-mono flex items-center gap-1.5 mt-0.5">
+                            <div className="text-[11px] text-[var(--text-tertiary)] font-mono flex items-center gap-1.5 mt-0.5">
                               {chainLabel && (
-                                <span className="px-1.5 py-0.2 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium">
+                                <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] font-medium">
                                   {chainLabel}
                                 </span>
                               )}
@@ -366,7 +366,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                             ? tx.description.split('•')[0].trim()
                             : 'Direct Pool Swap'}
                         </div>
-                        <div className="text-[10px] text-[var(--text-tertiary)] font-mono mt-0.5">
+                        <div className="text-[11px] text-[var(--text-tertiary)] font-mono mt-0.5">
                           Gas: ~${(tx.gasCostUSD || 0.05).toFixed(2)}
                         </div>
                       </td>
@@ -405,7 +405,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                           <button
                             onClick={() => handleRepeatSwap(tx)}
                             title="Load this pair into swap card"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[#090B0E] border border-[var(--border-app)] text-[11px] font-semibold text-[var(--text-primary)] transition-all cursor-pointer shadow-2xs"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] border border-[var(--border-app)] text-[11px] font-semibold text-[var(--text-primary)] transition cursor-pointer shadow-2xs"
                           >
                             <RotateCcw className="w-3 h-3" />
                             <span className="hidden sm:inline">Swap Again</span>
@@ -417,7 +417,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                             target="_blank"
                             rel="noopener noreferrer"
                             title="View on Block Explorer"
-                            className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-all inline-flex items-center justify-center cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition inline-flex items-center justify-center cursor-pointer"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </a>
@@ -426,7 +426,7 @@ export const RecentTradesTable: React.FC<RecentTradesTableProps> = ({ onSelectPa
                           <button
                             onClick={() => setSelectedTx(tx)}
                             title="View trade receipt"
-                            className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-all inline-flex items-center justify-center cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition inline-flex items-center justify-center cursor-pointer"
                           >
                             <Receipt className="w-3.5 h-3.5" />
                           </button>

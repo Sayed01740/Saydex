@@ -16,7 +16,7 @@ export const Badge: React.FC<BadgeProps> = ({
   className = '',
 }) => {
   const sizeClasses = {
-    sm: 'px-1.5 py-0.5 text-[10px] gap-1',
+    sm: 'px-1.5 py-0.5 text-[11px] gap-1',
     md: 'px-2 py-0.5 text-xs gap-1.5',
   };
 

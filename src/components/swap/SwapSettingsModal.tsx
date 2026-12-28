@@ -108,7 +108,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
                   key={preset.label}
                   type="button"
                   onClick={() => handleSelectPreset(preset.value, preset.isAuto)}
-                  className={`py-2 px-1.5 rounded-xl text-xs font-mono font-semibold transition-all border cursor-pointer text-center ${
+                  className={`py-2 px-1.5 rounded-xl text-xs font-mono font-semibold transition border cursor-pointer text-center ${
                     isSelected
                       ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)] shadow-2xs'
                       : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
@@ -126,7 +126,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
                 placeholder="Custom"
                 value={customSlippageVal}
                 onChange={handleCustomSlippageChange}
-                className={`w-full py-2 px-2 rounded-xl bg-[var(--bg-surface)] border text-xs font-mono text-center focus:outline-none transition-all pr-4 ${
+                className={`w-full py-2 px-2 rounded-xl bg-[var(--bg-surface)] border text-xs font-mono text-center focus:outline-none transition pr-4 ${
                   settings.customSlippage
                     ? 'border-[var(--primary)] text-[var(--primary)] font-bold ring-1 ring-[var(--primary)]/30'
                     : 'border-[var(--border-app)] text-[var(--text-primary)] focus:border-[var(--primary)]'
@@ -135,7 +135,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
                 min="0.01"
                 max="50"
               />
-              <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-mono text-[var(--text-tertiary)] pointer-events-none">
+              <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-[var(--text-tertiary)] pointer-events-none">
                 %
               </span>
             </div>
@@ -199,7 +199,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={() => updateSettings({ routingProtocol: 'v3' })}
-              className={`py-2 px-3 rounded-xl text-center border text-xs font-semibold transition-all cursor-pointer ${
+              className={`py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
                 (settings.routingProtocol || 'v3') === 'v3'
                   ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -211,7 +211,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
             <button
               type="button"
               onClick={() => updateSettings({ routingProtocol: 'v4' })}
-              className={`py-2 px-3 rounded-xl text-center border text-xs font-semibold transition-all cursor-pointer ${
+              className={`py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
                 settings.routingProtocol === 'v4'
                   ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
                   : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -238,7 +238,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
               }`}
             >
               <div
-                className={`w-3.5 h-3.5 rounded-full bg-white transition-transform absolute top-0.5 ${
+                className={`w-3.5 h-3.5 rounded-full bg-white transition-[left] absolute top-0.5 ${
                   settings.mevProtection ? 'left-5' : 'left-0.5'
                 }`}
               />
@@ -259,7 +259,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
               }`}
             >
               <div
-                className={`w-3.5 h-3.5 rounded-full bg-white transition-transform absolute top-0.5 ${
+                className={`w-3.5 h-3.5 rounded-full bg-white transition-[left] absolute top-0.5 ${
                   settings.autoRouter ? 'left-5' : 'left-0.5'
                 }`}
               />

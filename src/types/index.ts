@@ -99,6 +99,8 @@ export interface LiquidityPool {
   priceRangeMin: number;
   priceRangeMax: number;
   liquidityDistribution: { price: number; depth: number }[];
+  /** True when TVL and volume are built-in reference figures, not live market data. */
+  isReference?: boolean;
 }
 
 export interface UserPosition {

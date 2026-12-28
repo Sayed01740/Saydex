@@ -266,11 +266,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                     <span className="font-semibold text-sm text-[var(--text-primary)]">
                       {profileAlias || ensName || formatAddress(address, 6)}
                     </span>
-                    <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/20 uppercase tracking-wider">
+                    <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/20 uppercase tracking-wider">
                       {authMode === 'watch' ? 'Watch Mode' : authMode === 'passkey' ? 'Passkey' : walletProvider || 'EVM'}
                     </span>
                     {isVerifiedSession && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold rounded-full bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/25">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/25">
                         <ShieldCheck className="w-2.5 h-2.5" />
                         SIWE
                       </span>
@@ -279,16 +279,16 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                   <div className="font-mono text-xs text-[var(--text-tertiary)] flex items-center gap-1.5 mt-0.5">
                     <span>{formatAddress(address, 6)}</span>
                     {isReadOnly ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-amber-400">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-amber-400">
                         Read-Only Session
                       </span>
                     ) : isRealExtensionConnected ? (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-[var(--success)]">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--success)]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--success)] animate-pulse" />
                         Live Extension
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[10px] text-[var(--text-tertiary)]">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-tertiary)]">
                         <Radio className="w-2.5 h-2.5 text-[var(--primary)]" />
                         Web3 Connected
                       </span>
@@ -320,7 +320,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
             {/* Total Net Worth Banner */}
             <div className="p-3 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-subtle)] flex items-center justify-between">
               <div>
-                <span className="text-[10px] text-[var(--text-tertiary)] uppercase tracking-wider font-semibold">
+                <span className="text-[11px] text-[var(--text-tertiary)] uppercase tracking-wider font-semibold">
                   Multi-Chain Net Worth
                 </span>
                 <p className="text-xl font-bold text-[var(--text-primary)] font-mono">
@@ -331,14 +331,14 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   onClick={() => refreshBalances(true)}
                   disabled={isRefreshingBalances}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--primary)] bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 border border-[var(--primary)]/30 transition-all cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium text-[var(--primary)] bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 border border-[var(--primary)]/30 transition cursor-pointer disabled:opacity-50"
                   title="Debounced on-chain RPC balance refresh"
                 >
                   <RefreshCw className={`w-3 h-3 ${isRefreshingBalances ? 'animate-spin' : ''}`} />
                   <span>{isRefreshingBalances ? 'Syncing...' : 'Live Sync'}</span>
                 </button>
                 {lastBalanceRefresh && (
-                  <p className="text-[9px] text-[var(--text-tertiary)] font-mono mt-1">
+                  <p className="text-[11px] text-[var(--text-tertiary)] font-mono mt-1">
                     {lastBalanceRefresh.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                   </p>
                 )}
@@ -348,13 +348,13 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
             {/* Quick Balances for Current Chain */}
             <div className="grid grid-cols-2 gap-2 pt-1">
               <div className="bg-[var(--bg-surface)] p-2.5 rounded-xl border border-[var(--border-subtle)]">
-                <span className="text-[10px] text-[var(--text-tertiary)]">Current Chain ({selectedChain.shortName})</span>
+                <span className="text-[11px] text-[var(--text-tertiary)]">Current Chain ({selectedChain.shortName})</span>
                 <p className="text-sm font-bold text-[var(--text-primary)] font-mono mt-0.5">
                   {ethBalance.toLocaleString(undefined, { maximumFractionDigits: 4 })} {selectedChain.nativeCurrency.symbol}
                 </p>
               </div>
               <div className="bg-[var(--bg-surface)] p-2.5 rounded-xl border border-[var(--border-subtle)]">
-                <span className="text-[10px] text-[var(--text-tertiary)]">USDC Balance</span>
+                <span className="text-[11px] text-[var(--text-tertiary)]">USDC Balance</span>
                 <p className="text-sm font-bold text-[var(--text-primary)] font-mono mt-0.5">
                   {usdcBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC
                 </p>
@@ -366,7 +366,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
           <div className="flex border-b border-[var(--border-app)] overflow-x-auto no-scrollbar">
             <button
               onClick={() => setActiveTab('overview')}
-              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
+              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition cursor-pointer ${
                 activeTab === 'overview'
                   ? 'border-[var(--primary)] text-[var(--primary)]'
                   : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -376,7 +376,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
             </button>
             <button
               onClick={() => setActiveTab('tokens')}
-              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
+              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition cursor-pointer ${
                 activeTab === 'tokens'
                   ? 'border-[var(--primary)] text-[var(--primary)]'
                   : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -386,7 +386,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
             </button>
             <button
               onClick={() => setActiveTab('chains')}
-              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer ${
+              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition cursor-pointer ${
                 activeTab === 'chains'
                   ? 'border-[var(--primary)] text-[var(--primary)]'
                   : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -396,7 +396,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
             </button>
             <button
               onClick={() => setActiveTab('rpc')}
-              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition-all cursor-pointer flex items-center justify-center gap-1 ${
+              className={`flex-1 py-2 text-xs font-semibold border-b-2 transition cursor-pointer flex items-center justify-center gap-1 ${
                 activeTab === 'rpc'
                   ? 'border-[var(--primary)] text-[var(--primary)]'
                   : 'border-transparent text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -496,7 +496,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                   type="button"
                   disabled={isTestingSignature}
                   onClick={handleTestSignature}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-[#090B0E] text-xs font-semibold text-[var(--primary)] transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--primary-subtle)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] text-xs font-semibold text-[var(--primary)] transition cursor-pointer disabled:opacity-50"
                 >
                   {isTestingSignature ? (
                     <>
@@ -518,9 +518,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Signature Verified {testSignatureResult.isReal ? '(Live Provider)' : '(Cryptographic)'}</span>
                       </span>
-                      <span className="text-[10px] text-[var(--text-tertiary)] font-mono">65 Bytes</span>
+                      <span className="text-[11px] text-[var(--text-tertiary)] font-mono">65 Bytes</span>
                     </div>
-                    <div className="p-1.5 rounded-lg bg-[var(--bg-subtle)] font-mono text-[9px] text-[var(--text-secondary)] break-all border border-[var(--border-subtle)]">
+                    <div className="p-1.5 rounded-lg bg-[var(--bg-subtle)] font-mono text-[11px] text-[var(--text-secondary)] break-all border border-[var(--border-subtle)]">
                       {testSignatureResult.signature}
                     </div>
                   </div>
@@ -544,11 +544,11 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="font-bold text-[var(--text-primary)]">{tok.symbol}</span>
-                            <span className="text-[9px] px-1 py-0.2 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)] border border-[var(--border-subtle)]">
+                            <span className="text-[11px] px-1 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)] border border-[var(--border-subtle)]">
                               {chain.shortName}
                             </span>
                           </div>
-                          <span className="text-[10px] text-[var(--text-tertiary)] font-mono">
+                          <span className="text-[11px] text-[var(--text-tertiary)] font-mono">
                             {tok.formatted} {tok.symbol}
                           </span>
                         </div>
@@ -562,7 +562,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                             setActiveView('swap');
                             onClose();
                           }}
-                          className="text-[10px] text-[var(--primary)] hover:underline flex items-center gap-0.5 justify-end cursor-pointer"
+                          className="text-[11px] text-[var(--primary)] hover:underline flex items-center gap-0.5 justify-end cursor-pointer"
                         >
                           <span>Trade</span>
                           <ArrowUpRight className="w-2.5 h-2.5" />
@@ -592,7 +592,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                   <button
                     key={chain.id}
                     onClick={() => switchChain(chain.id)}
-                    className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer ${
+                    className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition cursor-pointer ${
                       isCurrent
                         ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/40 shadow-xs'
                         : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
@@ -606,7 +606,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                             {chain.name}
                           </span>
                           {isTestnet && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[var(--bg-subtle)] text-[var(--text-tertiary)] border border-[var(--border-subtle)]">
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[var(--bg-subtle)] text-[var(--text-tertiary)] border border-[var(--border-subtle)]">
                               Testnet
                             </span>
                           )}
@@ -614,7 +614,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                             <span className="w-1.5 h-1.5 rounded-full bg-[var(--success)]" />
                           )}
                         </div>
-                        <span className="text-[10px] text-[var(--text-tertiary)] font-mono">
+                        <span className="text-[11px] text-[var(--text-tertiary)] font-mono">
                           {bal > 0 ? (bal < 0.0001 ? bal.toFixed(6) : bal.toFixed(4)) : '0.00'}{' '}
                           {chain.nativeCurrency.symbol}
                         </span>
@@ -623,12 +623,12 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                     <div className="text-right font-mono">
                       <div className="text-xs font-bold text-[var(--text-primary)]">
                         {isTestnet ? (
-                          <span className="text-[10px] text-[var(--text-tertiary)] font-normal">Faucet · $0.00</span>
+                          <span className="text-[11px] text-[var(--text-tertiary)] font-normal">Faucet · $0.00</span>
                         ) : (
                           `$${usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
                         )}
                       </div>
-                      <span className="text-[9px] text-[var(--text-tertiary)]">
+                      <span className="text-[11px] text-[var(--text-tertiary)]">
                         {summary?.tokenCount || 0} tokens
                       </span>
                     </div>
@@ -651,7 +651,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                 <button
                   type="button"
                   onClick={() => switchChainRpc(selectedChain.id)}
-                  className="px-2.5 py-1 rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30 font-semibold text-[11px] hover:bg-[var(--primary)]/20 cursor-pointer transition-all flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30 font-semibold text-[11px] hover:bg-[var(--primary)]/20 cursor-pointer transition flex items-center gap-1"
                   title="Rotate to next backup RPC"
                 >
                   <RefreshCw className="w-3 h-3" />
@@ -666,14 +666,14 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                     <Activity className="w-3.5 h-3.5 text-[var(--primary)]" />
                     Primary RPC Endpoint
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/20">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/20">
                     Active
                   </span>
                 </div>
                 <div className="font-mono text-[11px] text-[var(--text-secondary)] break-all bg-[var(--bg-surface)] p-2 rounded-lg border border-[var(--border-subtle)] select-all">
                   {activeRpcUrl}
                 </div>
-                <div className="flex items-center justify-between text-[10px] text-[var(--text-tertiary)] pt-0.5">
+                <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] pt-0.5">
                   <span>Auto-detects 402 / 403 & Rate Limits</span>
                   <span className="text-[var(--primary)] font-medium">Auto-Failover Active</span>
                 </div>
@@ -685,7 +685,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                   <span className="font-medium text-[var(--text-secondary)]">
                     Backup Endpoints ({backupRpcUrls.length})
                   </span>
-                  <span className="text-[10px] text-[var(--text-tertiary)]">
+                  <span className="text-[11px] text-[var(--text-tertiary)]">
                     Switches automatically on 402/403
                   </span>
                 </div>
@@ -702,7 +702,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                       <button
                         type="button"
                         onClick={() => switchChainRpc(selectedChain.id, url)}
-                        className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] border border-[var(--border-app)] cursor-pointer transition-colors shrink-0"
+                        className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] border border-[var(--border-app)] cursor-pointer transition-colors shrink-0"
                       >
                         Make Active
                       </button>
@@ -734,7 +734,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                       }
                     }}
                     disabled={!customRpcInput.trim()}
-                    className="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[#090B0E] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 transition-opacity"
+                    className="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--on-primary)] font-bold text-xs hover:opacity-90 cursor-pointer disabled:opacity-50 transition-opacity"
                   >
                     Add
                   </button>

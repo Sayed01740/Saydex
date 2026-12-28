@@ -1,12 +1,14 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { useProtocol } from './context/ProtocolContext';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { MobileNav } from './components/layout/MobileNav';
 import { ToastContainer } from './components/common/ToastContainer';
-import { SwapTerminalView } from './components/swap/SwapTerminalView';
-import { motion, AnimatePresence } from 'motion/react';
+import { preloadCommonModals } from './components/common/lazyModals';
+import { motion, MotionConfig } from 'motion/react';
 
+const loadTrade = () => import('./components/swap/SwapTerminalView');
+const SwapTerminalView = lazy(() => loadTrade().then((m) => ({ default: m.SwapTerminalView })));
 const HeroSection = lazy(() =>
   import('./components/landing/HeroSection').then((m) => ({ default: m.HeroSection }))
 );
@@ -40,6 +42,20 @@ const ViewSkeleton = () => (
 
 export default function App() {
   const { activeView } = useProtocol();
+  const viewKey = activeView === 'positions' ? 'pools' : activeView;
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      loadTrade().catch(() => {});
+      preloadCommonModals();
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  // A new page starts at its top instead of keeping the last page's scroll position.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [viewKey]);
 
   const renderActiveView = () => {
     switch (activeView) {
@@ -62,25 +78,21 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen saydex-ambient-bg text-[var(--text-primary)] font-sans flex flex-col justify-between selection:bg-[var(--primary)] selection:text-[#090B0E]">
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-dvh saydex-ambient-bg text-[var(--text-primary)] font-sans flex flex-col selection:bg-[var(--primary)] selection:text-[var(--on-primary)]">
       {/* Top Protocol Navbar */}
       <Navbar />
 
       {/* Main Content Area with View Transition */}
-      <main className="flex-1 pb-20 lg:pb-0">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeView === 'positions' ? 'pools' : activeView}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.12, ease: 'easeOut' }}
-          >
-            <Suspense fallback={<ViewSkeleton />}>
-              {renderActiveView()}
-            </Suspense>
-          </motion.div>
-        </AnimatePresence>
+      <main className="flex-1">
+        <motion.div
+          key={viewKey}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <Suspense fallback={<ViewSkeleton />}>{renderActiveView()}</Suspense>
+        </motion.div>
       </main>
 
       {/* Footer */}
@@ -92,5 +104,6 @@ export default function App() {
       {/* Global Toast Notifications Container */}
       <ToastContainer />
     </div>
+    </MotionConfig>
   );
 }

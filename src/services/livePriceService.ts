@@ -87,6 +87,17 @@ const COINBASE_SYMBOLS: Record<string, string> = {
   CELO: 'CELO',
 };
 
+/** DefiLlama id for a token, or null when it has no market to look up. */
+export function getLlamaCoinId(token: Token): string | null {
+  // SAYDEX has no listed market, so it must not borrow another token's history.
+  if (token.symbol.toUpperCase() === 'SAYDEX') return null;
+  const mapped = COINGECKO_MAP[token.symbol.toUpperCase()];
+  if (mapped) return mapped;
+  const prefix = token.chainId ? LLAMA_CHAIN_PREFIX[token.chainId] : undefined;
+  if (!prefix || !token.address || /^0x0+$/.test(token.address)) return null;
+  return `${prefix}:${token.address.toLowerCase()}`;
+}
+
 class LivePriceService {
   private cache: Map<string, LivePriceData> = new Map();
   private lastFetchTime = 0;

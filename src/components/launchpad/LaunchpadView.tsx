@@ -47,7 +47,7 @@ export const LaunchpadView: React.FC = () => {
           return (
             <div
               key={proj.id}
-              className="bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--border-strong)] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 transition-all"
+              className="bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--border-strong)] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 transition"
             >
               <div className="space-y-3">
                 {/* Project Header */}
@@ -89,7 +89,7 @@ export const LaunchpadView: React.FC = () => {
                   </div>
                   <div className="h-2 w-full bg-[var(--bg-subtle)] rounded-full overflow-hidden border border-[var(--border-app)]">
                     <div
-                      className="h-full bg-[var(--primary)] rounded-full transition-all duration-500"
+                      className="h-full bg-[var(--primary)] rounded-full transition duration-500"
                       style={{ width: `${progressPercent}%` }}
                     />
                   </div>
@@ -98,11 +98,11 @@ export const LaunchpadView: React.FC = () => {
                 {/* Key Metrics */}
                 <div className="grid grid-cols-2 gap-2 pt-2 text-xs font-mono">
                   <div className="p-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
-                    <span className="text-[10px] text-[var(--text-tertiary)] block">Token Price</span>
+                    <span className="text-[11px] text-[var(--text-tertiary)] block">Token Price</span>
                     <span className="font-bold text-[var(--text-primary)]">${proj.tokenPriceUSD}</span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
-                    <span className="text-[10px] text-[var(--text-tertiary)] block">Liquidity Lock</span>
+                    <span className="text-[11px] text-[var(--text-tertiary)] block">Liquidity Lock</span>
                     <span className="font-bold text-[var(--success)]">{proj.liquidityLockedPercent}% (12m)</span>
                   </div>
                 </div>

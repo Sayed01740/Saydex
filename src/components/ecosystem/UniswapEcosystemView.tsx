@@ -221,25 +221,25 @@ export const UniswapEcosystemView: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
             <span className="text-xs text-[var(--text-tertiary)]">Core AMM Generations</span>
             <div className="text-xl font-bold font-mono text-[var(--text-primary)] mt-0.5">V1 • V2 • V3 • V4</div>
-            <span className="text-[10px] text-[var(--primary)]">Continuous 7-Year Evolution</span>
+            <span className="text-[11px] text-[var(--primary)]">Continuous 7-Year Evolution</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
             <span className="text-xs text-[var(--text-tertiary)]">Routing Protocols</span>
             <div className="text-xl font-bold font-mono text-purple-400 mt-0.5">SOR + Universal + X</div>
-            <span className="text-[10px] text-[var(--text-secondary)]">Gasless & Multi-hop</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">Gasless & Multi-hop</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
             <span className="text-xs text-[var(--text-tertiary)]">v4 Hook Primitives</span>
             <div className="text-xl font-bold font-mono text-emerald-400 mt-0.5">14 Callbacks</div>
-            <span className="text-[10px] text-emerald-500">Prefix-bitmask mining</span>
+            <span className="text-[11px] text-[var(--success)]">Prefix-bitmask mining</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
             <span className="text-xs text-[var(--text-tertiary)]">Developer Tooling</span>
             <div className="text-xl font-bold font-mono text-cyan-400 mt-0.5">Unified Monorepo</div>
-            <span className="text-[10px] text-[var(--text-secondary)]">@uniswap/sdks NPM</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">@uniswap/sdks NPM</span>
           </div>
         </div>
       </div>
@@ -259,7 +259,7 @@ export const UniswapEcosystemView: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as HubTab)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs md:text-sm whitespace-nowrap transition-all ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs md:text-sm whitespace-nowrap transition ${
                 isActive
                   ? 'bg-[var(--primary)] text-white shadow-sm'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-app)]'
@@ -329,7 +329,7 @@ export const UniswapEcosystemView: React.FC = () => {
                 <div
                   key={repo.id}
                   onClick={() => setSelectedRepo(repo)}
-                  className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/40 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between space-y-4 group"
+                  className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/40 hover:shadow-md transition cursor-pointer flex flex-col justify-between space-y-4 group"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
@@ -339,7 +339,7 @@ export const UniswapEcosystemView: React.FC = () => {
                             {repo.name}
                           </h3>
                           {repo.badge && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/20">
+                            <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/20">
                               {repo.badge}
                             </span>
                           )}
@@ -361,7 +361,7 @@ export const UniswapEcosystemView: React.FC = () => {
                       {repo.tags.slice(0, 3).map((t) => (
                         <span
                           key={t}
-                          className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-tertiary)] text-[10px] font-mono"
+                          className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-tertiary)] text-[11px] font-mono"
                         >
                           #{t}
                         </span>
@@ -461,7 +461,7 @@ export const UniswapEcosystemView: React.FC = () => {
                       <div className="space-y-1.5">
                         {selectedRepo.keyFeatures.map((f, i) => (
                           <div key={i} className="flex items-start gap-2 text-xs text-[var(--text-secondary)]">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[var(--success)] shrink-0 mt-0.5" />
                             <span>{f}</span>
                           </div>
                         ))}
@@ -481,7 +481,7 @@ export const UniswapEcosystemView: React.FC = () => {
                           onClick={() => handleCopy(selectedRepo.sampleCode!, 'sample-code')}
                           className="text-xs text-[var(--primary)] hover:underline flex items-center gap-1 font-mono"
                         >
-                          {copiedText === 'sample-code' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                          {copiedText === 'sample-code' ? <Check className="w-3 h-3 text-[var(--success)]" /> : <Copy className="w-3 h-3" />}
                           Copy Code
                         </button>
                       </div>
@@ -494,15 +494,15 @@ export const UniswapEcosystemView: React.FC = () => {
                   {/* Quick Meta Stats */}
                   <div className="grid grid-cols-3 gap-3 text-xs font-mono">
                     <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                      <div className="text-[10px] text-[var(--text-tertiary)]">License</div>
+                      <div className="text-[11px] text-[var(--text-tertiary)]">License</div>
                       <div className="font-bold text-[var(--text-primary)] mt-0.5">{selectedRepo.license}</div>
                     </div>
                     <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                      <div className="text-[10px] text-[var(--text-tertiary)]">NPM Package</div>
+                      <div className="text-[11px] text-[var(--text-tertiary)]">NPM Package</div>
                       <div className="font-bold text-[var(--primary)] truncate mt-0.5">{selectedRepo.npmPackage || 'N/A'}</div>
                     </div>
                     <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                      <div className="text-[10px] text-[var(--text-tertiary)]">Solidity/Target</div>
+                      <div className="text-[11px] text-[var(--text-tertiary)]">Solidity/Target</div>
                       <div className="font-bold text-emerald-400 mt-0.5">{selectedRepo.solidityVersion || 'v0.8.24+'}</div>
                     </div>
                   </div>
@@ -531,7 +531,7 @@ export const UniswapEcosystemView: React.FC = () => {
             <div className="lg:col-span-5 space-y-4">
               <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-4">
                 <h4 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-emerald-500" />
+                  <Terminal className="w-4 h-4 text-[var(--success)]" />
                   Sign Off-Chain Dutch Order (EIP-712)
                 </h4>
 
@@ -592,7 +592,7 @@ export const UniswapEcosystemView: React.FC = () => {
                   <Button
                     onClick={handleCreateDutchOrder}
                     disabled={isSubmittingOrder}
-                    className="w-full py-3 text-sm font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black rounded-xl shadow-md flex items-center justify-center gap-2"
+                    className="w-full py-3 text-sm font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] rounded-xl shadow-md flex items-center justify-center gap-2"
                   >
                     {isSubmittingOrder ? (
                       <span>Signing EIP-712 Order...</span>
@@ -615,7 +615,7 @@ export const UniswapEcosystemView: React.FC = () => {
                     <Activity className="w-4 h-4 text-[var(--primary)]" />
                     Live Dutch Auction RFQ Stream
                   </h4>
-                  <span className="text-xs font-mono text-emerald-500 font-bold bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                  <span className="text-xs font-mono text-[var(--success)] font-bold bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
                     ● Real-Time Fillers Active
                   </span>
                 </div>
@@ -633,10 +633,10 @@ export const UniswapEcosystemView: React.FC = () => {
                           <span className="font-bold text-sm text-[var(--primary)]">{order.tokenOut}</span>
                         </div>
                         <span
-                          className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-md ${
+                          className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${
                             order.status === 'filled'
-                              ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
-                              : 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                              ? 'bg-emerald-500/10 text-[var(--success)] border border-emerald-500/20'
+                              : 'bg-amber-500/10 text-[var(--warning)] border border-amber-500/20'
                           }`}
                         >
                           {order.status === 'filled' ? 'FILLED AT TARGET' : `DECAYING (${order.decayPercent}%)`}
@@ -698,7 +698,7 @@ export const UniswapEcosystemView: React.FC = () => {
                       <div
                         key={hook.id}
                         onClick={() => setSelectedHookPreset(hook)}
-                        className={`p-3.5 rounded-xl border transition-all cursor-pointer space-y-1 ${
+                        className={`p-3.5 rounded-xl border transition cursor-pointer space-y-1 ${
                           isSelected
                             ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--text-primary)]'
                             : 'bg-[var(--bg-subtle)] border-[var(--border-subtle)] hover:border-[var(--border-app)]'
@@ -706,7 +706,7 @@ export const UniswapEcosystemView: React.FC = () => {
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-xs text-[var(--text-primary)]">{hook.name}</span>
-                          <span className="font-mono text-[10px] font-bold text-[var(--primary)] bg-[var(--bg-surface)] px-2 py-0.5 rounded border border-[var(--border-app)]">
+                          <span className="font-mono text-[11px] font-bold text-[var(--primary)] bg-[var(--bg-surface)] px-2 py-0.5 rounded border border-[var(--border-app)]">
                             {hook.hookFlagsHex}
                           </span>
                         </div>
@@ -720,7 +720,7 @@ export const UniswapEcosystemView: React.FC = () => {
                 <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[var(--text-primary)]">Foundry CREATE2 Hook Address</span>
-                    <span className="text-[10px] font-mono text-purple-400 font-bold">Bitmask Target: {selectedHookPreset.hookFlagsHex}</span>
+                    <span className="text-[11px] font-mono text-purple-400 font-bold">Bitmask Target: {selectedHookPreset.hookFlagsHex}</span>
                   </div>
 
                   <div className="p-2.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-app)] font-mono text-xs text-[var(--primary)] break-all">
@@ -757,7 +757,7 @@ export const UniswapEcosystemView: React.FC = () => {
                     onClick={() => handleCopy(selectedHookPreset.solidityTemplate, 'hook-sol')}
                     className="text-xs text-[var(--primary)] hover:underline flex items-center gap-1 font-mono"
                   >
-                    {copiedText === 'hook-sol' ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                    {copiedText === 'hook-sol' ? <Check className="w-3 h-3 text-[var(--success)]" /> : <Copy className="w-3 h-3" />}
                     Copy Solidity
                   </button>
                 </div>
@@ -881,7 +881,7 @@ export const UniswapEcosystemView: React.FC = () => {
         <div className="space-y-6">
           <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2">
             <h3 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              <ShieldCheck className="w-4 h-4 text-[var(--success)]" />
               Governance Seatbelt Security Auditor (Uniswap/governance-seatbelt)
             </h3>
             <p className="text-xs text-[var(--text-secondary)] max-w-3xl">
@@ -893,7 +893,7 @@ export const UniswapEcosystemView: React.FC = () => {
             <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-3">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-[var(--text-primary)]">Proposal #54 Execution Simulation</h4>
-                <span className="text-xs font-mono text-emerald-500 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-mono text-[var(--success)] font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full">
                   PASSED SEATBELT
                 </span>
               </div>
@@ -919,7 +919,7 @@ export const UniswapEcosystemView: React.FC = () => {
 
             <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-3">
               <h4 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                <CheckCircle2 className="w-4 h-4 text-[var(--success)]" />
                 Automated Storage Diff Verification
               </h4>
               <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] font-mono text-xs text-[var(--text-secondary)] space-y-1.5">

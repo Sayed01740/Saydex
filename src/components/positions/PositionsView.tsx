@@ -19,7 +19,7 @@ import {
   Loader2,
   Wallet,
 } from 'lucide-react';
-import { WalletModal } from '../wallet/WalletModal';
+import { WalletModal } from '../common/lazyModals';
 
 export const PositionsView: React.FC = () => {
   const { userPositions, removePosition, claimPositionFees, setActiveView, addTransaction } = useProtocol();
@@ -275,7 +275,7 @@ export const PositionsView: React.FC = () => {
           {userPositions.map((pos) => (
             <div
               key={pos.id}
-              className="bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--border-strong)] rounded-2xl p-4 shadow-xs space-y-3.5 transition-all flex flex-col justify-between"
+              className="bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--border-strong)] rounded-2xl p-4 shadow-xs space-y-3.5 transition flex flex-col justify-between"
             >
               {/* Card Header */}
               <div>
@@ -288,7 +288,7 @@ export const PositionsView: React.FC = () => {
                     <span className="font-bold text-sm text-[var(--text-primary)]">
                       {pos.token0.symbol} / {pos.token1.symbol}
                     </span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)]">
+                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)]">
                       {(pos.feeTier / 10000).toFixed(2)}%
                     </span>
                   </div>

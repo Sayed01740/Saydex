@@ -285,7 +285,9 @@ class PoolService {
       };
 
       const feePercent = tpl.feeTier / 10000;
-      const currentPrice = tok1.priceUSD > 0 ? tok0.priceUSD / tok1.priceUSD : 1;
+      const price0 = livePriceService.getCachedPrice(tok0)?.priceUSD || tok0.priceUSD;
+      const price1 = livePriceService.getCachedPrice(tok1)?.priceUSD || tok1.priceUSD;
+      const currentPrice = price1 > 0 ? price0 / price1 : 1;
       const volume24hUSD = tpl.baseVol;
       const tvlUSD = tpl.baseTvl;
       const fees24hUSD = volume24hUSD * (feePercent / 100);
@@ -314,6 +316,7 @@ class PoolService {
         priceRangeMin: currentPrice * 0.85,
         priceRangeMax: currentPrice * 1.25,
         liquidityDistribution: this.generateTickDistribution(currentPrice),
+        isReference: true,
       });
     }
 

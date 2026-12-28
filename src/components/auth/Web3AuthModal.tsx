@@ -207,7 +207,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                       type="button"
                       disabled={isConnecting}
                       onClick={() => handleWalletConnect(w.id, w.name, w.downloadUrl)}
-                      className="w-full flex items-center justify-between p-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition-all cursor-pointer spring-tactile"
+                      className="w-full flex items-center justify-between p-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition cursor-pointer spring-tactile"
                     >
                       <div className="flex items-center gap-3">
                         <WalletIcon type={w.id} size="md" />
@@ -215,7 +215,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                           <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
                             {w.name}
                             {w.tag && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-app)]">
+                              <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] border border-[var(--border-app)]">
                                 {w.tag}
                               </span>
                             )}
@@ -243,7 +243,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                   <div className="w-full border-t border-[var(--border-subtle)]" />
                 </div>
                 <div className="relative flex justify-center">
-                  <span className="px-2.5 bg-[var(--bg-surface)] text-[10px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
+                  <span className="px-2.5 bg-[var(--bg-surface)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
                     Or Quick Access
                   </span>
                 </div>
@@ -254,7 +254,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={handlePasskeyConnect}
-                  className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 border border-[var(--primary)]/30 text-xs font-semibold text-[var(--primary)] transition-all cursor-pointer spring-tactile"
+                  className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 border border-[var(--primary)]/30 text-xs font-semibold text-[var(--primary)] transition cursor-pointer spring-tactile"
                 >
                   <Fingerprint className="w-4 h-4" />
                   Passkey Preview
@@ -262,7 +262,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowWatchInput((v) => !v)}
-                  className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition-all cursor-pointer spring-tactile"
+                  className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer spring-tactile"
                 >
                   <Eye className="w-4 h-4 text-[var(--info)]" />
                   Watch Address
@@ -329,7 +329,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                           key={chain.id}
                           type="button"
                           onClick={() => switchChain(chain.id)}
-                          className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                          className={`flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer ${
                             active
                               ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/50 text-[var(--primary)]'
                               : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

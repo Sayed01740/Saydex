@@ -292,7 +292,7 @@ export const UniversalRouterView: React.FC = () => {
                 <Cpu className="w-3.5 h-3.5" />
                 Uniswap Universal Router
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 text-xs font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-[var(--success)] border border-emerald-500/20 text-xs font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Permit2 EIP-712 Integrated
               </span>
@@ -313,7 +313,7 @@ export const UniversalRouterView: React.FC = () => {
             <div className="p-3 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-1.5">
               <div className="text-xs text-[var(--text-tertiary)] flex items-center justify-between">
                 <span>Active Router Deployment</span>
-                <span className="text-[10px] text-emerald-500 font-mono">● LIVE</span>
+                <span className="text-[11px] text-[var(--success)] font-mono">● LIVE</span>
               </div>
               <div className="flex items-center gap-2">
                 <select
@@ -332,7 +332,7 @@ export const UniversalRouterView: React.FC = () => {
                   className="p-1.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)] transition-colors"
                   title="Copy Universal Router Address"
                 >
-                  {copiedText === 'router-addr' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedText === 'router-addr' ? <Check className="w-3.5 h-3.5 text-[var(--success)]" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
                 <a
                   href={currentDeployment.explorerUrl}
@@ -353,13 +353,13 @@ export const UniversalRouterView: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
             <span className="text-xs text-[var(--text-tertiary)]">Supported Opcode Commands</span>
             <div className="text-xl font-bold font-mono text-[var(--text-primary)] mt-0.5">24 Commands</div>
-            <span className="text-[10px] text-[var(--primary)]">V2, V3, V4, Permit2, NFT</span>
+            <span className="text-[11px] text-[var(--primary)]">V2, V3, V4, Permit2, NFT</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
             <span className="text-xs text-[var(--text-tertiary)]">Gas Reduction Rate</span>
-            <div className="text-xl font-bold font-mono text-emerald-500 mt-0.5">~38.4%</div>
-            <span className="text-[10px] text-[var(--text-secondary)]">vs Separate Multicalls</span>
+            <div className="text-xl font-bold font-mono text-[var(--success)] mt-0.5">~38.4%</div>
+            <span className="text-[11px] text-[var(--text-secondary)]">vs Separate Multicalls</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
@@ -367,13 +367,13 @@ export const UniversalRouterView: React.FC = () => {
             <div className="text-xs font-mono font-bold text-[var(--text-primary)] truncate mt-1.5">
               0x000000000022...78BA3
             </div>
-            <span className="text-[10px] text-purple-400">Single Universal Approval</span>
+            <span className="text-[11px] text-purple-400">Single Universal Approval</span>
           </div>
 
           <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)]">
             <span className="text-xs text-[var(--text-tertiary)]">Atomic Execution Status</span>
             <div className="text-xl font-bold font-mono text-cyan-400 mt-0.5">100% Revert Safe</div>
-            <span className="text-[10px] text-[var(--text-secondary)]">All-or-nothing rollback</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">All-or-nothing rollback</span>
           </div>
         </div>
       </div>
@@ -393,7 +393,7 @@ export const UniversalRouterView: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as RouterTab)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs md:text-sm whitespace-nowrap transition-all ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-xs md:text-sm whitespace-nowrap transition ${
                 isActive
                   ? 'bg-[var(--primary)] text-white shadow-sm'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-app)]'
@@ -488,7 +488,7 @@ export const UniversalRouterView: React.FC = () => {
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.95 }}
-                          className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--border-app)] transition-all relative group"
+                          className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--border-app)] transition relative group"
                         >
                           <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5">
@@ -507,7 +507,7 @@ export const UniversalRouterView: React.FC = () => {
                               </span>
                               <button
                                 onClick={() => handleRemoveStep(step.id)}
-                                className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
+                                className="p-1 rounded-md text-[var(--text-tertiary)] hover:text-[var(--error)] hover:bg-rose-500/10 transition-colors"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -525,7 +525,7 @@ export const UniversalRouterView: React.FC = () => {
                               onClick={() => handleCopy(step.inputBytesHex, `step-${idx}`)}
                               className="hover:text-[var(--text-primary)] shrink-0 ml-2"
                             >
-                              {copiedText === `step-${idx}` ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+                              {copiedText === `step-${idx}` ? <Check className="w-3 h-3 text-[var(--success)]" /> : <Copy className="w-3 h-3" />}
                             </button>
                           </div>
                         </motion.div>
@@ -539,7 +539,7 @@ export const UniversalRouterView: React.FC = () => {
                   <span className="text-xs font-semibold text-[var(--text-tertiary)]">Add Command to Pipeline:</span>
                   <div className="flex flex-wrap gap-1.5">
                     {[
-                      { cmd: UniversalRouterCommand.PERMIT2_PERMIT, label: '+ PERMIT2_PERMIT', color: 'text-emerald-500 hover:bg-emerald-500/10' },
+                      { cmd: UniversalRouterCommand.PERMIT2_PERMIT, label: '+ PERMIT2_PERMIT', color: 'text-[var(--success)] hover:bg-emerald-500/10' },
                       { cmd: UniversalRouterCommand.V3_SWAP_EXACT_IN, label: '+ V3_SWAP', color: 'text-indigo-400 hover:bg-indigo-500/10' },
                       { cmd: UniversalRouterCommand.WRAP_ETH, label: '+ WRAP_ETH', color: 'text-cyan-400 hover:bg-cyan-500/10' },
                       { cmd: UniversalRouterCommand.UNWRAP_WETH, label: '+ UNWRAP_WETH', color: 'text-cyan-400 hover:bg-cyan-500/10' },
@@ -613,7 +613,7 @@ export const UniversalRouterView: React.FC = () => {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[var(--text-tertiary)]">Estimated Gas:</span>
-                    <span className="font-mono font-bold text-emerald-500">~{totalGas.toLocaleString()} gas</span>
+                    <span className="font-mono font-bold text-[var(--success)]">~{totalGas.toLocaleString()} gas</span>
                   </div>
                 </div>
 
@@ -621,7 +621,7 @@ export const UniversalRouterView: React.FC = () => {
                 <Button
                   disabled={isExecutingPipeline}
                   onClick={handleExecutePipeline}
-                  className="w-full py-3 text-sm font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="w-full py-3 text-sm font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] rounded-xl shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   {isExecutingPipeline ? (
                     <>
@@ -667,11 +667,11 @@ export const UniversalRouterView: React.FC = () => {
                       className="flex items-center justify-between p-2 rounded-lg bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)] text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono text-[var(--text-tertiary)]">#{i + 1}</span>
+                        <span className="text-[11px] font-mono text-[var(--text-tertiary)]">#{i + 1}</span>
                         <span className="font-mono font-bold text-[var(--primary)]">{dc.opcodeHex}</span>
                         <span className="font-semibold text-[var(--text-primary)]">{dc.name}</span>
                       </div>
-                      <span className="text-[10px] text-[var(--text-secondary)] truncate max-w-[140px]">{dc.category}</span>
+                      <span className="text-[11px] text-[var(--text-secondary)] truncate max-w-[140px]">{dc.category}</span>
                     </div>
                   ))}
                 </div>
@@ -682,7 +682,7 @@ export const UniversalRouterView: React.FC = () => {
           {/* Recent Executions Stream */}
           <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-3">
             <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <Activity className="w-4 h-4 text-emerald-500" />
+              <Activity className="w-4 h-4 text-[var(--success)]" />
               Recent Universal Router Transactions
             </h3>
 
@@ -693,7 +693,7 @@ export const UniversalRouterView: React.FC = () => {
                   className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-xl bg-[var(--bg-subtle)]/70 border border-[var(--border-subtle)] gap-2 text-xs"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="p-1 rounded-md bg-emerald-500/10 text-emerald-500">
+                    <span className="p-1 rounded-md bg-emerald-500/10 text-[var(--success)]">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </span>
                     <div>
@@ -705,7 +705,7 @@ export const UniversalRouterView: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-3 self-end sm:self-center font-mono">
-                    <span className="text-emerald-500 font-semibold">+${exec.gasSavingsUSD.toFixed(2)} Saved</span>
+                    <span className="text-[var(--success)] font-semibold">+${exec.gasSavingsUSD.toFixed(2)} Saved</span>
                     <span className="text-[var(--text-tertiary)]">{exec.gasUsed.toLocaleString()} gas</span>
                   </div>
                 </div>
@@ -724,7 +724,7 @@ export const UniversalRouterView: React.FC = () => {
               <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500">
+                    <div className="p-1.5 rounded-lg bg-emerald-500/10 text-[var(--success)]">
                       <Key className="w-4 h-4" />
                     </div>
                     <div>
@@ -750,11 +750,11 @@ export const UniversalRouterView: React.FC = () => {
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-sm text-[var(--text-primary)]">{item.tokenSymbol}</span>
                             {item.isPermit2Approved ? (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-[var(--success)] border border-emerald-500/20">
                                 Approved (Gasless Ready)
                               </span>
                             ) : (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-tertiary)] border border-[var(--border-app)]">
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-tertiary)] border border-[var(--border-app)]">
                                 Not Authorized
                               </span>
                             )}
@@ -889,9 +889,9 @@ export const UniversalRouterView: React.FC = () => {
                     >
                       <div className="flex justify-between items-center">
                         <span className="font-bold text-[var(--text-primary)]">{sig.tokenSymbol} Permit</span>
-                        <span className="text-[10px] text-emerald-500 font-mono">v = {sig.v} (EIP-155)</span>
+                        <span className="text-[11px] text-[var(--success)] font-mono">v = {sig.v} (EIP-155)</span>
                       </div>
-                      <div className="text-[10px] font-mono text-[var(--text-tertiary)] truncate">
+                      <div className="text-[11px] font-mono text-[var(--text-tertiary)] truncate">
                         sig: {sig.signatureHex}
                       </div>
                     </div>
@@ -923,7 +923,7 @@ export const UniversalRouterView: React.FC = () => {
                 <div
                   key={item.id}
                   onClick={() => setSelectedNft(item)}
-                  className={`p-4 rounded-2xl bg-[var(--bg-surface)] border transition-all cursor-pointer space-y-3 ${
+                  className={`p-4 rounded-2xl bg-[var(--bg-surface)] border transition cursor-pointer space-y-3 ${
                     isSelected
                       ? 'border-[var(--primary)] ring-2 ring-[var(--primary)]/20 shadow-md'
                       : 'border-[var(--border-app)] hover:border-[var(--border-subtle)]'
@@ -931,7 +931,7 @@ export const UniversalRouterView: React.FC = () => {
                 >
                   <div className="aspect-square rounded-xl overflow-hidden bg-[var(--bg-subtle)] relative">
                     <img src={item.image} alt={item.collectionName} className="w-full h-full object-cover" />
-                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-white text-[10px] font-mono font-semibold">
+                    <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-white text-[11px] font-mono font-semibold">
                       {item.marketplace}
                     </span>
                   </div>
@@ -1016,7 +1016,7 @@ export const UniversalRouterView: React.FC = () => {
             <Button
               onClick={handleExecuteAtomicNftTrade}
               disabled={isExecutingAtomicNft}
-              className="w-full py-3.5 text-sm font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-black rounded-xl shadow-md flex items-center justify-center gap-2"
+              className="w-full py-3.5 text-sm font-bold bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] rounded-xl shadow-md flex items-center justify-center gap-2"
             >
               {isExecutingAtomicNft ? (
                 <span>Executing Atomic Transaction...</span>
@@ -1036,7 +1036,7 @@ export const UniversalRouterView: React.FC = () => {
         <div className="space-y-6">
           <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] space-y-2">
             <h3 className="text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-              <TrendingDown className="w-4 h-4 text-emerald-500" />
+              <TrendingDown className="w-4 h-4 text-[var(--success)]" />
               Universal Router Gas Efficiency & Benchmark
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
@@ -1047,7 +1047,7 @@ export const UniversalRouterView: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Universal Router Card */}
             <div className="p-6 rounded-2xl bg-emerald-500/5 border-2 border-emerald-500/30 space-y-4 relative">
-              <span className="absolute top-4 right-4 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-bold">
+              <span className="absolute top-4 right-4 px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-bold">
                 RECOMMENDED
               </span>
               <div>
@@ -1055,14 +1055,14 @@ export const UniversalRouterView: React.FC = () => {
                 <p className="text-xs text-[var(--text-secondary)]">Single execute() atomic call</p>
               </div>
 
-              <div className="text-3xl font-extrabold font-mono text-emerald-500">
+              <div className="text-3xl font-extrabold font-mono text-[var(--success)]">
                 114,500 <span className="text-sm font-normal text-[var(--text-tertiary)]">gas</span>
               </div>
 
               <div className="space-y-2 text-xs border-t border-[var(--border-subtle)] pt-3">
                 <div className="flex justify-between">
                   <span className="text-[var(--text-tertiary)]">Permit2 Approval:</span>
-                  <span className="font-mono text-emerald-500 font-bold">0 gas (Off-chain signature)</span>
+                  <span className="font-mono text-[var(--success)] font-bold">0 gas (Off-chain signature)</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--text-tertiary)]">Swap + Unwrap + Sweep:</span>
@@ -1070,7 +1070,7 @@ export const UniversalRouterView: React.FC = () => {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-[var(--text-tertiary)]">Total Transactions:</span>
-                  <span className="font-mono font-bold text-emerald-500">1 Transaction</span>
+                  <span className="font-mono font-bold text-[var(--success)]">1 Transaction</span>
                 </div>
               </div>
             </div>
@@ -1152,7 +1152,7 @@ export const UniversalRouterView: React.FC = () => {
                 onClick={() => handleCopy(`// SPDX-License-Identifier: GPL-3.0-or-later\npragma solidity ^0.8.24;\n\ncontract UniversalRouter is Dispatcher {\n  function execute(bytes calldata commands, bytes[] calldata inputs, uint256 deadline)\n    external\n    payable\n    checkDeadline(deadline)\n  {\n    execute(commands, inputs);\n  }\n}`, 'sol-code')}
                 className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1"
               >
-                {copiedText === 'sol-code' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedText === 'sol-code' ? <Check className="w-3.5 h-3.5 text-[var(--success)]" /> : <Copy className="w-3.5 h-3.5" />}
                 Copy Code
               </button>
             </div>

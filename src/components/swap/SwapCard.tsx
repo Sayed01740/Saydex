@@ -5,11 +5,14 @@ import { useProtocol } from '../../context/ProtocolContext';
 import { calculateTradeRoutes } from '../../utils/routing';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
-import { TokenSelectorModal } from './TokenSelectorModal';
-import { SwapSettingsModal } from './SwapSettingsModal';
+import {
+  FiatOnRampModal,
+  SwapReviewModal,
+  SwapSettingsModal,
+  TokenSelectorModal,
+  WalletModal,
+} from '../common/lazyModals';
 import { RoutingVisualizer } from './RoutingVisualizer';
-import { WalletModal } from '../wallet/WalletModal';
-import { SwapReviewModal } from './SwapReviewModal';
 import { ALL_CHAINS, getChainById } from '../../config/chains';
 import {
   ArrowDownUp,
@@ -28,16 +31,13 @@ import {
   CheckCircle2,
   Zap,
   Fuel,
-  UserPlus,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { uniswapV3Service, OnChainQuoteResult } from '../../services/uniswapV3Service';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { livePriceService } from '../../services/livePriceService';
 import { LimitOrdersManager } from './LimitOrdersManager';
-import { FiatOnRampModal } from '../common/FiatOnRampModal';
 import { limitOrdersService } from '../../services/limitOrdersService';
-import { tokenSecurityService } from '../../services/tokenSecurityService';
 import { audioFeedback } from '../../utils/audioFeedback';
 import { TokenSecurityBadge } from './TokenSecurityBadge';
 import { gasService, LiveGasData } from '../../services/gasService';
@@ -203,10 +203,9 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
-  const [sendToOther, setSendToOther] = useState(false);
-  const [customRecipient, setCustomRecipient] = useState('');
   const [isFiatModalOpen, setIsFiatModalOpen] = useState(false);
   const [isFlipping, setIsFlipping] = useState(false);
+  const [flipTurns, setFlipTurns] = useState(0);
   const [isQuoting, setIsQuoting] = useState(false);
   const [onChainQuoteResult, setOnChainQuoteResult] = useState<OnChainQuoteResult | null>(null);
 
@@ -492,6 +491,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
   const handleFlipTokens = () => {
     audioFeedback.playFlip();
+    setFlipTurns((n) => n + 1);
     setIsFlipping(true);
     setTimeout(() => {
       const prevIn = tokenIn;
@@ -540,14 +540,14 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   return (
     <>
       <div className="relative w-full max-w-[480px] mx-auto">
-        <div className="relative w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-3xl p-4 sm:p-5 shadow-2xl transition-all">
+        <div className="relative w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-3xl p-4 sm:p-5 shadow-2xl transition">
         {/* Header: Tab Switcher (Swap vs Limit), Chart toggle, Settings */}
         <div className="flex items-center justify-between mb-3 px-1">
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setTradeMode('swap')}
-              className={`px-3 py-1.5 rounded-xl text-base font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-base font-bold transition cursor-pointer ${
                 tradeMode === 'swap'
                   ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -564,7 +564,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                   setLimitTargetPrice(defaultTarget.toFixed(2));
                 }
               }}
-              className={`px-3 py-1.5 rounded-xl text-base font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-xl text-base font-bold transition cursor-pointer ${
                 tradeMode === 'limit'
                   ? 'text-[var(--text-primary)]'
                   : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -578,12 +578,14 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             {onToggleChart && (
               <button
                 onClick={onToggleChart}
-                className={`p-2 rounded-xl transition-all cursor-pointer ${
+                className={`p-2 rounded-xl transition cursor-pointer ${
                   isChartOpen
                     ? 'text-[var(--primary)] bg-[var(--primary-subtle)]'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
                 }`}
                 title="Toggle Price Chart"
+                aria-label="Toggle price chart"
+                aria-pressed={isChartOpen}
               >
                 <BarChart2 className="w-4 h-4" />
               </button>
@@ -591,8 +593,9 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
             <button
               onClick={() => setIsSettingsOpen(true)}
-              className="p-2 rounded-xl text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-all cursor-pointer"
+              className="p-2 rounded-xl text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition cursor-pointer"
               title="Trade Settings"
+              aria-label="Trade settings"
             >
               <SlidersHorizontal className="w-4 h-4" />
             </button>
@@ -622,7 +625,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
         )}
 
         {/* Input: Token In ("Sell") */}
-        <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--border-strong)] focus-within:border-[var(--primary)]/50 rounded-2xl p-4 transition-all">
+        <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--border-strong)] focus-within:border-[var(--primary)]/50 rounded-2xl p-4 transition">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-2">
             <span className="font-medium text-[var(--text-secondary)]">Sell</span>
             {isConnected && (
@@ -645,6 +648,8 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             <input
               type="number"
               placeholder="0"
+              inputMode="decimal"
+              aria-label={`Amount of ${tokenIn.symbol} to sell`}
               value={amountIn}
               onChange={(e) => handleAmountChange(e.target.value)}
               className="w-full bg-transparent text-3xl sm:text-4xl font-medium tracking-tight text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:outline-none tabular-nums"
@@ -654,7 +659,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
             <button
               onClick={() => setSelectorTarget('in')}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition-all cursor-pointer shadow-xs shrink-0"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition cursor-pointer shadow-xs shrink-0"
             >
               <TokenIcon symbol={tokenIn.symbol} icon={tokenIn.icon} size="sm" />
               <span className="font-bold text-sm tracking-tight text-[var(--text-primary)]">
@@ -675,17 +680,20 @@ export const SwapCard: React.FC<SwapCardProps> = ({
         <div className="flex justify-center -my-3.5 relative z-10">
           <motion.button
             onClick={handleFlipTokens}
-            animate={{ rotate: isFlipping ? 180 : 0 }}
-            transition={{ duration: 0.16 }}
-            className="w-9 h-9 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] flex items-center justify-center shadow-md transition-colors cursor-pointer"
+            disabled={isFlipping}
+            animate={{ rotate: flipTurns * 180 }}
+            whileTap={{ scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 26 }}
+            className="w-10 h-10 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] flex items-center justify-center shadow-md transition-colors cursor-pointer"
             title="Invert swap direction"
+            aria-label="Invert swap direction"
           >
             <ArrowDownUp className="w-4 h-4" />
           </motion.button>
         </div>
 
         {/* Input: Token Out ("Buy") */}
-        <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--border-strong)] rounded-2xl p-4 transition-all">
+        <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--border-strong)] rounded-2xl p-4 transition">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] mb-2">
             <span className="font-medium text-[var(--text-secondary)]">Buy</span>
             {isConnected && (
@@ -706,7 +714,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
             <button
               onClick={() => setSelectorTarget('out')}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition-all cursor-pointer shadow-xs shrink-0"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] transition cursor-pointer shadow-xs shrink-0"
             >
               <TokenIcon symbol={tokenOut.symbol} icon={tokenOut.icon} size="sm" />
               <span className="font-bold text-sm tracking-tight text-[var(--text-primary)]">
@@ -748,7 +756,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                       setLimitTargetPrice(calculated);
                       setLimitCondition(preset.mult >= 1.0 ? 'gte' : 'lte');
                     }}
-                    className="px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition-all cursor-pointer"
+                    className="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--primary)] text-[var(--text-secondary)] hover:text-[var(--primary)] transition cursor-pointer"
                   >
                     {preset.label}
                   </button>
@@ -793,6 +801,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             <button
               type="button"
               onClick={() => setShowDetails(!showDetails)}
+              aria-expanded={showDetails}
               className="w-full flex items-center justify-between text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-1 transition-colors cursor-pointer select-none"
             >
               <div className="flex items-center gap-1 text-[12px] tabular-nums">
@@ -802,7 +811,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                 </span>
               </div>
               <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)]">
-                <Fuel className="w-3.5 h-3.5 text-[var(--primary)]" />
+                <Fuel className="w-3.5 h-3.5 text-[var(--primary)]" aria-label="Network cost" />
                 <span className="tabular-nums">{gasData.formattedUSD}</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${showDetails ? 'rotate-180' : ''}`} />
               </div>
@@ -827,7 +836,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                   </span>
                   <div className="flex items-center gap-1">
                     <span className="tabular-nums text-[var(--text-primary)] font-medium">~{gasData.formattedUSD}</span>
-                    <span className="tabular-nums text-[10px] text-[var(--text-tertiary)]">
+                    <span className="tabular-nums text-[11px] text-[var(--text-tertiary)]">
                       ({gasData.gasPriceGwei < 0.1 ? gasData.gasPriceGwei.toFixed(3) : gasData.gasPriceGwei.toFixed(1)} Gwei)
                     </span>
                   </div>
@@ -838,66 +847,6 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                     {settings.routingProtocol === 'v4' ? 'Uniswap V4' : 'Uniswap V3'}
                   </span>
                 </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Pre-Sign Security & Simulation Strip + Optional Recipient */}
-        {tradeMode === 'swap' && amountIn && parseFloat(amountIn) > 0 && (
-          <div className="space-y-2">
-            <div className="p-2.5 rounded-xl bg-[var(--bg-subtle)]/90 border border-[var(--border-app)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <div className="flex items-center gap-1.5 text-[var(--success)] font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                <span>Pre-Sign Simulation OK</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)] font-mono text-[10px]">
-                <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                  {tokenOut.isVerified ? 'Verified Token' : 'Unverified'}
-                </span>
-                {settings.routingProtocol === 'v4' && (
-                  <span className="px-1.5 py-0.5 rounded bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/25">
-                    Permit2 Gasless
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSendToOther((v) => !v)}
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-sans font-semibold cursor-pointer transition-colors ${
-                    sendToOther
-                      ? 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary)]/40'
-                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <UserPlus className="w-3 h-3" />
-                  <span>{sendToOther ? 'Recipient On' : '+ Recipient'}</span>
-                </button>
-              </div>
-            </div>
-
-            {sendToOther && (
-              <div className="p-2.5 rounded-xl bg-[var(--bg-input)] border border-[var(--border-app)] space-y-1">
-                <div className="flex items-center justify-between text-[10px]">
-                  <span className="text-[var(--text-tertiary)]">Send output to custom 0x address</span>
-                  {customRecipient.trim().length > 0 && (
-                    <span
-                      className={
-                        /^0x[a-fA-F0-9]{40}$/.test(customRecipient.trim())
-                          ? 'text-[var(--success)]'
-                          : 'text-[var(--error)]'
-                      }
-                    >
-                      {/^0x[a-fA-F0-9]{40}$/.test(customRecipient.trim()) ? 'Valid 0x' : 'Invalid 0x'}
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="text"
-                  value={customRecipient}
-                  onChange={(e) => setCustomRecipient(e.target.value)}
-                  placeholder="0x... recipient address"
-                  className="w-full bg-transparent text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none"
-                />
               </div>
             )}
           </div>

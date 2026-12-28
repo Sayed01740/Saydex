@@ -184,7 +184,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
               <div className="text-sm font-bold text-[var(--text-primary)]">
                 {currentRate.toLocaleString(undefined, { maximumFractionDigits: 5 })} {selectedTokenOut.symbol}
               </div>
-              <div className="text-[10px] text-[var(--text-tertiary)]">
+              <div className="text-[11px] text-[var(--text-tertiary)]">
                 1 {selectedTokenIn.symbol}
               </div>
             </div>
@@ -224,7 +224,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
               value={targetPriceInput}
               onChange={(e) => handlePriceChange(e.target.value)}
               placeholder="0.00"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-base font-mono font-bold text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/40 transition-all pr-20"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-base font-mono font-bold text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--primary)] focus:ring-1 focus:ring-[var(--primary)]/40 transition pr-20"
               required
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-semibold text-[var(--text-tertiary)] pointer-events-none">
@@ -248,7 +248,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
                 key={preset.label}
                 type="button"
                 onClick={() => applyPresetPercent(preset.val)}
-                className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] hover:text-[var(--primary)] border border-[var(--border-subtle)] text-[10px] font-mono font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] hover:text-[var(--primary)] border border-[var(--border-subtle)] text-[11px] font-mono font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -265,7 +265,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
             <button
               type="button"
               onClick={() => setCondition('gte')}
-              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+              className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
                 condition === 'gte'
                   ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
                   : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -274,7 +274,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
               <div
                 className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                   condition === 'gte'
-                    ? 'border-[var(--primary)] bg-[var(--primary)] text-[#090B0E]'
+                    ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]'
                     : 'border-[var(--border-strong)]'
                 }`}
               >
@@ -282,7 +282,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-semibold">Rises To / Above (≥)</div>
-                <div className="text-[10px] text-[var(--text-tertiary)] font-mono truncate">
+                <div className="text-[11px] text-[var(--text-tertiary)] font-mono truncate">
                   Price reaches or climbs
                 </div>
               </div>
@@ -291,7 +291,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
             <button
               type="button"
               onClick={() => setCondition('lte')}
-              className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+              className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center gap-2.5 ${
                 condition === 'lte'
                   ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
                   : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -300,7 +300,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
               <div
                 className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
                   condition === 'lte'
-                    ? 'border-[var(--primary)] bg-[var(--primary)] text-[#090B0E]'
+                    ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)]'
                     : 'border-[var(--border-strong)]'
                 }`}
               >
@@ -308,7 +308,7 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
               </div>
               <div className="min-w-0">
                 <div className="text-xs font-semibold">Drops To / Below (≤)</div>
-                <div className="text-[10px] text-[var(--text-tertiary)] font-mono truncate">
+                <div className="text-[11px] text-[var(--text-tertiary)] font-mono truncate">
                   Price reaches or falls
                 </div>
               </div>
@@ -320,14 +320,14 @@ export const SetPriceAlertModal: React.FC<SetPriceAlertModalProps> = ({
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-[var(--text-secondary)] flex items-center justify-between">
             <span>Alert Note (Optional)</span>
-            <span className="text-[10px] text-[var(--text-tertiary)]">e.g. Take Profit / DCA</span>
+            <span className="text-[11px] text-[var(--text-tertiary)]">e.g. Take Profit / DCA</span>
           </label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="e.g. Execute 50% profit take, Buy the support bounce"
-            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-xs text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--primary)] transition-all font-sans"
+            className="w-full px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-xs text-[var(--text-primary)] placeholder-[var(--text-tertiary)] focus:outline-none focus:border-[var(--primary)] transition font-sans"
             maxLength={60}
           />
         </div>

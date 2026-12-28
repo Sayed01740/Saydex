@@ -396,7 +396,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
             <div className="flex items-center gap-1 bg-[var(--bg-subtle)] p-1 rounded-xl border border-[var(--border-app)] text-xs">
               <button
                 onClick={() => setFilterMode('all')}
-                className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
                   filterMode === 'all'
                     ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-xs'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -406,7 +406,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
               </button>
               <button
                 onClick={() => setFilterMode('mainnet')}
-                className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
                   filterMode === 'mainnet'
                     ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-xs'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -416,7 +416,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
               </button>
               <button
                 onClick={() => setFilterMode('testnet')}
-                className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
                   filterMode === 'testnet'
                     ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-xs'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -426,7 +426,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
               </button>
               <button
                 onClick={() => setFilterMode('custom')}
-                className={`px-3 py-1 rounded-lg font-medium transition-all cursor-pointer ${
+                className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
                   filterMode === 'custom'
                     ? 'bg-purple-500/20 text-purple-400 shadow-xs'
                     : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -445,7 +445,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                 <div
                   key={chain.id}
                   onClick={() => handleSelectChain(chain.id as ChainId)}
-                  className={`p-3.5 rounded-xl border transition-all text-left cursor-pointer flex flex-col justify-between group ${
+                  className={`p-3.5 rounded-xl border transition text-left cursor-pointer flex flex-col justify-between group ${
                     isSelected
                       ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/60 shadow-xs'
                       : chain.isCustom
@@ -462,16 +462,16 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                             {chain.name}
                           </span>
                           {chain.isCustom ? (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40">
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40">
                               Custom EVM
                             </span>
                           ) : chain.testnet ? (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-[var(--warning-subtle)] text-[var(--warning)] border border-[var(--warning)]/30">
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-mono bg-[var(--warning-subtle)] text-[var(--warning)] border border-[var(--warning)]/30">
                               Testnet
                             </span>
                           ) : null}
                         </div>
-                        <div className="flex items-center gap-2 font-mono text-[10px] text-[var(--text-tertiary)] mt-0.5">
+                        <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--text-tertiary)] mt-0.5">
                           <span>Chain #{chain.id}</span>
                           <span>•</span>
                           <span>{chain.nativeCurrency.symbol}</span>
@@ -485,7 +485,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                       {chain.isCustom && (
                         <button
                           onClick={(e) => handleDeleteCustomChain(chain.id as number, e)}
-                          className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-all cursor-pointer"
+                          className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition cursor-pointer"
                           title="Remove custom chain"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -501,7 +501,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                   </div>
 
                   {/* Chain Details and Links */}
-                  <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[10px] text-[var(--text-tertiary)] font-mono">
+                  <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono">
                     <div className="flex items-center gap-1 truncate max-w-[170px]" title={chain.rpcUrl}>
                       <Globe className="w-3 h-3 shrink-0 text-[var(--text-disabled)]" />
                       <span className="truncate">{chain.rpcUrl.replace('https://', '').replace('http://', '')}</span>
@@ -577,11 +577,11 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                   key={preset.chainId}
                   type="button"
                   onClick={() => handleApplyPreset(preset)}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[var(--bg-surface-elevated)] hover:bg-purple-500/20 hover:text-purple-300 border border-[var(--border-subtle)] hover:border-purple-500/40 text-[var(--text-secondary)] transition-all cursor-pointer flex items-center gap-1"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[var(--bg-surface-elevated)] hover:bg-purple-500/20 hover:text-purple-300 border border-[var(--border-subtle)] hover:border-purple-500/40 text-[var(--text-secondary)] transition cursor-pointer flex items-center gap-1"
                 >
                   <Zap className="w-3 h-3 text-amber-400" />
                   <span>{preset.name}</span>
-                  <span className="font-mono text-[9px] text-[var(--text-tertiary)]">#{preset.chainId}</span>
+                  <span className="font-mono text-[11px] text-[var(--text-tertiary)]">#{preset.chainId}</span>
                 </button>
               ))}
             </div>
@@ -660,7 +660,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                   <button
                     type="button"
                     onClick={() => setCustomChainId(rpcTestResult.chainId!.toString())}
-                    className="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[10px] font-semibold transition-colors cursor-pointer"
+                    className="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-[11px] font-semibold transition-colors cursor-pointer"
                   >
                     Use #{rpcTestResult.chainId}
                   </button>
@@ -752,7 +752,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
               onChange={(e) => setCustomMulticall3(e.target.value)}
               className="w-full px-3 py-2 bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-xl text-xs text-[var(--text-primary)] font-mono focus:outline-none focus:border-[var(--primary)]"
             />
-            <p className="text-[10px] text-[var(--text-tertiary)] mt-1">
+            <p className="text-[11px] text-[var(--text-tertiary)] mt-1">
               Leave blank to use standard EVM multicall3 address if deployed on your chain.
             </p>
           </div>

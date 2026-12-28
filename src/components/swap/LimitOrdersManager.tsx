@@ -65,11 +65,11 @@ export const LimitOrdersManager: React.FC = () => {
           <h3 className="text-sm font-bold text-[var(--text-primary)]">
             DEX Limit Orders (Gasless)
           </h3>
-          <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] font-semibold">
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] font-semibold">
             {openOrdersCount} Active
           </span>
           {readyOrdersCount > 0 && (
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold animate-pulse">
+            <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold animate-pulse">
               {readyOrdersCount} Ready to Fill
             </span>
           )}
@@ -80,7 +80,7 @@ export const LimitOrdersManager: React.FC = () => {
           <button
             type="button"
             onClick={() => setFilter('OPEN')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
               filter === 'OPEN'
                 ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-sm'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -91,7 +91,7 @@ export const LimitOrdersManager: React.FC = () => {
           <button
             type="button"
             onClick={() => setFilter('HISTORY')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${
               filter === 'HISTORY'
                 ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-sm'
                 : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
@@ -120,7 +120,7 @@ export const LimitOrdersManager: React.FC = () => {
             return (
               <div
                 key={order.id}
-                className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl border transition-all gap-3 ${
+                className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl border transition gap-3 ${
                   order.status === 'READY'
                     ? 'bg-emerald-500/5 border-emerald-500/30'
                     : 'bg-[var(--bg-subtle)]/50 hover:bg-[var(--bg-subtle)] border-[var(--border-subtle)]'
@@ -138,7 +138,7 @@ export const LimitOrdersManager: React.FC = () => {
                         {order.amountIn} {order.tokenIn.symbol} → {order.minAmountOut} {order.tokenOut.symbol}
                       </span>
                       <span
-                        className={`text-[9px] font-bold px-1.5 py-0.2 rounded ${
+                        className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${
                           isProfit
                             ? 'bg-emerald-500/15 text-emerald-400'
                             : 'bg-indigo-500/15 text-indigo-400'
@@ -148,7 +148,7 @@ export const LimitOrdersManager: React.FC = () => {
                       </span>
                       {order.signature && (
                         <span
-                          className="inline-flex items-center gap-0.5 text-[9px] font-mono text-purple-400 bg-purple-500/10 px-1.5 py-0.2 rounded"
+                          className="inline-flex items-center gap-0.5 text-[11px] font-mono text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded"
                           title={`EIP-712 Signature: ${order.signature}`}
                         >
                           <ShieldCheck className="w-2.5 h-2.5" />
@@ -169,7 +169,7 @@ export const LimitOrdersManager: React.FC = () => {
                       type="button"
                       disabled={isExecuting}
                       onClick={() => handleExecuteOnChain(order.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#090B0E] font-bold text-xs shadow-sm cursor-pointer transition-all disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#090B0E] font-bold text-xs shadow-sm cursor-pointer transition disabled:opacity-50"
                     >
                       {isExecuting ? (
                         <>
@@ -195,7 +195,7 @@ export const LimitOrdersManager: React.FC = () => {
                         type="button"
                         disabled={isExecuting}
                         onClick={() => handleExecuteOnChain(order.id)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--bg-surface-elevated)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] text-[11px] font-semibold transition-all cursor-pointer border border-[var(--border-subtle)]"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[var(--bg-surface-elevated)] hover:bg-[var(--primary-subtle)] text-[var(--text-secondary)] hover:text-[var(--primary)] text-[11px] font-semibold transition cursor-pointer border border-[var(--border-subtle)]"
                         title="Execute swap immediately at current market rate"
                       >
                         <Zap className="w-3 h-3" />

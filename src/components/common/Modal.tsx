@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -21,19 +21,51 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = 'md',
   showCloseButton = true,
 }) => {
+  const titleId = useId();
+  const cardRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    if (!cardRef.current?.contains(document.activeElement)) cardRef.current?.focus({ preventScroll: true });
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      const card = cardRef.current;
+      if (!card) return;
+      // With stacked dialogs only the top one responds.
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs[dialogs.length - 1] !== card) return;
+      if (e.key === 'Escape') {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = [...card.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]'
+      )].filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === card)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      window.addEventListener('keydown', handleKeyDown);
-    }
+    window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      opener?.focus?.({ preventScroll: true });
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const maxWidthClasses = {
     sm: 'max-w-sm',
@@ -59,18 +91,23 @@ export const Modal: React.FC<ModalProps> = ({
 
           {/* Modal Card / Bottom sheet on mobile */}
           <motion.div
+            ref={cardRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            tabIndex={-1}
             initial={{ opacity: 0, y: 30, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col`}
+            className={`relative w-full ${maxWidthClasses[maxWidth]} bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden z-10 max-h-[90dvh] flex flex-col outline-none`}
           >
             {/* Header */}
             {(title || showCloseButton) && (
               <div className="flex items-start justify-between px-5 py-4 border-b border-[var(--border-subtle)]">
                 <div>
                   {title && (
-                    <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                    <h3 id={titleId} className="text-base font-semibold text-[var(--text-primary)]">
                       {title}
                     </h3>
                   )}
@@ -82,8 +119,10 @@ export const Modal: React.FC<ModalProps> = ({
                 </div>
                 {showCloseButton && (
                   <button
+                    type="button"
+                    aria-label="Close"
                     onClick={onClose}
-                    className="p-1 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
+                    className="-m-1.5 p-2.5 cursor-pointer rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -92,7 +131,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
 
             {/* Body */}
-            <div className="p-5 overflow-y-auto">{children}</div>
+            <div className="p-4 sm:p-5 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-5 overflow-y-auto overscroll-contain">{children}</div>
           </motion.div>
         </div>
       )}

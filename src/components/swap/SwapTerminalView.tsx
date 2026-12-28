@@ -1,17 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
 import { Token } from '../../types';
 import { SwapCard } from './SwapCard';
 import { SendCard } from './SendCard';
 import { BridgeCard } from './BridgeCard';
-import { PriceChart } from './PriceChart';
-import { SwapSettingsModal } from './SwapSettingsModal';
-import { Web3AuthModal } from '../auth/Web3AuthModal';
+import { Web3AuthModal } from '../common/lazyModals';
 import { ArrowLeftRight, Send, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { livePriceService } from '../../services/livePriceService';
+
+const PriceChart = lazy(() => import('./PriceChart').then((m) => ({ default: m.PriceChart })));
 
 export const SwapTerminalView: React.FC = () => {
   const { tokens, settings, targetTradeToken } = useProtocol();
@@ -19,7 +19,8 @@ export const SwapTerminalView: React.FC = () => {
   const [tokenIn, setTokenIn] = useState<Token>(() => tokens.find((t) => t.chainId === selectedChain.id) || tokens[0]);
   const [tokenOut, setTokenOut] = useState<Token>(() => tokens.find((t) => t.chainId === selectedChain.id && t.symbol === 'USDC') || tokens[1]);
   const [amountIn, setAmountIn] = useState<string>('1.0');
-  const [isChartOpen, setIsChartOpen] = useState(false);
+  // Laptops have room for the chart beside the card; phones open it on demand.
+  const [isChartOpen, setIsChartOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
 
   // Synchronize when a trade token is selected from Explore or Markets
   useEffect(() => {
@@ -115,7 +116,6 @@ export const SwapTerminalView: React.FC = () => {
   }, [tokens, tokenIn.symbol, tokenOut.symbol]);
 
   // Settings Modal & Trade Hub Mode state
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [tradeHubMode, setTradeHubMode] = useState<'swap' | 'send' | 'bridge'>('swap');
   const [currentSwapRate, setCurrentSwapRate] = useState<number | undefined>(undefined);
@@ -153,11 +153,13 @@ export const SwapTerminalView: React.FC = () => {
                 transition={{ duration: 0.25 }}
                 className="w-full lg:flex-1 min-w-0"
               >
-                <PriceChart
-                  tokenIn={tokenIn}
-                  tokenOut={tokenOut}
-                  liveRate={currentSwapRate}
-                />
+                <Suspense fallback={<div className="h-[420px] rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shimmer-wave" />}>
+                  <PriceChart
+                    tokenIn={tokenIn}
+                    tokenOut={tokenOut}
+                    liveRate={currentSwapRate}
+                  />
+                </Suspense>
               </motion.div>
             )}
           </AnimatePresence>
@@ -173,8 +175,9 @@ export const SwapTerminalView: React.FC = () => {
                   <button
                     key={tab.id}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setTradeHubMode(tab.id)}
-                    className={`relative py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                    className={`relative min-h-[40px] px-3 rounded-xl text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
                       isActive
                         ? 'text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -196,7 +199,8 @@ export const SwapTerminalView: React.FC = () => {
               })}
             </div>
 
-            <AnimatePresence mode="wait">
+            {/* Keyed by tab, so the new panel shows at once instead of waiting for the old one to leave. */}
+            <React.Fragment key={tradeHubMode}>
               {tradeHubMode === 'swap' ? (
                 <motion.div
                   key="hub-swap"
@@ -224,16 +228,10 @@ export const SwapTerminalView: React.FC = () => {
               ) : (
                 <BridgeCard key="hub-bridge" onOpenAuth={() => setIsAuthModalOpen(true)} />
               )}
-            </AnimatePresence>
+            </React.Fragment>
           </div>
         </div>
       </div>
-
-      {/* Trade & Protocol Settings Modal */}
-      <SwapSettingsModal
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-      />
 
       {/* Web3 Auth Modal for Send/Bridge */}
       <Web3AuthModal

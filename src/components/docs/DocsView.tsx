@@ -219,26 +219,26 @@ export const DocsView: React.FC = () => {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 onClick={() => setActiveDoc('intro')}
-                className="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-[#090B0E] font-bold text-sm hover:opacity-90 transition-all cursor-pointer shadow-md inline-flex items-center gap-2"
+                className="px-6 py-2.5 rounded-xl bg-[var(--primary)] text-[var(--on-primary)] font-bold text-sm hover:opacity-90 transition cursor-pointer shadow-md inline-flex items-center gap-2"
               >
                 <span>Read Overview</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setActiveDoc('swaps')}
-                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
               >
                 Router Mechanics
               </button>
               <button
                 onClick={() => setActiveDoc('liquidity-v3')}
-                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
               >
                 Concentrated Math
               </button>
               <button
                 onClick={() => setActiveDoc('contracts')}
-                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition-all cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-sm font-semibold transition cursor-pointer"
               >
                 Contract Registry
               </button>
@@ -250,7 +250,7 @@ export const DocsView: React.FC = () => {
             {/* Card 1: Swap Routing */}
             <div
               onClick={() => setActiveDoc('swaps')}
-              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition-all cursor-pointer group shadow-sm flex flex-col justify-between"
+              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition cursor-pointer group shadow-sm flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--primary)] bg-[var(--primary-subtle)] px-2.5 py-0.5 rounded-md border border-[var(--primary)]/20">
@@ -283,7 +283,7 @@ export const DocsView: React.FC = () => {
             {/* Card 2: Liquidity */}
             <div
               onClick={() => setActiveDoc('liquidity-v3')}
-              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition-all cursor-pointer group shadow-sm flex flex-col justify-between"
+              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition cursor-pointer group shadow-sm flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md border border-emerald-500/20">
@@ -316,7 +316,7 @@ export const DocsView: React.FC = () => {
             {/* Card 3: Contracts */}
             <div
               onClick={() => setActiveDoc('contracts')}
-              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition-all cursor-pointer group shadow-sm flex flex-col justify-between"
+              className="p-6 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--primary)]/50 transition cursor-pointer group shadow-sm flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-md border border-blue-500/20">
@@ -386,7 +386,7 @@ export const DocsView: React.FC = () => {
 
             <button
               onClick={() => setActiveDoc('networks')}
-              className="px-4 py-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition-all cursor-pointer shrink-0 inline-flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer shrink-0 inline-flex items-center gap-1.5"
             >
               <span>View Network Matrix</span>
               <ChevronRight className="w-3.5 h-3.5" />
@@ -400,7 +400,7 @@ export const DocsView: React.FC = () => {
           <aside className="w-full lg:w-72 shrink-0 space-y-6">
             <div className="flex items-center justify-between px-1">
               <BrandLogo size="sm" showText={true} />
-              <span className="text-[10px] font-mono text-[var(--text-tertiary)] uppercase tracking-wider">Docs v3.2</span>
+              <span className="text-[11px] font-mono text-[var(--text-tertiary)] uppercase tracking-wider">Docs v3.2</span>
             </div>
 
             <button
@@ -440,7 +440,7 @@ export const DocsView: React.FC = () => {
                             setActiveDoc(item.id);
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-left transition-all cursor-pointer ${
+                          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs text-left transition cursor-pointer ${
                             isActive
                               ? 'bg-[var(--primary-subtle)] text-[var(--primary)] font-semibold border border-[var(--primary)]/20'
                               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
@@ -579,7 +579,7 @@ export const DocsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 font-mono text-xs">
-                    <span className="text-[var(--text-tertiary)] uppercase text-[10px] font-bold">Standard Swap Calldata Interface</span>
+                    <span className="text-[var(--text-tertiary)] uppercase text-[11px] font-bold">Standard Swap Calldata Interface</span>
                     <pre className="text-[var(--text-primary)] overflow-x-auto">{`struct ExactInputSingleParams {
     address tokenIn;
     address tokenOut;
@@ -624,7 +624,7 @@ export const DocsView: React.FC = () => {
                           <td className="p-3 font-semibold font-sans">Ethereum Mainnet</td>
                           <td className="p-3">1</td>
                           <td className="p-3">ETH (18 dec)</td>
-                          <td className="p-3 text-[var(--text-tertiary)]">https://eth.llamarpc.com</td>
+                          <td className="p-3 text-[var(--text-tertiary)]">https://ethereum-rpc.publicnode.com</td>
                           <td className="p-3">~12.0s</td>
                         </tr>
                         <tr>
@@ -652,14 +652,14 @@ export const DocsView: React.FC = () => {
                           <td className="p-3 font-semibold font-sans">Polygon PoS</td>
                           <td className="p-3">137</td>
                           <td className="p-3">POL (18 dec)</td>
-                          <td className="p-3 text-[var(--text-tertiary)]">https://polygon-rpc.com</td>
+                          <td className="p-3 text-[var(--text-tertiary)]">https://polygon-bor-rpc.publicnode.com</td>
                           <td className="p-3">~2.1s</td>
                         </tr>
                         <tr>
                           <td className="p-3 font-semibold font-sans">BNB Smart Chain</td>
                           <td className="p-3">56</td>
                           <td className="p-3">BNB (18 dec)</td>
-                          <td className="p-3 text-[var(--text-tertiary)]">https://binance.llamarpc.com</td>
+                          <td className="p-3 text-[var(--text-tertiary)]">https://bsc-dataseed.binance.org</td>
                           <td className="p-3">~3.0s</td>
                         </tr>
                         <tr className="bg-cyan-500/5">
@@ -689,14 +689,14 @@ export const DocsView: React.FC = () => {
                           </td>
                           <td className="p-3 text-blue-300 font-bold">5042002</td>
                           <td className="p-3 font-sans">USDC (Native)</td>
-                          <td className="p-3 text-blue-300">https://rpc.testnet.arc.network</td>
+                          <td className="p-3 text-blue-300">https://rpc.testnet.arc.io</td>
                           <td className="p-3 text-blue-400 font-bold">~1.0s</td>
                         </tr>
                         <tr>
                           <td className="p-3 font-semibold font-sans">Sepolia Testnet</td>
                           <td className="p-3">11155111</td>
                           <td className="p-3">SepoliaETH</td>
-                          <td className="p-3 text-[var(--text-tertiary)]">https://rpc.sepolia.org</td>
+                          <td className="p-3 text-[var(--text-tertiary)]">https://ethereum-sepolia-rpc.publicnode.com</td>
                           <td className="p-3">~12.0s</td>
                         </tr>
                       </tbody>
@@ -786,7 +786,7 @@ export const DocsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 font-mono text-xs">
-                    <span className="text-[var(--text-tertiary)] uppercase text-[10px] font-bold">EIP-712 Order TypeHash</span>
+                    <span className="text-[var(--text-tertiary)] uppercase text-[11px] font-bold">EIP-712 Order TypeHash</span>
                     <pre className="text-[var(--text-primary)] overflow-x-auto">{`keccak256("LimitOrder(address maker,address tokenIn,address tokenOut,uint256 amountIn,uint256 minAmountOut,uint256 deadline,uint256 nonce)")`}</pre>
                   </div>
                 </div>
@@ -809,7 +809,7 @@ export const DocsView: React.FC = () => {
 
                   <div className="space-y-4">
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 font-mono text-xs">
-                      <span className="text-[var(--primary)] font-bold uppercase text-[10px]">Price to Tick Index Relation</span>
+                      <span className="text-[var(--primary)] font-bold uppercase text-[11px]">Price to Tick Index Relation</span>
                       <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
                         P(i) = 1.0001^i
                       </div>
@@ -819,7 +819,7 @@ export const DocsView: React.FC = () => {
                     </div>
 
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 font-mono text-xs">
-                      <span className="text-[var(--primary)] font-bold uppercase text-[10px]">Virtual Reserves & Liquidity Invariant</span>
+                      <span className="text-[var(--primary)] font-bold uppercase text-[11px]">Virtual Reserves & Liquidity Invariant</span>
                       <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]">
                         L = Δy / (√P_upper - √P_lower) = Δx / (1/√P_lower - 1/√P_upper)
                       </div>
@@ -994,7 +994,7 @@ export const DocsView: React.FC = () => {
                             <div className="flex items-center justify-between">
                               <strong className="text-xs text-[var(--text-primary)] font-mono">{c.name}</strong>
                               <div className="flex items-center gap-1.5">
-                                <span className="text-[9px] text-cyan-400 font-mono font-semibold bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
+                                <span className="text-[11px] text-cyan-400 font-mono font-semibold bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
                                   Verified on GIWAScan
                                 </span>
                                 <a
@@ -1059,7 +1059,7 @@ export const DocsView: React.FC = () => {
                           >
                             <div className="flex items-center justify-between">
                               <strong className="text-xs text-[var(--text-primary)] font-mono">{c.name}</strong>
-                              <span className="text-[9px] text-emerald-400 font-mono font-semibold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+                              <span className="text-[11px] text-emerald-400 font-mono font-semibold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
                                 Verified
                               </span>
                             </div>
@@ -1156,7 +1156,7 @@ export const DocsView: React.FC = () => {
                   </div>
 
                   <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 font-mono text-xs">
-                    <span className="text-[var(--text-tertiary)] uppercase text-[10px] font-bold">Router Solidity Interface</span>
+                    <span className="text-[var(--text-tertiary)] uppercase text-[11px] font-bold">Router Solidity Interface</span>
                     <pre className="text-[var(--text-primary)] overflow-x-auto">{`function execute(
     bytes calldata commands,
     bytes[] calldata inputs,
@@ -1234,7 +1234,7 @@ export const DocsView: React.FC = () => {
                     <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-1">
                       <div className="flex items-center justify-between">
                         <strong className="text-rose-400 font-bold">SPL / STF / Transaction Reverted</strong>
-                        <span className="text-[10px] text-[var(--text-tertiary)]">Slippage Limit Exceeded</span>
+                        <span className="text-[11px] text-[var(--text-tertiary)]">Slippage Limit Exceeded</span>
                       </div>
                       <p className="text-[var(--text-secondary)] font-sans text-xs">
                         The pool price moved outside your configured slippage ceiling before block inclusion. Solution: Increase slippage tolerance from 0.5% to 1.0% in Settings or enable MEV Protection to avoid price manipulation.
@@ -1244,7 +1244,7 @@ export const DocsView: React.FC = () => {
                     <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-1">
                       <div className="flex items-center justify-between">
                         <strong className="text-rose-400 font-bold">TF / STF</strong>
-                        <span className="text-[10px] text-[var(--text-tertiary)]">TransferFrom Failed</span>
+                        <span className="text-[11px] text-[var(--text-tertiary)]">TransferFrom Failed</span>
                       </div>
                       <p className="text-[var(--text-secondary)] font-sans text-xs">
                         The input token allowance is lower than the amount being traded, or the wallet balance changed between quote and execution. Solution: Authorize sufficient allowance or check your token balance.
@@ -1254,7 +1254,7 @@ export const DocsView: React.FC = () => {
                     <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-1">
                       <div className="flex items-center justify-between">
                         <strong className="text-rose-400 font-bold">TLU / TUP</strong>
-                        <span className="text-[10px] text-[var(--text-tertiary)]">Tick Lower / Upper Bound Invalid</span>
+                        <span className="text-[11px] text-[var(--text-tertiary)]">Tick Lower / Upper Bound Invalid</span>
                       </div>
                       <p className="text-[var(--text-secondary)] font-sans text-xs">
                         Attempted to mint a position where tickLower &gt;= tickUpper, or ticks did not match the pool's required tick spacing. Solution: Re-align price bounds in the liquidity interface.
@@ -1264,7 +1264,7 @@ export const DocsView: React.FC = () => {
                     <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-1">
                       <div className="flex items-center justify-between">
                         <strong className="text-rose-400 font-bold">EXPIRED / SignatureExpired</strong>
-                        <span className="text-[10px] text-[var(--text-tertiary)]">Permit2 Deadline Reached</span>
+                        <span className="text-[11px] text-[var(--text-tertiary)]">Permit2 Deadline Reached</span>
                       </div>
                       <p className="text-[var(--text-secondary)] font-sans text-xs">
                         The EIP-712 Permit2 cryptographic signature expired before transaction inclusion on-chain. Solution: Re-sign the prompt with a refreshed timestamp.

@@ -26,7 +26,7 @@ export const RoutingVisualizer: React.FC<RoutingVisualizerProps> = ({ quote }) =
     : 'Uniswap V3';
 
   return (
-    <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-xl p-3 text-xs transition-all">
+    <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-xl p-3 text-xs transition">
       {/* Summary Header */}
       <div
         onClick={() => setIsExpanded(!isExpanded)}
@@ -41,7 +41,7 @@ export const RoutingVisualizer: React.FC<RoutingVisualizerProps> = ({ quote }) =
               <span className="font-semibold text-[var(--text-primary)]">
                 {protocolName} Route
               </span>
-              <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded border ${
+              <span className={`text-[11px] font-mono px-1.5 py-0.5 rounded border ${
                 isStableFX
                   ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
                   : 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary)]/20'
@@ -78,7 +78,7 @@ export const RoutingVisualizer: React.FC<RoutingVisualizerProps> = ({ quote }) =
           <div className="space-y-2">
             <div className="flex items-center justify-between text-[11px] font-medium text-[var(--text-secondary)]">
               <span>Route:</span>
-              <span className="text-[10px] font-mono text-[var(--text-tertiary)]">
+              <span className="text-[11px] font-mono text-[var(--text-tertiary)]">
                 {quote.tokenIn.symbol} ➔ {quote.tokenOut.symbol}
               </span>
             </div>
@@ -91,25 +91,25 @@ export const RoutingVisualizer: React.FC<RoutingVisualizerProps> = ({ quote }) =
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="px-1.5 py-0.5 rounded bg-[var(--primary-subtle)] text-[var(--primary)] font-bold text-[10px]">
+                      <span className="px-1.5 py-0.5 rounded bg-[var(--primary-subtle)] text-[var(--primary)] font-bold text-[11px]">
                         {hop.percentage}%
                       </span>
                       <span className="text-[var(--text-primary)] font-semibold">
                         {hop.protocol}
                       </span>
                     </div>
-                    <span className="px-1.5 py-0.2 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)] text-[10px] border border-[var(--border-subtle)]">
+                    <span className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-tertiary)] text-[11px] border border-[var(--border-subtle)]">
                       {hop.feeTier}
                     </span>
                   </div>
 
                   {/* Visual Hop Steps */}
-                  <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-secondary)] pt-0.5">
+                  <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] pt-0.5">
                     <span className="font-bold text-[var(--text-primary)]">{hop.fromToken}</span>
                     {hop.intermediateTokens && hop.intermediateTokens.length > 0 ? (
                       <>
                         <ArrowRight className="w-3 h-3 text-[var(--primary)]" />
-                        <span className="px-1.5 py-0.2 rounded bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-primary)] font-bold">
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-primary)] font-bold">
                           {hop.intermediateTokens.join(' ➔ ')}
                         </span>
                         <ArrowRight className="w-3 h-3 text-[var(--primary)]" />

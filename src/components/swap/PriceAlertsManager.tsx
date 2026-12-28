@@ -72,7 +72,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
   }
 
   return (
-    <div id="price-alerts-manager" className="w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl shadow-xs overflow-hidden transition-all">
+    <div id="price-alerts-manager" className="w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl shadow-xs overflow-hidden transition">
       {/* Clickable Header for Collapsible / Minimize */}
       <div
         onClick={() => setIsExpanded(!isExpanded)}
@@ -119,7 +119,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
               e.stopPropagation();
               setIsExpanded(!isExpanded);
             }}
-            className="p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all cursor-pointer"
+            className="p-2 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
             title={isExpanded ? 'Minimize / Collapse' : 'Expand / Open'}
           >
             <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`} />
@@ -142,7 +142,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
               <div className="flex items-center p-1 bg-[var(--bg-subtle)] rounded-lg border border-[var(--border-app)] text-xs font-semibold">
                 <button
                   onClick={() => setFilter('all')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                     filter === 'all'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -152,7 +152,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                 </button>
                 <button
                   onClick={() => setFilter('active')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                     filter === 'active'
                       ? 'bg-[var(--bg-surface)] text-[var(--primary)] shadow-xs'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -162,7 +162,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                 </button>
                 <button
                   onClick={() => setFilter('triggered')}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
                     filter === 'triggered'
                       ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs'
                       : 'text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
@@ -187,7 +187,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                 <button
                   type="button"
                   onClick={handleRequestPermission}
-                  className="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg font-bold text-xs shrink-0 cursor-pointer transition-all shadow-sm"
+                  className="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg font-bold text-xs shrink-0 cursor-pointer transition shadow-sm"
                 >
                   Enable Push Notifications
                 </button>
@@ -213,7 +213,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 0.95 }}
-                    className="p-4 rounded-xl border bg-[var(--bg-surface-elevated)] border-[var(--border-app)] hover:border-[var(--border-strong)] transition-all flex flex-col justify-between gap-3 relative overflow-hidden"
+                    className="p-4 rounded-xl border bg-[var(--bg-surface-elevated)] border-[var(--border-app)] hover:border-[var(--border-strong)] transition flex flex-col justify-between gap-3 relative overflow-hidden"
                   >
                     {/* Top Row: Pair & Status */}
                     <div>
@@ -239,7 +239,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                         </div>
 
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold uppercase ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold uppercase ${
                             isTriggered
                               ? 'bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30'
                               : 'bg-[var(--bg-subtle)] text-[var(--primary)] border border-[var(--primary)]/20'
@@ -276,7 +276,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                       {/* Distance Percentage Bar */}
                       {!isTriggered && (
                         <div className="pt-1">
-                          <div className="flex items-center justify-between text-[10px] text-[var(--text-tertiary)] font-mono mb-1">
+                          <div className="flex items-center justify-between text-[11px] text-[var(--text-tertiary)] font-mono mb-1">
                             <span>Distance</span>
                             <span className={diffPct > 0 ? 'text-[var(--primary)]' : 'text-amber-400'}>
                               {diffPct > 0 ? `+${diffPct.toFixed(2)}%` : `${diffPct.toFixed(2)}%`}
@@ -284,7 +284,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                           </div>
                           <div className="w-full h-1 bg-[var(--border-subtle)] rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-[var(--primary)] rounded-full transition-all duration-500"
+                              className="h-full bg-[var(--primary)] rounded-full transition duration-500"
                               style={{
                                 width: `${Math.max(5, Math.min(100, 100 - Math.abs(diffPct)))}%`,
                               }}
@@ -296,7 +296,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
 
                     {/* Bottom: Action Buttons */}
                     <div className="flex items-center justify-between gap-2 pt-1">
-                      <div className="text-[10px] text-[var(--text-tertiary)] font-mono">
+                      <div className="text-[11px] text-[var(--text-tertiary)] font-mono">
                         {isTriggered && alert.triggeredAt ? (
                           <span>Hit {new Date(alert.triggeredAt).toLocaleTimeString()}</span>
                         ) : (
@@ -310,7 +310,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => simulatePriceAlertTrigger(alert.id)}
-                            className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] text-[var(--text-tertiary)] hover:text-[var(--primary)] transition-all cursor-pointer"
+                            className="p-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--primary-subtle)] text-[var(--text-tertiary)] hover:text-[var(--primary)] transition cursor-pointer"
                             title="Test Audio Chime & Notification for this alert"
                           >
                             <Volume2 className="w-3.5 h-3.5" />
@@ -322,7 +322,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                           <button
                             type="button"
                             onClick={() => onSelectPair(alert.tokenInSymbol, alert.tokenOutSymbol)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary-subtle)] hover:bg-[var(--primary)] text-[var(--primary)] hover:text-[#090B0E] text-xs font-semibold transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[var(--primary-subtle)] hover:bg-[var(--primary)] text-[var(--primary)] hover:text-[var(--on-primary)] text-xs font-semibold transition cursor-pointer"
                           >
                             <span>Swap</span>
                             <ArrowRight className="w-3 h-3" />
@@ -333,7 +333,7 @@ export const PriceAlertsManager: React.FC<PriceAlertsManagerProps> = ({
                         <button
                           type="button"
                           onClick={() => removePriceAlert(alert.id)}
-                          className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--error)] hover:bg-[var(--error)]/10 transition-all cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--error)] hover:bg-[var(--error)]/10 transition cursor-pointer"
                           title="Delete Alert"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

@@ -28,8 +28,8 @@ export const ChainIcon: React.FC<ChainIconProps> = ({
   const finalId = chainId || chain?.id || 1;
 
   const sizeClasses = {
-    xs: 'w-4 h-4 text-[9px]',
-    sm: 'w-5 h-5 text-[10px]',
+    xs: 'w-4 h-4 text-[11px]',
+    sm: 'w-5 h-5 text-[11px]',
     md: 'w-6 h-6 text-xs',
     lg: 'w-8 h-8 text-sm',
     xl: 'w-10 h-10 text-base',

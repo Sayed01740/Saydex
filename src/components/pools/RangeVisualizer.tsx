@@ -74,7 +74,7 @@ export const RangeVisualizer: React.FC<RangeVisualizerProps> = ({
             >
               <div
                 style={{ height: `${item.depth}%` }}
-                className={`w-full rounded-t-sm transition-all duration-300 ${
+                className={`w-full rounded-t-sm transition duration-300 ${
                   itemInRange
                     ? isCurrent
                       ? 'bg-[var(--primary)]'
@@ -96,7 +96,7 @@ export const RangeVisualizer: React.FC<RangeVisualizerProps> = ({
             left: `${Math.max(10, Math.min(90, ((currentPrice - (currentPrice * 0.8)) / (currentPrice * 0.4)) * 100))}%`,
           }}
         >
-          <span className="absolute -top-1 -translate-x-1/2 bg-[var(--primary)] text-[#090B0E] text-[9px] font-mono font-bold px-1 rounded">
+          <span className="absolute -top-1 -translate-x-1/2 bg-[var(--primary)] text-[var(--on-primary)] text-[11px] font-mono font-bold px-1 rounded">
             NOW
           </span>
         </div>
@@ -109,7 +109,7 @@ export const RangeVisualizer: React.FC<RangeVisualizerProps> = ({
           <div className="text-sm font-bold font-mono text-[var(--text-primary)] mt-0.5">
             {priceMin.toLocaleString()}
           </div>
-          <div className="text-[10px] text-[var(--text-tertiary)] font-mono">
+          <div className="text-[11px] text-[var(--text-tertiary)] font-mono">
             {token1Symbol} per {token0Symbol}
           </div>
         </div>
@@ -119,7 +119,7 @@ export const RangeVisualizer: React.FC<RangeVisualizerProps> = ({
           <div className="text-sm font-bold font-mono text-[var(--text-primary)] mt-0.5">
             {priceMax.toLocaleString()}
           </div>
-          <div className="text-[10px] text-[var(--text-tertiary)] font-mono">
+          <div className="text-[11px] text-[var(--text-tertiary)] font-mono">
             {token1Symbol} per {token0Symbol}
           </div>
         </div>
