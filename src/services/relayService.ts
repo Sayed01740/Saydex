@@ -26,6 +26,8 @@ export interface RelayChain {
   explorerUrl: string;
   rpcUrls: string[];
   native: RelayToken;
+  /** Tokens Relay puts forward on this network. */
+  featured: RelayToken[];
   /** Relay's name for the network inside an order, e.g. "base". */
   protocolId: string;
   /** Relay's vault contract on this network, lower case. */
@@ -177,6 +179,15 @@ async function loadChains(): Promise<RelayChain[]> {
             `https://assets.relay.link/icons/currencies/${c.currency.id}.png`,
           verified: true,
         },
+        featured: ((c.featuredTokens || []) as any[]).map((t) => ({
+          chainId: c.id,
+          address: t.address,
+          symbol: t.symbol,
+          name: t.name,
+          decimals: t.decimals,
+          icon: t.metadata?.logoURI || '',
+          verified: true,
+        })),
         protocolId: c.protocol.v2.chainId,
         depository,
         spenders,
@@ -211,24 +222,52 @@ async function fetchTokens(chains: RelayChain[], filter: object, signal?: AbortS
     }));
 }
 
+export interface TokenSection {
+  title: string;
+  tokens: RelayToken[];
+}
+
+/** Drops empty sections and tokens an earlier section already has. */
+function sections(list: TokenSection[]): TokenSection[] {
+  const seen = new Set<string>();
+  return list
+    .map(({ title, tokens }) => ({
+      title,
+      tokens: tokens.filter((t) => {
+        const id = `${t.chainId}:${t.address.toLowerCase()}`;
+        return !seen.has(id) && !!seen.add(id);
+      }),
+    }))
+    .filter((s) => s.tokens.length);
+}
+
 /**
- * The most used tokens of the given networks, or matches for a name, symbol or contract address.
- * Look-alike tokens are common, so unverified ones only appear in a search, after the verified ones.
+ * The tokens relay.link itself shows for the given networks, then more verified ones; or matches for a
+ * name, symbol or contract address. Unverified tokens can be look-alikes: the caller must point them out.
  */
-export async function searchRelayTokens(chains: RelayChain[], term: string, signal?: AbortSignal): Promise<RelayToken[]> {
+export async function searchRelayTokens(chains: RelayChain[], term: string, signal?: AbortSignal): Promise<TokenSection[]> {
   const text = term.trim();
-  if (/^0x[0-9a-fA-F]{40}$/.test(text)) return fetchTokens(chains, { address: text, useExternalSearch: true }, signal);
+  if (/^0x[0-9a-fA-F]{40}$/.test(text)) {
+    return sections([{ title: '', tokens: await fetchTokens(chains, { address: text, useExternalSearch: true }, signal) }]);
+  }
   if (text) {
-    const [verified, any] = await Promise.all([
+    const [verified, ...rest] = await Promise.all([
       fetchTokens(chains, { term: text, verified: true }, signal),
       fetchTokens(chains, { term: text }, signal),
+      fetchTokens(chains, { term: text, useExternalSearch: true }, signal).catch(() => []),
     ]);
-    return [...verified.filter((t) => t.verified), ...any.filter((t) => !t.verified)];
+    const all = [...verified, ...rest.flat()];
+    return sections([{ title: '', tokens: [...all.filter((t) => t.verified), ...all.filter((t) => !t.verified)] }]);
   }
-  const list = (await fetchTokens(chains, { verified: true }, signal)).filter((t) => t.verified);
-  if (chains.length > 1) return list;
-  const native = list.find((t) => t.address === NATIVE) || chains[0].native;
-  return [native, ...list.filter((t) => t.address !== NATIVE)];
+  const [traded, verified] = await Promise.all([
+    fetchTokens(chains, { defaultList: true }, signal),
+    fetchTokens(chains, { verified: true }, signal),
+  ]);
+  return sections([
+    { title: 'Popular', tokens: chains.length === 1 ? [chains[0].native, ...chains[0].featured] : [] },
+    { title: 'Most traded in 24 hours', tokens: traded },
+    { title: 'More tokens', tokens: verified },
+  ]);
 }
 
 // ---------------------------------------------------------------- reading a network
@@ -282,6 +321,7 @@ const MESSAGES: Record<string, string> = {
   SWAP_IMPACT_TOO_HIGH: 'This trade would move the price too much. Try a smaller amount.',
   RATE_LIMITED: 'Too many quotes right now. Wait a minute and try again.',
   NOT_CONFIGURED: 'Bridging is unavailable right now.',
+  RWA_ACCESS_REQUIRED: 'Tokenized stocks cannot be traded here yet.',
   INVALID_RECIPIENT: 'That recipient is a token contract. Use a wallet address.',
   BLOCKED_WALLET_ADDRESS: 'Relay does not serve one of these addresses.',
   SANCTIONED_WALLET_ADDRESS: 'Relay does not serve one of these addresses.',

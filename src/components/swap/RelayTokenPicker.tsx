@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronDown, LayoutGrid, Loader2, Search } from 'lucide-
 import { Modal } from '../common/Modal';
 import { ChainIcon } from '../common/ChainIcon';
 import { TokenIcon } from '../common/TokenIcon';
-import { NATIVE, otherNetworks, RelayChain, RelayToken, searchRelayTokens } from '../../services/relayService';
+import { NATIVE, otherNetworks, RelayChain, RelayToken, searchRelayTokens, TokenSection } from '../../services/relayService';
 
 interface RelayTokenPickerProps {
   isOpen: boolean;
@@ -50,7 +50,7 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
   const [networkTerm, setNetworkTerm] = useState('');
   // Phones show one list at a time; wider screens show both side by side.
   const [showNetworks, setShowNetworks] = useState(false);
-  const [tokens, setTokens] = useState<RelayToken[] | null>(null);
+  const [found, setFound] = useState<TokenSection[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [unverified, setUnverified] = useState<RelayToken | null>(null);
 
@@ -69,12 +69,12 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
   useEffect(() => {
     if (!isOpen || !chains.length) return;
     const controller = new AbortController();
-    setTokens(null);
+    setFound(null);
     setFailed(false);
     const timer = setTimeout(
       () =>
         searchRelayTokens(chain ? [chain] : chains, term, controller.signal)
-          .then((list) => !controller.signal.aborted && setTokens(list))
+          .then((list) => !controller.signal.aborted && setFound(list))
           .catch(() => !controller.signal.aborted && setFailed(true)),
       term ? 300 : 0
     );
@@ -114,6 +114,39 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
       <span className="truncate">{name}</span>
     </button>
   );
+
+  const tokenRow = (t: RelayToken) => {
+    const home = byId.get(t.chainId);
+    return (
+      <button
+        key={`${t.chainId}:${t.address}`}
+        type="button"
+        onClick={() => (t.verified ? choose(t) : setUnverified(t))}
+        className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+      >
+        <span className="relative shrink-0">
+          <TokenIcon symbol={t.symbol} icon={t.icon} size="md" />
+          {home && (
+            <span className="absolute -bottom-1 -right-1 flex rounded-full ring-2 ring-[var(--bg-surface)]">
+              <ChainIcon icon={home.icon} name={home.name} chainId={home.id} size="xs" />
+            </span>
+          )}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-[var(--text-primary)] truncate">{t.symbol}</span>
+          <span className="block text-xs text-[var(--text-tertiary)] truncate">{chain ? t.name : home?.name}</span>
+        </span>
+        <span className="shrink-0 text-right text-[11px]">
+          {t.address !== NATIVE && <span className="block font-mono text-[var(--text-tertiary)]">{shorten(t.address)}</span>}
+          {!t.verified && (
+            <span className="inline-flex items-center gap-1 font-semibold text-[var(--warning)]">
+              <AlertTriangle className="w-3 h-3" /> Unverified
+            </span>
+          )}
+        </span>
+      </button>
+    );
+  };
 
   if (!chains.length) return null;
 
@@ -190,45 +223,19 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
             <div key={activeId} className="h-[45dvh] max-h-96 overflow-y-auto overscroll-contain -mx-1 px-1" aria-live="polite">
               {failed ? (
                 <p className="py-10 text-center text-sm text-[var(--text-secondary)]">The token list could not be loaded. Try again.</p>
-              ) : !tokens ? (
+              ) : !found ? (
                 <Loader2 className="w-5 h-5 mx-auto mt-10 animate-spin text-[var(--text-tertiary)]" aria-label="Loading tokens" />
-              ) : tokens.length === 0 ? (
+              ) : found.length === 0 ? (
                 <p className="py-10 text-center text-sm text-[var(--text-secondary)]">No token matches. Try its contract address.</p>
               ) : (
                 <>
-                  {tokens.map((t) => {
-                    const home = byId.get(t.chainId);
-                    return (
-                      <button
-                        key={`${t.chainId}:${t.address}`}
-                        type="button"
-                        onClick={() => (t.verified ? choose(t) : setUnverified(t))}
-                        className="w-full flex items-center gap-3 px-2.5 py-2.5 rounded-xl text-left hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
-                      >
-                        <span className="relative shrink-0">
-                          <TokenIcon symbol={t.symbol} icon={t.icon} size="md" />
-                          {home && (
-                            <span className="absolute -bottom-1 -right-1 flex rounded-full ring-2 ring-[var(--bg-surface)]">
-                              <ChainIcon icon={home.icon} name={home.name} chainId={home.id} size="xs" />
-                            </span>
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-semibold text-[var(--text-primary)] truncate">{t.symbol}</span>
-                          <span className="block text-xs text-[var(--text-tertiary)] truncate">{chain ? t.name : home?.name}</span>
-                        </span>
-                        <span className="shrink-0 text-right text-[11px]">
-                          {t.address !== NATIVE && <span className="block font-mono text-[var(--text-tertiary)]">{shorten(t.address)}</span>}
-                          {!t.verified && (
-                            <span className="inline-flex items-center gap-1 font-semibold text-[var(--warning)]">
-                              <AlertTriangle className="w-3 h-3" /> Unverified
-                            </span>
-                          )}
-                        </span>
-                      </button>
-                    );
-                  })}
-                  {!term.trim() && tokens.length >= 90 && (
+                  {found.map(({ title: heading, tokens }) => (
+                    <React.Fragment key={heading}>
+                      {heading && <p className="px-2.5 pt-3 pb-1 text-xs text-[var(--text-tertiary)]">{heading}</p>}
+                      {tokens.map(tokenRow)}
+                    </React.Fragment>
+                  ))}
+                  {!term.trim() && found.some((s) => s.tokens.length > 50) && (
                     <p className="py-4 text-center text-xs text-[var(--text-tertiary)]">Search to find any other token.</p>
                   )}
                 </>
