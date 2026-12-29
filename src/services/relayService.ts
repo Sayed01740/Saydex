@@ -65,6 +65,8 @@ interface QuotedAmount {
 
 export interface RelayQuote {
   requestId: string;
+  /** Set when the steps go through Saydex's own contract. */
+  throughRouter?: boolean;
   steps: RelayStep[];
   fees: Record<'execution' | 'swap' | 'platform' | 'app', { usd: string | null }>;
   originGas?: { amount: string; amountUsd: string | null };

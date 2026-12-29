@@ -17,6 +17,7 @@ import {
   RelayStep,
   rpc,
 } from './relayService';
+import { throughSaydexRouter } from './saydexRouter';
 
 export type TradeStage =
   | 'switching'
@@ -209,6 +210,13 @@ async function sendStep(provider: any, step: RelayStep, chain: RelayChain, user:
   return hash;
 }
 
+/** Runs a step on the network without sending it. */
+const wouldSucceed = (chain: RelayChain, step: RelayStep, user: string) =>
+  rpc(chain, 'eth_call', [{ from: user, to: step.data.to, data: step.data.data, value: `0x${BigInt(step.data.value || '0').toString(16)}` }, 'latest']).then(
+    () => true,
+    () => false
+  );
+
 async function waitForApproval(chain: RelayChain, hash: string) {
   for (let i = 0; i < 90; i++) {
     const receipt = await rpc<{ status: string } | null>(chain, 'eth_getTransactionReceipt', [hash]).catch(() => null);
@@ -246,11 +254,13 @@ export async function startTrade(
   if (badRecipient) throw new RelayError('INVALID_RECIPIENT', badRecipient);
 
   const id = `relay-${Date.now()}`;
+  // Relay is called through Saydex's own contract where there is one. Without it, or if it cannot do this trade, directly.
+  let useRouter = true;
   const freshQuote = async () => {
     const quote = await getRelayQuote(q);
     assertQuoteMatches(quote, q, origin, destination);
     if (BigInt(quote.details.currencyOut.minimumAmount) * 1000n < acceptedMinimum * 995n) throw new PriceMovedError(quote);
-    return quote;
+    return (useRouter && throughSaydexRouter(quote, q)) || quote;
   };
   /** Runs the approvals a quote still needs. Returns true when the wallet sent any. */
   const approve = async (quote: RelayQuote) => {
@@ -283,12 +293,20 @@ export async function startTrade(
   try {
     let quote = await freshQuote();
     await switchWalletTo(provider, origin);
-    // Approving takes a while, so the deposit uses a new quote.
-    if (await approve(quote)) {
+    const prepare = async () => {
+      // Approving takes a while, so the deposit uses a new quote.
+      if (await approve(quote)) {
+        quote = await freshQuote();
+        await approve(quote);
+      }
+      return quote.steps.find((s) => s.id !== 'approve' && s.status !== 'complete')!;
+    };
+    let deposit = await prepare();
+    if (quote.throughRouter && !(await wouldSucceed(origin, deposit, q.user))) {
+      useRouter = false;
       quote = await freshQuote();
-      await approve(quote);
+      deposit = await prepare();
     }
-    const deposit = quote.steps.find((s) => s.id !== 'approve' && s.status !== 'complete')!;
     // Saved before the prompt, so a reload in between can still find the transfer.
     update(id, { stage: 'confirming', requestId: quote.requestId });
     const hash = await sendStep(provider, deposit, origin, q.user);

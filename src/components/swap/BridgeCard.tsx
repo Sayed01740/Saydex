@@ -5,6 +5,8 @@ import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
 import { Token } from '../../types';
 import { takeBridgeTarget } from '../../utils/tradeTab';
+import { SAYDEX_ROUTERS } from '../../config/saydexRouter';
+import { throughSaydexRouter } from '../../services/saydexRouter';
 import { ChainIcon } from '../common/ChainIcon';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
@@ -577,6 +579,13 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth, swap }) => {
                 </Row>
               )}
               <QuoteRows quote={current} to={to} />
+              {throughSaydexRouter(quote.data, quote.request) && (
+                <Row label="Contract">
+                  <a href={`${origin.explorerUrl}/address/${SAYDEX_ROUTERS[origin.id]}`} target="_blank" rel="noopener noreferrer" className="underline">
+                    SaydexRouter
+                  </a>
+                </Row>
+              )}
             </div>
             {highImpact && (
               <label className="flex items-start gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer">
