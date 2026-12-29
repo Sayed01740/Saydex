@@ -516,7 +516,7 @@ export const zora = defineChain({
   id: 7777777,
   name: 'Zora',
   shortName: 'Zora',
-  icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/zora/info/logo.png',
+  icon: 'https://assets.relay.link/icons/7777777/light.png',
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrl: 'https://rpc.zora.energy',
   rpcUrls: {
@@ -568,7 +568,7 @@ export const worldchain = defineChain({
   id: 480,
   name: 'World Chain',
   shortName: 'World Chain',
-  icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0x163f8C2467924be0AE7B5347228CABF26043f753/logo.png',
+  icon: 'https://assets.relay.link/icons/480/light.png',
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrl: 'https://worldchain-mainnet.g.alchemy.com/public',
   rpcUrls: {
