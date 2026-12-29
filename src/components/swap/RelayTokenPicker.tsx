@@ -97,7 +97,7 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
 
   const matches = (name: string) => name.toLowerCase().includes(networkTerm.trim().toLowerCase());
   const shownChains = chains.filter((c) => matches(c.name));
-  const shownOthers = otherNetworks.filter((c) => matches(c.name));
+  const shownOthers = otherNetworks.filter((c) => !byId.has(c.id) && matches(c.name));
   const networkRow = (id: number, name: string, icon: React.ReactNode) => (
     <button
       key={id}
@@ -137,7 +137,7 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
           <span className="block text-xs text-[var(--text-tertiary)] truncate">{chain ? t.name : home?.name}</span>
         </span>
         <span className="shrink-0 text-right text-[11px]">
-          {t.address !== NATIVE && <span className="block font-mono text-[var(--text-tertiary)]">{shorten(t.address)}</span>}
+          {t.address !== (home?.native.address || NATIVE) && <span className="block font-mono text-[var(--text-tertiary)]">{shorten(t.address)}</span>}
           {!t.verified && (
             <span className="inline-flex items-center gap-1 font-semibold text-[var(--warning)]">
               <AlertTriangle className="w-3 h-3" /> Unverified
@@ -218,7 +218,7 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
               <ChevronDown className="w-4 h-4 ml-auto shrink-0 text-[var(--text-tertiary)]" />
             </button>
 
-            <SearchBox value={term} onChange={setTerm} label="Search tokens" placeholder="Search name or paste 0x address" />
+            <SearchBox value={term} onChange={setTerm} label="Search tokens" placeholder="Search name or paste address" />
 
             <div key={activeId} className="h-[45dvh] max-h-96 overflow-y-auto overscroll-contain -mx-1 px-1" aria-live="polite">
               {failed ? (

@@ -3,11 +3,20 @@
  * Quotes go through our own server because they need the site's API key. The rest is public.
  */
 import { getAllChains } from '../config/chains';
+import { AddressKind, ParsedAddress, parseRecipient } from '../utils/recipientAddress';
 
 const RELAY_API = 'https://api.relay.link';
 export const NATIVE = '0x0000000000000000000000000000000000000000';
 /** Stands in for the visitor in price previews. A quote made for it can never be sent. */
 export const PREVIEW_USER = '0x000000000000000000000000000000000000dEaD';
+
+/** Networks this site can send to but not from: they need a different kind of wallet. */
+const RECEIVE_ONLY: Record<number, Exclude<AddressKind, 'evm'>> = { 792703809: 'svm', 8253038: 'bvm' };
+/** Stand in for a recipient in price previews on those networks. A transfer to them is refused. */
+export const PREVIEW_RECIPIENT = {
+  svm: '1nc1nerator11111111111111111111111111111111',
+  bvm: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
+};
 
 export interface RelayToken {
   chainId: number;
@@ -23,6 +32,8 @@ export interface RelayChain {
   id: number;
   name: string;
   icon: string;
+  /** Which kind of address the network uses. Only 'evm' networks can be paid from. */
+  kind: AddressKind;
   explorerUrl: string;
   rpcUrls: string[];
   native: RelayToken;
@@ -69,6 +80,7 @@ export interface RelayQuote {
     v2?: {
       orderId: string;
       orderData: {
+        inputs: { refunds: { recipient: string }[] }[];
         output: {
           chainId: string;
           payments: { recipient: string; currency: string; minimumAmount: string }[];
@@ -125,13 +137,15 @@ export function displayUnits(units: bigint, decimals: number, digits = 6): strin
 // ---------------------------------------------------------------- networks and tokens
 
 const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+/** Outside EVM networks the case of a letter is part of the address. */
+const sameOn = (chain: RelayChain) => (chain.kind === 'evm' ? same : (a?: string, b?: string) => !!a && a === b);
 
 let chainsPromise: Promise<RelayChain[]> | null = null;
 
-/** Networks Relay serves that this site cannot use yet, such as Solana and Bitcoin. Filled with the network list. */
+/** Networks Relay serves that this site cannot pay from, such as Solana. Filled with the network list. */
 export let otherNetworks: { id: number; name: string; icon: string }[] = [];
 
-/** EVM networks that currently accept deposits. Cached for the visit. */
+/** Every network the site can send to. Those of kind 'evm' can also be paid from. Cached for the visit. */
 export function getRelayChains(): Promise<RelayChain[]> {
   chainsPromise ??= loadChains().catch((error) => {
     chainsPromise = null;
@@ -154,7 +168,11 @@ async function loadChains(): Promise<RelayChain[]> {
     return i < 0 ? known.length : i;
   };
   return (chains as any[])
-    .filter((c) => c.vmType === 'evm' && !c.disabled && c.depositEnabled && c.protocol?.v2?.depository)
+    .filter(
+      (c) =>
+        !c.disabled && c.depositEnabled && c.protocol?.v2?.depository &&
+        (c.vmType === 'evm' || (RECEIVE_ONLY[c.id] && RECEIVE_ONLY[c.id] === c.vmType))
+    )
     .map((c): RelayChain => {
       const own = known.find((k) => k.id === c.id);
       const sets = [c.contracts, c.contracts?.v3, c.contracts?.['v3.2']].filter(Boolean);
@@ -166,16 +184,17 @@ async function loadChains(): Promise<RelayChain[]> {
         id: c.id,
         name: c.displayName,
         icon: own?.icon || c.iconUrl,
+        kind: c.vmType,
         explorerUrl: (own?.blockExplorerUrl || c.explorerUrl || '').replace(/\/$/, ''),
         rpcUrls: [...new Set([own?.rpcUrl, c.httpRpcUrl].filter(Boolean) as string[])],
         native: {
           chainId: c.id,
-          address: NATIVE,
+          address: c.vmType === 'evm' ? NATIVE : c.currency.address,
           symbol: c.currency.symbol,
           name: c.currency.name,
           decimals: c.currency.decimals,
           icon:
-            c.featuredTokens?.find((t: any) => t.address === NATIVE)?.metadata?.logoURI ||
+            c.featuredTokens?.find((t: any) => t.address === (c.vmType === 'evm' ? NATIVE : c.currency.address))?.metadata?.logoURI ||
             `https://assets.relay.link/icons/currencies/${c.currency.id}.png`,
           verified: true,
         },
@@ -194,13 +213,15 @@ async function loadChains(): Promise<RelayChain[]> {
         targets: lower([...spenders, c.contracts?.relayReceiver, ...sets.map((s) => s.erc20Router)]),
       };
     })
-    .sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
+    // The ones people look for by name follow the site's own networks.
+    .sort((a, b) => rank(a.id) - rank(b.id) || Number(b.kind !== 'evm') - Number(a.kind !== 'evm') || a.name.localeCompare(b.name));
 }
 
 /** Relay returns at most this many tokens and has no further pages; the rest are found by searching. */
 const TOKEN_LIMIT = 100;
 
 async function fetchTokens(chains: RelayChain[], filter: object, signal?: AbortSignal): Promise<RelayToken[]> {
+  if (!chains.length) return [];
   const res = await fetch(`${RELAY_API}/currencies/v2`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -210,7 +231,7 @@ async function fetchTokens(chains: RelayChain[], filter: object, signal?: AbortS
   if (!res.ok) throw new RelayError('SERVICE_UNAVAILABLE', 'The token list could not be loaded.');
   const ids = new Set(chains.map((c) => c.id));
   return ((await res.json()) as any[])
-    .filter((t) => ids.has(t.chainId) && t.vmType === 'evm')
+    .filter((t) => ids.has(t.chainId))
     .map((t) => ({
       chainId: t.chainId,
       address: t.address,
@@ -234,7 +255,8 @@ function sections(list: TokenSection[]): TokenSection[] {
     .map(({ title, tokens }) => ({
       title,
       tokens: tokens.filter((t) => {
-        const id = `${t.chainId}:${t.address.toLowerCase()}`;
+        // Solana addresses that differ only in case are different addresses.
+        const id = `${t.chainId}:${t.address.startsWith('0x') ? t.address.toLowerCase() : t.address}`;
         return !seen.has(id) && !!seen.add(id);
       }),
     }))
@@ -247,8 +269,10 @@ function sections(list: TokenSection[]): TokenSection[] {
  */
 export async function searchRelayTokens(chains: RelayChain[], term: string, signal?: AbortSignal): Promise<TokenSection[]> {
   const text = term.trim();
-  if (/^0x[0-9a-fA-F]{40}$/.test(text)) {
-    return sections([{ title: '', tokens: await fetchTokens(chains, { address: text, useExternalSearch: true }, signal) }]);
+  const addressKind = /^0x[0-9a-fA-F]{40}$/.test(text) ? 'evm' : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(text) ? 'svm' : null;
+  if (addressKind) {
+    const there = chains.filter((c) => c.kind === addressKind);
+    return sections([{ title: '', tokens: await fetchTokens(there, { address: text, useExternalSearch: true }, signal) }]);
   }
   if (text) {
     const [verified, ...rest] = await Promise.all([
@@ -360,6 +384,18 @@ export async function getRelayQuote(q: QuoteRequest, signal?: AbortSignal): Prom
   return json as RelayQuote;
 }
 
+/** Checks an address typed as the recipient of `to` on `chain`. */
+export function checkRecipient(chain: RelayChain, to: RelayToken, text: string): ParsedAddress {
+  const parsed = parseRecipient(chain.kind, text);
+  if (parsed.error !== undefined) return parsed;
+  const equal = sameOn(chain);
+  if ([to, chain.native, ...chain.featured].some((t) => equal(t.address, parsed.address))) {
+    return { error: 'This is the address of a token, not of a wallet.' };
+  }
+  if (chain.kind !== 'evm' && parsed.address === PREVIEW_RECIPIENT[chain.kind]) return { error: 'This address cannot be used.' };
+  return parsed;
+}
+
 export const APPROVE = '0x095ea7b3';
 export function decodeApprove(data: string): { spender: string; amount: bigint } {
   return { spender: `0x${data.slice(34, 74)}`, amount: BigInt(`0x${data.slice(74, 138)}`) };
@@ -377,22 +413,29 @@ export function assertQuoteMatches(quote: RelayQuote, q: QuoteRequest, origin: R
     if (!ok) throw new RelayError('QUOTE_MISMATCH', `The quote was blocked for your safety: ${what}.`);
   };
   const { currencyIn, currencyOut, recipient } = quote.details;
-  need(same(recipient, q.recipient), 'the recipient does not match');
+  const sameThere = sameOn(destination);
+  need(origin.kind === 'evm', 'it pays from an unsupported network');
+  need(sameThere(recipient, q.recipient), 'the recipient does not match');
   need(currencyIn.currency.chainId === origin.id && same(currencyIn.currency.address, q.from.address), 'the token you pay does not match');
   need(BigInt(currencyIn.amount) <= q.amount, 'the amount you pay does not match');
-  need(currencyOut.currency.chainId === destination.id && same(currencyOut.currency.address, q.to.address), 'the token you receive does not match');
+  need(currencyOut.currency.chainId === destination.id && sameThere(currencyOut.currency.address, q.to.address), 'the token you receive does not match');
 
   const order = quote.protocol?.v2;
   if (order) {
-    const { output } = order.orderData;
+    const { inputs, output } = order.orderData;
     need(output.chainId === destination.protocolId, 'the destination network does not match');
+    need(
+      inputs.every((i) => i.refunds.every((r) => same(r.recipient, q.user) || sameThere(r.recipient, q.recipient))),
+      'a refund would go to another address'
+    );
     // With no extra calls the order pays the user directly, so its terms must be the ones shown.
-    if (!output.calls.length) {
+    // Calls exist on EVM networks only.
+    if (!output.calls.length || destination.kind !== 'evm') {
       need(
         output.payments.some(
           (p) =>
-            same(p.recipient, q.recipient) &&
-            same(p.currency, q.to.address) &&
+            sameThere(p.recipient, q.recipient) &&
+            sameThere(p.currency, q.to.address) &&
             BigInt(p.minimumAmount) >= BigInt(currencyOut.minimumAmount)
         ),
         'the order does not pay your address'

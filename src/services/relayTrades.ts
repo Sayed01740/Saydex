@@ -4,6 +4,7 @@
  */
 import {
   assertQuoteMatches,
+  checkRecipient,
   decodeApprove,
   getAllowance,
   getRelayChains,
@@ -241,6 +242,8 @@ export async function startTrade(
   const origin = chains.find((c) => c.id === q.from.chainId);
   const destination = chains.find((c) => c.id === q.to.chainId);
   if (!origin || !destination) throw new RelayError('UNSUPPORTED_CHAIN', 'One of these networks is not supported.');
+  const { error: badRecipient } = checkRecipient(destination, q.to, q.recipient);
+  if (badRecipient) throw new RelayError('INVALID_RECIPIENT', badRecipient);
 
   const id = `relay-${Date.now()}`;
   const freshQuote = async () => {

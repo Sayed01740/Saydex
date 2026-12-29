@@ -10,12 +10,14 @@ import { Modal } from '../common/Modal';
 import { RelayTokenPicker } from './RelayTokenPicker';
 import {
   assertQuoteMatches,
+  checkRecipient,
   displayUnits,
   fromUnits,
   getBalance,
   getRelayChains,
   getRelayQuote,
   NATIVE,
+  PREVIEW_RECIPIENT,
   PREVIEW_USER,
   QuoteRequest,
   RelayChain,
@@ -87,6 +89,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
   const [refresh, setRefresh] = useState(0);
   const [isReviewing, setIsReviewing] = useState(false);
   const [acceptedImpact, setAcceptedImpact] = useState(false);
+  const [checkedAddress, setCheckedAddress] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
   const trades = useSyncExternalStore(subscribeTrades, getTrades);
@@ -101,12 +104,13 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
 
   useEffect(() => {
     if (!chains?.length || from) return;
-    const start = chains.find((c) => c.id === selectedChain.id) || chains[0];
+    const start = chains.find((c) => c.id === selectedChain.id && c.kind === 'evm') || chains[0];
     const goal = chains.find((c) => c.id === (start.id === 8453 ? 42161 : 8453)) || chains.find((c) => c.id !== start.id) || start;
     setFrom(start.native);
     setTo(goal.native);
   }, [chains, from, selectedChain.id]);
 
+  const payable = useMemo(() => (chains || []).filter((c) => c.kind === 'evm'), [chains]);
   const origin = chains?.find((c) => c.id === from?.chainId);
   const destination = chains?.find((c) => c.id === to?.chainId);
 
@@ -126,13 +130,17 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
 
   // ---- the request the form describes
   const units = from ? toUnits(amount, from.decimals) : null;
-  const recipient = useOther ? other.trim() : address;
-  const recipientOk = !useOther || (/^0x[0-9a-fA-F]{40}$/.test(other.trim()) && other.trim() !== NATIVE);
+  // The connected wallet has no address on Solana or Bitcoin, so one must be given.
+  const foreign = destination && destination.kind !== 'evm' ? destination.kind : null;
+  const needsAddress = useOther || !!foreign;
+  const typed = needsAddress && destination && to && other.trim() ? checkRecipient(destination, to, other) : null;
+  const recipient = needsAddress ? typed?.address || (foreign ? PREVIEW_RECIPIENT[foreign] : undefined) : address;
+  const recipientOk = !needsAddress || !!typed?.address;
   const samePair = !!from && !!to && isSameToken(from, to);
-  const offerTopup = !!to && to.address !== NATIVE && from?.chainId !== to.chainId;
+  const offerTopup = !!to && !foreign && to.address !== NATIVE && from?.chainId !== to.chainId;
 
   const request = useMemo<QuoteRequest | null>(() => {
-    if (!from || !to || !units || samePair || !recipientOk) return null;
+    if (!from || !to || !units || samePair || (!recipientOk && !foreign)) return null;
     const user = address && isConnected ? address : PREVIEW_USER;
     return {
       user,
@@ -143,7 +151,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
       ...(slippageBps ? { slippageBps } : {}),
       ...(topupGas && offerTopup ? { topupGas: true } : {}),
     };
-  }, [from, to, units?.toString(), samePair, recipientOk, address, isConnected, recipient, slippageBps, topupGas, offerTopup]);
+  }, [from, to, units?.toString(), samePair, recipientOk, foreign, address, isConnected, recipient, slippageBps, topupGas, offerTopup]);
 
   const key = request
     ? [request.user, request.recipient, from!.chainId, from!.address, to!.chainId, to!.address, request.amount, slippageBps, request.topupGas].join('|')
@@ -231,7 +239,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
 
   // ---- actions
   const flip = () => {
-    if (!from || !to) return;
+    if (!from || !to || foreign) return;
     setFrom(to);
     setTo(from);
     setAmount(out ? fromUnits(BigInt(out.amount), out.currency.decimals) : '');
@@ -249,7 +257,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
   };
 
   const confirm = async () => {
-    if (!quote || !current || !from || !to || !out) return;
+    if (!quote || !current || !from || !to || !out || !recipientOk) return;
     setSendError(null);
     const provider = getWalletProvider();
     if (!provider) {
@@ -265,6 +273,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
       await work;
       setAmount('');
       setAcceptedImpact(false);
+      setCheckedAddress(false);
     } catch (error: any) {
       if (error instanceof PriceMovedError) {
         setQuote({ key, data: error.quote, request: quote.request });
@@ -282,7 +291,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
     : samePair
       ? 'Choose two different tokens'
       : !recipientOk
-        ? 'Enter a valid recipient'
+        ? `Enter a ${destination?.kind === 'evm' ? 'valid recipient' : `${destination?.name} address`}`
         : canSign && balance !== null && units > balance
           ? `Not enough ${from?.symbol}`
           : canSign && nativeBalance !== null && current && nativeSpend + gasNeeded > nativeBalance
@@ -359,8 +368,9 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
             <button
               type="button"
               onClick={flip}
+              disabled={!!foreign}
               aria-label="Switch direction"
-              className="tap-area absolute -top-[21px] w-9 h-9 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-primary)] cursor-pointer shadow-md"
+              className="tap-area absolute -top-[21px] w-9 h-9 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-primary)] cursor-pointer disabled:cursor-default disabled:hover:bg-[var(--bg-surface-elevated)] shadow-md"
             >
               <ArrowDown className="w-4 h-4" />
             </button>
@@ -384,9 +394,11 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Toggle on={useOther} onClick={() => setUseOther((v) => !v)} icon={<UserPlus className="w-3.5 h-3.5" />}>
-            Send to another address
-          </Toggle>
+          {!foreign && (
+            <Toggle on={useOther} onClick={() => setUseOther((v) => !v)} icon={<UserPlus className="w-3.5 h-3.5" />}>
+              Send to another address
+            </Toggle>
+          )}
           {offerTopup && (
             <Toggle on={topupGas} onClick={() => setTopupGas((v) => !v)} icon={<Fuel className="w-3.5 h-3.5" />}>
               Add $2 of {destination.native.symbol} for gas
@@ -394,21 +406,27 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
           )}
         </div>
 
-        {useOther && (
+        {needsAddress && (
           <div className="space-y-1.5">
             <input
               type="text"
               value={other}
               onChange={(e) => setOther(e.target.value)}
-              placeholder={`0x… wallet on ${destination.name}`}
+              placeholder={foreign ? `Your ${destination.name} wallet address` : `0x… wallet on ${destination.name}`}
               aria-label="Recipient address"
+              aria-invalid={!!typed?.error}
+              autoCapitalize="none"
               autoComplete="off"
               spellCheck={false}
               className="w-full h-11 px-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-app)] text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--border-strong)]"
             />
-            <p className="text-xs text-[var(--text-tertiary)]">
-              Use a wallet you control on {destination.name}. Exchange deposit addresses may not credit the funds.
-            </p>
+            {typed?.error ? (
+              <p role="alert" className="text-xs text-[var(--error)]">{typed.error}</p>
+            ) : (
+              <p className="text-xs text-[var(--text-tertiary)]">
+                Use a wallet you control on {destination.name}. Exchange deposit addresses may not credit the funds.
+              </p>
+            )}
           </div>
         )}
 
@@ -488,6 +506,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
             onClick={() => {
               setSendError(null);
               setAcceptedImpact(false);
+              setCheckedAddress(false);
               setIsReviewing(true);
             }}
           >
@@ -500,11 +519,14 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
         isOpen={picking !== null}
         onClose={() => setPicking(null)}
         title={picking === 'to' ? 'Token to receive' : 'Token to pay with'}
-        chains={chains}
+        chains={picking === 'to' ? chains : payable}
         chainId={(picking === 'to' ? to : from).chainId}
         onSelect={(token) => {
-          if (picking === 'to') setTo(token);
-          else {
+          if (picking === 'to') {
+            // An address for one network must not be carried over to another.
+            if (token.chainId !== to.chainId) setOther('');
+            setTo(token);
+          } else {
             setFrom(token);
             if (toUnits(amount, token.decimals) === null) setAmount('');
           }
@@ -517,10 +539,17 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
             <ReviewLine label="You pay" amount={`${displayUnits(quote.request.amount, from.decimals)} ${from.symbol}`} token={from} chain={origin} />
             <ReviewLine label="You receive about" amount={`${displayUnits(BigInt(out.amount), to.decimals)} ${to.symbol}`} token={to} chain={destination} />
             <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-              <Row label="Recipient">
-                <span className="font-mono">{formatAddress(quote.request.recipient)}</span>
-                {sameAddress(quote.request.recipient, address) && ' (you)'}
-              </Row>
+              {needsAddress ? (
+                <div className="space-y-1.5 text-xs">
+                  <span className="text-[var(--text-tertiary)]">Recipient on {destination.name}</span>
+                  <p className="px-3 py-2.5 rounded-xl bg-[var(--bg-input)] font-mono text-[var(--text-primary)] break-all">{quote.request.recipient}</p>
+                </div>
+              ) : (
+                <Row label="Recipient">
+                  <span className="font-mono">{formatAddress(quote.request.recipient)}</span>
+                  {sameAddress(quote.request.recipient, address) && ' (you)'}
+                </Row>
+              )}
               <QuoteRows quote={current} to={to} />
             </div>
             {highImpact && (
@@ -529,11 +558,17 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
                 I understand that I lose {Math.abs(impact).toFixed(1)}% of the value on this trade.
               </label>
             )}
+            {needsAddress && (
+              <label className="flex items-start gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer">
+                <input type="checkbox" checked={checkedAddress} onChange={(e) => setCheckedAddress(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--primary)]" />
+                I compared this address with my {destination.name} wallet. Funds sent to a wrong address cannot be recovered.
+              </label>
+            )}
             {sendError && <p role="alert" className="text-xs text-[var(--error)]">{sendError}</p>}
             <p className="text-xs text-[var(--text-tertiary)]">
               If the transfer cannot be completed, Relay refunds your wallet on {origin.name}, minus the network fee.
             </p>
-            <Button type="button" fullWidth size="lg" disabled={highImpact && !acceptedImpact} onClick={confirm}>
+            <Button type="button" fullWidth size="lg" disabled={(highImpact && !acceptedImpact) || (needsAddress && !checkedAddress)} onClick={confirm}>
               Confirm in wallet
             </Button>
           </div>

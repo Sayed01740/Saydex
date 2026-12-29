@@ -13,6 +13,13 @@ export interface RelayEnv {
 const RELAY_QUOTE_URL = 'https://api.relay.link/quote/v3';
 const MAX_BODY_BYTES = 2048;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+/** Networks with their own address format, by Relay's network id. Funds can be sent there, not from there. */
+const FOREIGN_ADDRESS: Record<number, RegExp> = {
+  // Solana
+  792703809: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/,
+  // Bitcoin
+  8253038: /^(bc1[02-9ac-hj-np-z]{8,87}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/,
+};
 
 function fail(status: number, errorCode: string, message: string): Response {
   return Response.json({ errorCode, message }, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -25,9 +32,11 @@ export function buildQuoteBody(input: unknown): Record<string, unknown> | null {
   const isAddress = (v: unknown): v is string => typeof v === 'string' && ADDRESS.test(v);
   const isChainId = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0;
 
-  if (!isAddress(q.user) || !isAddress(q.recipient)) return null;
-  if (!isAddress(q.originCurrency) || !isAddress(q.destinationCurrency)) return null;
   if (!isChainId(q.originChainId) || !isChainId(q.destinationChainId)) return null;
+  if (!isAddress(q.user) || !isAddress(q.originCurrency)) return null;
+  const there = FOREIGN_ADDRESS[q.destinationChainId] || ADDRESS;
+  const isThere = (v: unknown): v is string => typeof v === 'string' && there.test(v);
+  if (!isThere(q.recipient) || !isThere(q.destinationCurrency)) return null;
   if (typeof q.amount !== 'string' || !/^[1-9][0-9]{0,77}$/.test(q.amount)) return null;
 
   const body: Record<string, unknown> = {
@@ -49,7 +58,7 @@ export function buildQuoteBody(input: unknown): Record<string, unknown> | null {
     if (Number(q.slippageTolerance) > 5000) return null;
     body.slippageTolerance = q.slippageTolerance;
   }
-  if (q.topupGas === true) body.topupGas = true;
+  if (q.topupGas === true && there === ADDRESS) body.topupGas = true;
   return body;
 }
 
