@@ -8,6 +8,8 @@ export interface UniswapV3Deployment {
   wethAddress: string;
   defaultStablecoinAddress: string;
   defaultStablecoinSymbol: string;
+  /** Networks whose coin is itself an ERC-20. It is traded through this address and never wrapped. */
+  nativeErc20?: string;
   permit2?: string;
 }
 
@@ -78,7 +80,7 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
     quoterV2: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
     nonfungiblePositionManager: '0xC36442b4a4522E871399CD717aBDD847Ab11FE88',
     factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
-    wethAddress: '0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619',
+    wethAddress: '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
     defaultStablecoinAddress: '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359', // Native USDC
     defaultStablecoinSymbol: 'USDC',
     permit2: PERMIT2_ADDRESS,
@@ -87,7 +89,7 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
   56: {
     chainId: 56,
     chainName: 'BNB Chain',
-    swapRouter02: '0xB9714879f4ae833966579E78F592750eA4f77F5B',
+    swapRouter02: '0xB971eF87ede563556b2ED4b1C0b0019111Dd85d2',
     quoterV2: '0x78D78E420Da98ad378D7799bE8f4AF69033EB077',
     nonfungiblePositionManager: '0x7b8A01B39D58278b5DE7e48c8449c9f4F5170613',
     factory: '0xdB1d10011AD0Ff90774D0C6Bb92e5C5c8b4461F7',
@@ -101,7 +103,7 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
     chainId: 43114,
     chainName: 'Avalanche C-Chain',
     swapRouter02: '0xbb00FF08d01D300023C629E8fFfFcb65A5a578cE',
-    quoterV2: '0xbe0F5544EC67e9B3b272f218253471C0F7783E00',
+    quoterV2: '0xbe0F5544EC67e9B3b2D979aaA43f18Fd87E6257F',
     nonfungiblePositionManager: '0x655C406EBFa14EE2006250925e54ec43AD184f8B',
     factory: '0x740b1c1de25031C31FF4fC9A62f554A55cdC1baD',
     wethAddress: '0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7', // WAVAX
@@ -114,49 +116,37 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
     chainId: 42220,
     chainName: 'Celo Mainnet',
     swapRouter02: '0x5615CDAb10dc425a742d643d949a7F474C01abc4',
-    quoterV2: '0x82825d0554fA07607d642cE7eC3369DD6AA9c384',
+    quoterV2: '0x82825d0554fA07f7FC52Ab63c961F330fdEFa8E8',
     nonfungiblePositionManager: '0x3d79EdAaBC0EaB6F08ED885C05Fc0B014290D95A',
     factory: '0xAfE208a311B21f13EF87E33A90049fC17A7acDEc',
     wethAddress: '0x471EcE3750Da237f93B8E339c536989b8978a438', // CELO
     defaultStablecoinAddress: '0x765DE816845861e75A25fCA122bb6898B8B1282a', // cUSD
     defaultStablecoinSymbol: 'cUSD',
-    permit2: PERMIT2_ADDRESS,
-  },
-  // Blast (81457)
-  81457: {
-    chainId: 81457,
-    chainName: 'Blast',
-    swapRouter02: '0x549Fe52140aF3A9FF8F3d3215802BCe45D33e089',
-    quoterV2: '0x198EF79F1F515F02dFE9e3115e9F807830589344',
-    nonfungiblePositionManager: '0xB218e4f7cdc4FF2746481283B462b88D82aAfaEc',
-    factory: '0x792EdAdE80af5fC680d96a2eD80A44247D1AF6Fd',
-    wethAddress: '0x4300000000000000000000000000000000000004',
-    defaultStablecoinAddress: '0x4300000000000000000000000000000000000003', // USDB
-    defaultStablecoinSymbol: 'USDB',
+    nativeErc20: '0x471EcE3750Da237f93B8E339c536989b8978a438',
     permit2: PERMIT2_ADDRESS,
   },
   // Zora (7777777)
   7777777: {
     chainId: 7777777,
     chainName: 'Zora',
-    swapRouter02: '0x7De2a8D081D005aA8276fF76e5e8e82aFfBf94C1',
-    quoterV2: '0x198EF79F1F515F02dFE9e3115e9F807830589344',
-    nonfungiblePositionManager: '0x43d3E4F4202359d95F4ad4519967265B54d2042C',
-    factory: '0x7145e178C49BEa5035E881a4a7536868670A88D1',
+    swapRouter02: '0x7De04c96BE5159c3b5CeffC82aa176dc81281557',
+    quoterV2: '0x11867e1b3348F3ce4FcC170BC5af3d23E07E64Df',
+    nonfungiblePositionManager: '0xbC91e8DfA3fF18De43853372A3d7dfe585137D78',
+    factory: '0x7145F8aeef1f6510E92164038E1B6F8cB2c42Cbb',
     wethAddress: '0x4200000000000000000000000000000000000006',
-    defaultStablecoinAddress: '0x4200000000000000000000000000000000000006',
-    defaultStablecoinSymbol: 'WETH',
+    defaultStablecoinAddress: '0xCccCCccc7021b32EBb4e8C08314bD62F7c653EC4',
+    defaultStablecoinSymbol: 'USDC',
     permit2: PERMIT2_ADDRESS,
   },
   // ZKsync Era (324)
   324: {
     chainId: 324,
     chainName: 'ZKsync Era',
-    swapRouter02: '0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E',
-    quoterV2: '0xEd1f6473345F45b75F8179591dd5bA1888cf2FB3',
-    nonfungiblePositionManager: '0x1238536071E1c677A632429e3655c799b22cDA52',
-    factory: '0x8FdA91136b6F0945952f36BE6B03348C9E9bB373',
-    wethAddress: '0x5AEa5775959fBE2537233048360914357177f25c',
+    swapRouter02: '0x99c56385daBCE3E81d8499d0b8d0257aBC07E8A3',
+    quoterV2: '0x8Cb537fc92E26d8EBBb760E632c95484b6Ea3e28',
+    nonfungiblePositionManager: '0x0616e5762c1E7Dc3723c50663dF10a162D690a86',
+    factory: '0x8FdA5a7a8dCA67BBcDd10F02Fa0649A937215422',
+    wethAddress: '0x5AEa5775959fBC2557Cc8789bC1bf90A239D9a91',
     defaultStablecoinAddress: '0x1d17CBcF0D6D143135aE902365D2E5e2A16538D4', // USDC
     defaultStablecoinSymbol: 'USDC',
     permit2: PERMIT2_ADDRESS,
@@ -165,10 +155,10 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
   480: {
     chainId: 480,
     chainName: 'World Chain',
-    swapRouter02: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
-    quoterV2: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
-    nonfungiblePositionManager: '0xC36442b4a4522E871399CD717aBDD847Ab11FE88',
-    factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+    swapRouter02: '0x091AD9e2e6e5eD44c1c66dB50e49A601F9f36cF6',
+    quoterV2: '0x10158D43e6cc414deE1Bd1eB0EfC6a5cBCfF244c',
+    nonfungiblePositionManager: '0xec12a9F9a09f50550686363766Cc153D03c27b5e',
+    factory: '0x7a5028BDa40e7B173C278C5342087826455ea25a',
     wethAddress: '0x4200000000000000000000000000000000000006',
     defaultStablecoinAddress: '0x79A02482A880bCE3F13e09Da970dC34db4CD24d1', // USDC
     defaultStablecoinSymbol: 'USDC',
@@ -178,10 +168,10 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
   130: {
     chainId: 130,
     chainName: 'Unichain Mainnet',
-    swapRouter02: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
-    quoterV2: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
-    nonfungiblePositionManager: '0xC36442b4a4522E871399CD717aBDD847Ab11FE88',
-    factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
+    swapRouter02: '0x73855d06de49d0fe4a9c42636ba96c62da12ff9c',
+    quoterV2: '0x385a5cf5f83e99f7bb2852b6a19c3538b9fa7658',
+    nonfungiblePositionManager: '0x943e6e07a7e8e791dafc44083e54041d743c46e9',
+    factory: '0x1f98400000000000000000000000000000000003',
     wethAddress: '0x4200000000000000000000000000000000000006',
     defaultStablecoinAddress: '0x078D782b760474a361dDA0AF3839290b0EF57AD6', // USDC
     defaultStablecoinSymbol: 'USDC',
@@ -194,7 +184,7 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
     swapRouter02: '0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E',
     quoterV2: '0xEd1f6473345F45b75F8179591dd5bA1888cf2FB3',
     nonfungiblePositionManager: '0x1238536071E1c677A632429e3655c799b22cDA52',
-    factory: '0x0227628f3F023674B2267139662a91a4d1DE40b5',
+    factory: '0x0227628f3F023bb0B980b67D528571c95c6DaC1c',
     wethAddress: '0xfff9976782d46cc05630d1f6ebab18b2324d6b14',
     defaultStablecoinAddress: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238',
     defaultStablecoinSymbol: 'USDC',
@@ -243,10 +233,10 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
   1301: {
     chainId: 1301,
     chainName: 'Unichain Sepolia',
-    swapRouter02: '0xf76A54B9d885E4e24D7B38b2488a08d6c8b935d8',
-    quoterV2: '0xEd1f6473345F45b75F8179591dd5bA1888cf2FB3',
-    nonfungiblePositionManager: '0x1238536071E1c677A632429e3655c799b22cDA52',
-    factory: '0x0227628f3F023674B2267139662a91a4d1DE40b5',
+    swapRouter02: '0xd1AAE39293221B77B0C71fBD6dCb7Ea29Bb5B166',
+    quoterV2: '0x6Dd37329A1A225a6Fca658265D460423DCafBF89',
+    nonfungiblePositionManager: '0xB7F724d6dDDFd008eFf5cc2834edDE5F9eF0d075',
+    factory: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
     wethAddress: '0x4200000000000000000000000000000000000006',
     defaultStablecoinAddress: '0x31d0220469e10c4E71834a79b1f276d740d3768F',
     defaultStablecoinSymbol: 'USDC',
@@ -269,26 +259,14 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
   5042: {
     chainId: 5042,
     chainName: 'Arc Mainnet',
-    swapRouter02: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
-    quoterV2: '0x61fFE014bA17989E743c5F6cB21bF9697530B21e',
-    nonfungiblePositionManager: '0x6049c9a0e26405C0985f9E3685C87d0aE917f82B',
-    factory: '0xc481038c013fe96f38ce7a2dc417b2b1b78b16a4',
+    swapRouter02: '0x53bf6b0684ec7ef91e1387da3d1a1769bc5a6f77',
+    quoterV2: '0x7dfd4f31be6814d2906bde155c3e1b146eac1468',
+    nonfungiblePositionManager: '0x39654a85a4c05127f5fd6ed22caec077a0fb1377',
+    factory: '0xf0db7b58379503491d857db50ac9ece64c653918',
     wethAddress: '0x3600000000000000000000000000000000000000', // Arc ERC-20 USDC System Contract
     defaultStablecoinAddress: '0x3600000000000000000000000000000000000000',
     defaultStablecoinSymbol: 'USDC',
-    permit2: PERMIT2_ADDRESS,
-  },
-  // Arc Testnet (5042002)
-  5042002: {
-    chainId: 5042002,
-    chainName: 'Arc Testnet',
-    swapRouter02: '0xF0B95C36d907441c5936D4c14ff7610957A6d926',
-    quoterV2: '0x7788cb9e1Dba291623c51f10A2f3fd199676202f',
-    nonfungiblePositionManager: '0xf72BcA1af1F50C133Ea5211c60c479045A7e5106',
-    factory: '0xE9348e3e3c17D721575e294BE271BCD11028809e',
-    wethAddress: '0x3600000000000000000000000000000000000000', // Arc ERC-20 USDC System Contract
-    defaultStablecoinAddress: '0x3600000000000000000000000000000000000000',
-    defaultStablecoinSymbol: 'USDC',
+    nativeErc20: '0x3600000000000000000000000000000000000000',
     permit2: PERMIT2_ADDRESS,
   },
 };

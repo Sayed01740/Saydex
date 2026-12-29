@@ -475,8 +475,6 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
                           <span>Chain #{chain.id}</span>
                           <span>•</span>
                           <span>{chain.nativeCurrency.symbol}</span>
-                          <span>•</span>
-                          <span className="text-[var(--text-secondary)]">{chain.gasPriceGwei} gwei</span>
                         </div>
                       </div>
                     </div>

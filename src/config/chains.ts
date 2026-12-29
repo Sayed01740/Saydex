@@ -36,7 +36,7 @@ export const mainnet = defineChain({
       http: [
         'https://cloudflare-eth.com',
         'https://ethereum-rpc.publicnode.com',
-        'https://1rpc.io/eth',
+        'https://mainnet.gateway.tenderly.co',
       ],
     },
     public: {
@@ -80,7 +80,6 @@ export const arbitrum = defineChain({
       http: [
         'https://arb1.arbitrum.io/rpc',
         'https://arbitrum-one-rpc.publicnode.com',
-        'https://1rpc.io/arb',
       ],
     },
     public: {
@@ -118,7 +117,7 @@ export const base = defineChain({
       http: [
         'https://mainnet.base.org',
         'https://base-rpc.publicnode.com',
-        'https://1rpc.io/base',
+        'https://base.gateway.tenderly.co',
       ],
     },
     public: {
@@ -192,7 +191,7 @@ export const polygon = defineChain({
     default: {
       http: [
         'https://polygon-bor-rpc.publicnode.com',
-        'https://1rpc.io/matic',
+        'https://polygon.gateway.tenderly.co',
       ],
     },
     public: {
@@ -228,7 +227,7 @@ export const avalanche = defineChain({
       http: [
         'https://api.avax.network/ext/bc/C/rpc',
         'https://avalanche-c-chain-rpc.publicnode.com',
-        'https://1rpc.io/avax/c',
+        'https://avalanche.gateway.tenderly.co',
       ],
     },
     public: {
@@ -265,7 +264,6 @@ export const sepolia = defineChain({
       http: [
         ...(getAlchemyRpc('eth-sepolia') ? [getAlchemyRpc('eth-sepolia')!] : []),
         'https://ethereum-sepolia-rpc.publicnode.com',
-        'https://1rpc.io/sepolia',
       ],
     },
     public: {
@@ -411,7 +409,7 @@ export const bsc = defineChain({
       http: [
         'https://bsc-dataseed.binance.org',
         'https://bsc-rpc.publicnode.com',
-        'https://1rpc.io/bnb',
+        'https://bsc-dataseed1.bnbchain.org',
       ],
     },
     public: {
@@ -468,7 +466,7 @@ export const celo = defineChain({
   nativeCurrency: { name: 'CELO', symbol: 'CELO', decimals: 18 },
   rpcUrl: 'https://forno.celo.org',
   rpcUrls: {
-    default: { http: ['https://forno.celo.org', 'https://rpc.ankr.com/celo', 'https://1rpc.io/celo'] },
+    default: { http: ['https://forno.celo.org', 'https://rpc.ankr.com/celo', 'https://celo-rpc.publicnode.com'] },
     public: { http: ['https://forno.celo.org', 'https://rpc.ankr.com/celo'] },
   },
   blockExplorerUrl: 'https://celoscan.io',
@@ -546,7 +544,7 @@ export const zksync = defineChain({
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
   rpcUrl: 'https://mainnet.era.zksync.io',
   rpcUrls: {
-    default: { http: ['https://mainnet.era.zksync.io', 'https://1rpc.io/zksync2-era'] },
+    default: { http: ['https://mainnet.era.zksync.io'] },
     public: { http: ['https://mainnet.era.zksync.io'] },
   },
   blockExplorerUrl: 'https://era.zksync.network',

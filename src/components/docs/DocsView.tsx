@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
+import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { BrandHero, BrandLogo } from '../common/BrandLogo';
 import {
   BookOpen,
@@ -43,7 +44,6 @@ type DocSectionId =
   | 'liquidity-v3'
   | 'fee-tiers'
   | 'contracts'
-  | 'universal-router'
   | 'security'
   | 'faq';
 
@@ -83,12 +83,12 @@ const DOC_CATEGORIES: DocNavCategory[] = [
       {
         id: 'swaps',
         title: 'Swap Routing & Invariants',
-        description: 'Quoter v2 heuristics, multi-hop splits, and slippage bounds',
+        description: 'QuoterV2 quotes, one and two pool routes, and slippage bounds',
       },
       {
         id: 'limit-orders',
-        title: 'Off-Chain Limit Orders',
-        description: 'EIP-712 structured digest signing and settlement mechanics',
+        title: 'Price Targets',
+        description: 'How the Limit tab watches a price and what it does not do',
       },
     ],
   },
@@ -113,17 +113,12 @@ const DOC_CATEGORIES: DocNavCategory[] = [
       {
         id: 'contracts',
         title: 'Core & Periphery Addresses',
-        description: 'Factory, SwapRouter02, PositionManager, and Universal Router',
-      },
-      {
-        id: 'universal-router',
-        title: 'Universal Router & Permit2',
-        description: 'Command stream bytecode, Permit2 allowance transfer, and execution',
+        description: 'Factory, SwapRouter02, QuoterV2 and PositionManager',
       },
       {
         id: 'security',
         title: 'Security & Threat Model',
-        description: 'Reentrancy protection, MEV mitigation, and private RPC relays',
+        description: 'What protects a trade, and which risks remain',
       },
     ],
   },
@@ -142,6 +137,7 @@ const DOC_CATEGORIES: DocNavCategory[] = [
 export const DocsView: React.FC = () => {
   const { setActiveView } = useProtocol();
   const { selectedChain } = useWallet();
+  const uniswap = getUniswapV3Deployment(selectedChain.id);
   const [activeDoc, setActiveDoc] = useState<DocSectionId>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -203,7 +199,7 @@ export const DocsView: React.FC = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-2xl mx-auto leading-relaxed">
-              Complete architectural guide, smart contract specifications, concentrated liquidity mathematics, and Universal Router execution mechanics across EVM chains.
+              Complete architectural guide, smart contract specifications, and concentrated liquidity mathematics across EVM chains.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -251,7 +247,7 @@ export const DocsView: React.FC = () => {
                   <ArrowRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-[var(--primary)]" />
                 </h2>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  Deterministic path evaluation via QuoterV2, sub-graph pool traversal, and atomic multi-hop swap settlement with strict slippage ceilings.
+                  Deterministic path evaluation via QuoterV2 and atomic swap settlement through one or two pools with strict slippage ceilings.
                 </p>
                 <ul className="space-y-1.5 text-xs text-[var(--text-tertiary)] pt-2 border-t border-[var(--border-subtle)] font-mono">
                   <li className="flex items-center gap-2">
@@ -264,7 +260,7 @@ export const DocsView: React.FC = () => {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)]" />
-                    <span>Private RPC relay dispatch</span>
+                    <span>Simulated before your wallet opens</span>
                   </li>
                 </ul>
               </div>
@@ -326,11 +322,11 @@ export const DocsView: React.FC = () => {
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                    <span>Universal Router (0x3fC9...7FAD)</span>
+                    <span>SwapRouter02 and QuoterV2</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                    <span>Permit2 (0x0000...0001)</span>
+                    <span>NonfungiblePositionManager</span>
                   </li>
                 </ul>
               </div>
@@ -486,7 +482,7 @@ export const DocsView: React.FC = () => {
                       <span>Non-Custodial Design Properties</span>
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      Core pool contracts hold deposited reserves in isolation. All liquidity minting, burns, and swap transfers are executed via verified immutable contracts (<code className="font-mono text-[var(--primary)]">UniswapV3Pool</code>) where tokens can only be transferred with cryptographic approvals (<code className="font-mono text-[var(--primary)]">IERC20.permit</code>, <code className="font-mono text-[var(--primary)]">Permit2</code>, or <code className="font-mono text-[var(--primary)]">IERC20.approve</code>) signed by the asset owner.
+                      Core pool contracts hold deposited reserves in isolation. All liquidity minting, burns, and swap transfers are executed via verified immutable contracts (<code className="font-mono text-[var(--primary)]">UniswapV3Pool</code>) where tokens can only be transferred after the owner has approved it (<code className="font-mono text-[var(--primary)]">IERC20.approve</code>).
                     </p>
                   </div>
 
@@ -497,10 +493,9 @@ export const DocsView: React.FC = () => {
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] font-mono text-xs text-[var(--text-secondary)] overflow-x-auto leading-relaxed">
                       <pre>{`[User Wallet / EIP-1193]
          │
-         ├─── (EIP-712 Signature / Gasless) ───► [Permit2 (0x000000000022D473030F116dDEE9F6B43aC78BA3)]
-         │                                                      │
-         ▼                                                      ▼
-[Universal Router (0x3fC9...7FAD)] ──────────────► [AllowanceTransfer]
+         ├─── approve(exact amount) ───► [Token you pay with]
+         ▼
+[Uniswap SwapRouter02]
          │
          ├──► [Uniswap V3 Pool A (0.05%)] ───► swap() -> sqrtPriceLimitX96
          │
@@ -553,7 +548,7 @@ export const DocsView: React.FC = () => {
                         <span>Token Allowance Authorization</span>
                       </div>
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed pl-7">
-                        If input token is not native gas token (ETH/BNB/POL), the router checks <code className="font-mono text-[var(--text-primary)]">allowance(owner, routerAddress)</code>. For Universal Router interactions, Permit2 EIP-712 signatures are preferred to eliminate initial gas approvals.
+                        If input token is not native gas token (ETH/BNB/POL), the router checks <code className="font-mono text-[var(--text-primary)]">allowance(owner, routerAddress)</code>. If it is too low, your wallet is asked to approve this exact amount, never an unlimited one.
                       </p>
                     </div>
 
@@ -707,7 +702,7 @@ export const DocsView: React.FC = () => {
                   </div>
 
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    SAYDEX queries liquidity pools across fee tiers to synthesize minimal price-impact routes. For single pairs with fragmented depth, paths may split across multi-hop intermediaries (e.g. USDC → WETH → UNI).
+                    SAYDEX asks Uniswap's QuoterV2 for the result of every fee tier of a pair, and of routes through one token in between (e.g. USDC → WETH → UNI). It uses the one that pays the most. A trade is not split over several routes.
                   </p>
 
                   <div className="space-y-4">
@@ -728,10 +723,10 @@ export const DocsView: React.FC = () => {
 
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
                       <h3 className="text-sm font-bold text-[var(--text-primary)] font-mono">
-                        MEV Protection via Private RPC Relays
+                        Sandwich Attacks
                       </h3>
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                        Transactions submitted to public mempools are subject to maximal extractable value (MEV) attacks, including sandwich bundles where searchers front-run and back-run user transactions. When MEV Protection is enabled, SAYDEX sends transactions to private block builders (Flashbots Protect, MEV-Blocker), bypassing the public mempool entirely.
+                        Transactions wait in public before they are confirmed, so a bot can trade just before and after yours to worsen your price. Saydex does not hide transactions from them. Your protection is the minimum amount: if the swap would pay less, it does not go through. A lower slippage tolerance leaves a bot less to take.
                       </p>
                     </div>
                   </div>
@@ -740,44 +735,17 @@ export const DocsView: React.FC = () => {
 
               {activeDoc === 'limit-orders' && (
                 <div className="space-y-6">
-                  <div className="space-y-2">
-                    <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
-                      Off-Chain Settlement
-                    </span>
-                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
-                      Off-Chain Signed Limit Orders
-                    </h1>
-                  </div>
-
+                  <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">Price Targets</h1>
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    Limit orders on SAYDEX use EIP-712 structured message signatures. Makers define executable parameters off-chain without broadcasting a stateful transaction or paying initial gas.
+                    On the Limit tab you choose a price. Saydex watches it and tells you when the market gets there. Then you open the swap, see a fresh quote and confirm it in your wallet.
                   </p>
-
-                  <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-3">
-                    <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase">Order Lifecycle</span>
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-                      <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
-                        <strong className="text-[var(--text-primary)] font-mono block">1. Quote</strong>
-                        <span className="text-[var(--text-secondary)]">Specify limit price and order expiry deadline.</span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
-                        <strong className="text-[var(--text-primary)] font-mono block">2. EIP-712</strong>
-                        <span className="text-[var(--text-secondary)]">Sign structured typed digest in wallet. Zero gas.</span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
-                        <strong className="text-[var(--text-primary)] font-mono block">3. Relayer</strong>
-                        <span className="text-[var(--text-secondary)]">Orderbook indexer monitors on-chain pool spot price.</span>
-                      </div>
-                      <div className="p-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-1">
-                        <strong className="text-[var(--text-primary)] font-mono block">4. Settle</strong>
-                        <span className="text-[var(--text-secondary)]">Executor submits on-chain batch fill when price cross occurs.</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 font-mono text-xs">
-                    <span className="text-[var(--text-tertiary)] uppercase text-[11px] font-bold">EIP-712 Order TypeHash</span>
-                    <pre className="text-[var(--text-primary)] overflow-x-auto">{`keccak256("LimitOrder(address maker,address tokenIn,address tokenOut,uint256 amountIn,uint256 minAmountOut,uint256 deadline,uint256 nonce)")`}</pre>
+                  <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">What it does not do</h3>
+                    <ul className="list-disc pl-5 space-y-1.5 text-xs text-[var(--text-secondary)] leading-relaxed">
+                      <li>It is not an automatic order. Nothing is traded until you confirm.</li>
+                      <li>The price is only watched while Saydex is open in your browser.</li>
+                      <li>The price can move again before you confirm, so the quote may differ from your target.</li>
+                    </ul>
                   </div>
                 </div>
               )}
@@ -913,7 +881,7 @@ export const DocsView: React.FC = () => {
                   </div>
 
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    SAYDEX interacts with battle-tested CREATE2 deterministic contract deployments identical across Ethereum, Arbitrum, Base, Optimism, Polygon PoS, and BSC:
+                    SAYDEX sends trades to Uniswap's own V3 contracts. The addresses differ from network to network, so check the ones for the network you use:
                   </p>
 
                   <div className="space-y-6">
@@ -1020,29 +988,21 @@ export const DocsView: React.FC = () => {
 
                     <div className="pt-4 border-t border-[var(--border-subtle)]">
                       <h3 className="text-sm font-bold text-[var(--text-primary)] font-mono uppercase tracking-wider mb-2">
-                        Universal Multi-Chain Deployments (Ethereum, Arbitrum, Base, Optimism)
+                        Uniswap V3 on {selectedChain.name}
                       </h3>
                       <div className="space-y-3">
-                        {[
-                          {
-                            name: 'Uniswap V3 Factory',
-                            role: 'Deploys pools, tracks state, sets default fee tier protocols',
-                            address: '0x1F98431c8aD98523631AE4a59f267346ea31F984',
-                            id: 'v3-factory',
-                          },
-                          {
-                            name: 'SwapRouter02',
-                            role: 'Standard peripheral router executing exactInputSingle and multi-hop paths',
-                            address: '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45',
-                            id: 'swap-router-02',
-                          },
-                          {
-                            name: 'Universal Router (V4 Pipeline)',
-                            role: 'Command-stream multi-protocol executor integrated with Permit2',
-                            address: '0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD',
-                            id: 'universal-router',
-                          },
-                        ].map((c) => (
+                        {!uniswap && (
+                          <p className="text-xs text-[var(--text-secondary)]">Saydex cannot swap on this network yet. Choose another one at the top.</p>
+                        )}
+                        {(uniswap
+                          ? [
+                              { name: 'Uniswap V3 Factory', role: 'Creates pools and knows where each one is', address: uniswap.factory, id: 'v3-factory' },
+                              { name: 'SwapRouter02', role: 'Carries out swaps', address: uniswap.swapRouter02, id: 'swap-router-02' },
+                              { name: 'QuoterV2', role: 'Works out what a swap would pay', address: uniswap.quoterV2, id: 'quoter-v2' },
+                              { name: 'NonfungiblePositionManager', role: 'Opens, holds and closes liquidity positions', address: uniswap.nonfungiblePositionManager, id: 'position-manager' },
+                            ]
+                          : []
+                        ).map((c) => (
                           <div
                             key={c.id}
                             className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-1.5"
@@ -1076,86 +1036,6 @@ export const DocsView: React.FC = () => {
                 </div>
               )}
 
-              {activeDoc === 'universal-router' && (
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <span className="text-xs font-mono font-bold text-[var(--primary)] uppercase tracking-wider">
-                      Execution Bytecode
-                    </span>
-                    <h1 className="text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
-                      Universal Router & Permit2 Specification
-                    </h1>
-                  </div>
-
-                  <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    Universal Router executes sequential commands packed as single-byte opcodes within a <code className="font-mono text-[var(--primary)]">bytes commands</code> payload, paired with an array of ABI-encoded parameter bytes.
-                  </p>
-
-                  <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-3">
-                    <h3 className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase">
-                      Universal Router Command Opcode Suite
-                    </h3>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] text-[var(--text-secondary)]">
-                          <tr>
-                            <th className="p-2">Opcode</th>
-                            <th className="p-2">Command Identifier</th>
-                            <th className="p-2">Description</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
-                          <tr>
-                            <td className="p-2 text-[var(--primary)] font-bold">0x00</td>
-                            <td className="p-2">V3_SWAP_EXACT_IN</td>
-                            <td className="p-2 font-sans">Performs exact input single or multi-hop swap on Uniswap V3</td>
-                          </tr>
-                          <tr>
-                            <td className="p-2 text-[var(--primary)] font-bold">0x01</td>
-                            <td className="p-2">V3_SWAP_EXACT_OUT</td>
-                            <td className="p-2 font-sans">Performs exact output swap on Uniswap V3</td>
-                          </tr>
-                          <tr>
-                            <td className="p-2 text-[var(--primary)] font-bold">0x04</td>
-                            <td className="p-2">SWEEP</td>
-                            <td className="p-2 font-sans">Sweeps leftover token balances from the router to the recipient</td>
-                          </tr>
-                          <tr>
-                            <td className="p-2 text-[var(--primary)] font-bold">0x08</td>
-                            <td className="p-2">V2_SWAP_EXACT_IN</td>
-                            <td className="p-2 font-sans">Executes swaps through legacy constant product pools</td>
-                          </tr>
-                          <tr>
-                            <td className="p-2 text-[var(--primary)] font-bold">0x0a</td>
-                            <td className="p-2">PERMIT2_PERMIT</td>
-                            <td className="p-2 font-sans">Consumes an off-chain EIP-712 Permit2 signature</td>
-                          </tr>
-                          <tr>
-                            <td className="p-2 text-[var(--primary)] font-bold">0x0b</td>
-                            <td className="p-2">WRAP_ETH</td>
-                            <td className="p-2 font-sans">Wraps native ETH sent in msg.value into WETH</td>
-                          </tr>
-                          <tr>
-                            <td className="p-2 text-[var(--primary)] font-bold">0x0c</td>
-                            <td className="p-2">UNWRAP_WETH</td>
-                            <td className="p-2 font-sans">Unwraps router WETH balance and transfers native ETH to recipient</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 font-mono text-xs">
-                    <span className="text-[var(--text-tertiary)] uppercase text-[11px] font-bold">Router Solidity Interface</span>
-                    <pre className="text-[var(--text-primary)] overflow-x-auto">{`function execute(
-    bytes calldata commands,
-    bytes[] calldata inputs,
-    uint256 deadline
-) external payable;`}</pre>
-                  </div>
-                </div>
-              )}
-
               {activeDoc === 'security' && (
                 <div className="space-y-6">
                   <div className="space-y-2">
@@ -1168,7 +1048,7 @@ export const DocsView: React.FC = () => {
                   </div>
 
                   <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                    SAYDEX prioritizes non-custodial asset isolation and defense-in-depth across front-end relays and on-chain contract executions.
+                    SAYDEX never holds your funds. Swaps and deposits go from your wallet to Uniswap's contracts, bridge transfers to Relay's. Saydex itself has not been audited.
                   </p>
 
                   <div className="space-y-4">
@@ -1185,20 +1065,20 @@ export const DocsView: React.FC = () => {
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
                       <h3 className="text-sm font-bold text-[var(--text-primary)] font-mono flex items-center gap-2">
                         <ShieldCheck className="w-4 h-4 text-blue-400" />
-                        <span>Permit2 Expiration Windows</span>
+                        <span>Exact Approvals</span>
                       </h3>
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                        Unlike traditional infinite token approvals (<code className="font-mono text-[var(--text-primary)]">type(uint256).max</code>) that persist indefinitely, Permit2 permits enforce an explicit expiration timestamp (<code className="font-mono text-[var(--text-primary)]">deadline</code>) and single-use nonces, mitigating token allowance drain risks.
+                        Saydex asks you to approve only the amount you are about to use. After the trade nothing is left for the contract to take.
                       </p>
                     </div>
 
                     <div className="p-4 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">
                       <h3 className="text-sm font-bold text-[var(--text-primary)] font-mono flex items-center gap-2">
                         <Cpu className="w-4 h-4 text-blue-400" />
-                        <span>Direct-to-Builder MEV Shielding</span>
+                        <span>Public Transactions</span>
                       </h3>
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                        When enabled, transactions avoid mempool listening nodes by relaying transactions over bundle RPCs directly to verified block builders (Flashbots / Titan / BeaverBuild), neutralizing predatory front-running and sandwich attacks.
+                        Your wallet sends each transaction to the public network. Saydex has no private route around it, so keep slippage low, above all on large trades.
                       </p>
                     </div>
                   </div>
@@ -1227,7 +1107,7 @@ export const DocsView: React.FC = () => {
                         <span className="text-[11px] text-[var(--text-tertiary)]">Slippage Limit Exceeded</span>
                       </div>
                       <p className="text-[var(--text-secondary)] font-sans text-xs">
-                        The pool price moved outside your configured slippage ceiling before block inclusion. Solution: Increase slippage tolerance from 0.5% to 1.0% in Settings or enable MEV Protection to avoid price manipulation.
+                        The pool price moved outside your configured slippage ceiling before block inclusion. Solution: Get a new quote, trade a smaller amount, or raise the slippage tolerance a little in Settings.
                       </p>
                     </div>
 
@@ -1253,11 +1133,11 @@ export const DocsView: React.FC = () => {
 
                     <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-1">
                       <div className="flex items-center justify-between">
-                        <strong className="text-rose-400 font-bold">EXPIRED / SignatureExpired</strong>
-                        <span className="text-[11px] text-[var(--text-tertiary)]">Permit2 Deadline Reached</span>
+                        <strong className="text-rose-400 font-bold">Transaction too old</strong>
+                        <span className="text-[11px] text-[var(--text-tertiary)]">Deadline reached</span>
                       </div>
                       <p className="text-[var(--text-secondary)] font-sans text-xs">
-                        The EIP-712 Permit2 cryptographic signature expired before transaction inclusion on-chain. Solution: Re-sign the prompt with a refreshed timestamp.
+                        The transaction took longer than its deadline to be confirmed. Nothing was traded. Solution: Get a new quote and confirm it sooner.
                       </p>
                     </div>
                   </div>

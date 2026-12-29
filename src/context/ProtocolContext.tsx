@@ -1,4 +1,3 @@
-import { marketRate } from '../utils/format';
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Token,
@@ -17,7 +16,7 @@ import {
   Permit2EIP712Signature,
   UniversalRouterExecutionResult,
 } from '../types/universalRouter';
-import { TOKENS, MOCK_POOLS, MOCK_USER_POSITIONS, MOCK_TRANSACTIONS, MOCK_LAUNCHPAD } from '../data/mockData';
+import { TOKENS, MOCK_LAUNCHPAD } from '../data/mockData';
 import {
   INITIAL_TOKEN_JARS,
   INITIAL_FEE_ADAPTERS,
@@ -35,6 +34,12 @@ import { walletLogger } from '../utils/walletLogger';
 import { useWallet } from './WalletContext';
 import { poolService } from '../services/poolService';
 import { livePriceService } from '../services/livePriceService';
+import { marketRate } from '../utils/format';
+import { liquidityService, OnChainPosition } from '../services/liquidityService';
+import { getUniswapV3Deployment } from '../config/uniswapV3Contracts';
+import { rpcProviderWrapper } from '../utils/rpcProviderWrapper';
+import { formatUnits } from '../utils/evm';
+import { priceFromSqrt, sqrtRatioAtTick } from '../utils/v3Math';
 
 export interface ToastMessage {
   id: string;
@@ -186,9 +191,10 @@ interface ProtocolContextType {
   clearTransactions: () => void;
   addToast: (toast: Omit<ToastMessage, 'id'>) => void;
   removeToast: (id: string) => void;
-  addPosition: (pos: Omit<UserPosition, 'id' | 'createdAt'> & { customId?: string }) => void;
-  removePosition: (positionId: string) => void;
-  claimPositionFees: (positionId: string) => void;
+  positionsStatus: 'idle' | 'loading' | 'ready' | 'error';
+  /** The wallet holds positions that are not in `userPositions`. */
+  positionsIncomplete: boolean;
+  refreshPositions: () => Promise<void>;
   participateInLaunchpad: (projectId: string, amountUSD: number) => void;
   addPriceAlert: (alert: Omit<PriceAlert, 'id' | 'createdAt' | 'status'>) => void;
   removePriceAlert: (id: string) => void;
@@ -198,15 +204,38 @@ interface ProtocolContextType {
   addToken: (token: Token) => void;
   isLoadingPools: boolean;
   refreshPools: () => Promise<void>;
-  saveCustomPool: (pool: LiquidityPool) => void;
+  poolsError: boolean;
+}
+
+/** Values a position in dollars, using only tokens with a known market price. */
+function toUserPosition(p: OnChainPosition): UserPosition {
+  const usd = (raw: bigint, token: Token) =>
+    token.isVerified ? Number(formatUnits(raw, token.decimals)) * (livePriceService.getCachedPrice(token)?.priceUSD || 0) : 0;
+  const price = (tick: number) => priceFromSqrt(sqrtRatioAtTick(tick), p.token0.decimals, p.token1.decimals);
+  return {
+    id: p.id,
+    poolId: p.pool.address || '',
+    token0: p.token0,
+    token1: p.token1,
+    feeTier: p.fee as UserPosition['feeTier'],
+    priceMin: price(p.tickLower),
+    priceMax: price(p.tickUpper),
+    currentPrice: priceFromSqrt(p.pool.sqrtPrice, p.token0.decimals, p.token1.decimals),
+    inRange: p.pool.tick >= p.tickLower && p.pool.tick < p.tickUpper,
+    amount0: Number(formatUnits(p.amount0, p.token0.decimals)),
+    amount1: Number(formatUnits(p.amount1, p.token1.decimals)),
+    unclaimedFeesUSD: usd(p.fees0, p.token0) + usd(p.fees1, p.token1),
+    totalValueUSD: usd(p.amount0, p.token0) + usd(p.amount1, p.token1),
+    onChain: p,
+  };
 }
 
 const ProtocolContext = createContext<ProtocolContextType | undefined>(undefined);
 
 export function ProtocolProvider({ children }: { children: React.ReactNode }) {
-  const { selectedChain, switchChain } = useWallet();
+  const { selectedChain, switchChain, address, isConnected } = useWallet();
   const [tokens, setTokens] = useState<Token[]>(() => livePriceService.enrichTokensWithLivePrices(TOKENS));
-  const [pools, setPools] = useState<LiquidityPool[]>(() => MOCK_POOLS.filter((p) => marketRate(p.token0, p.token1) > 0).map((p) => ({ ...p, isReference: true })));
+  const [pools, setPools] = useState<LiquidityPool[]>([]);
   const [isLoadingPools, setIsLoadingPools] = useState(false);
 
   // Real-time live token price synchronization across all chains
@@ -256,62 +285,58 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     };
   }, [selectedChain.id]);
 
-  // Dynamically load real pools when active chain changes
-  useEffect(() => {
-    let active = true;
-    const loadChainPools = async () => {
-      setIsLoadingPools(true);
-      try {
-        const live = await poolService.getPoolsForChain(selectedChain.id, false);
-        if (active && live && live.length > 0) {
-          setPools(live);
-        }
-      } catch (e) {
-        console.warn('Failed to load chain pools:', e);
-      } finally {
-        if (active) setIsLoadingPools(false);
-      }
-    };
-    loadChainPools();
-    return () => {
-      active = false;
-    };
-  }, [selectedChain.id]);
-
-  const refreshPools = async () => {
+  // Pools belong to one network, so the old list goes away as soon as the network changes.
+  const poolRequest = useRef(0);
+  const [poolsError, setPoolsError] = useState(false);
+  const loadPools = useCallback(async (chainId: number, fresh: boolean) => {
+    const request = ++poolRequest.current;
     setIsLoadingPools(true);
+    setPoolsError(false);
+    if (!fresh) setPools([]);
     try {
-      const live = await poolService.getPoolsForChain(selectedChain.id, true);
-      if (live && live.length > 0) {
-        setPools(live);
-      }
+      const live = await poolService.getPools(chainId, fresh);
+      if (request === poolRequest.current) setPools(live);
     } catch (e) {
-      console.warn('Failed to refresh pools:', e);
+      console.warn('Could not load pools:', e);
+      if (request === poolRequest.current) setPoolsError(true);
     } finally {
-      setIsLoadingPools(false);
+      if (request === poolRequest.current) setIsLoadingPools(false);
     }
-  };
+  }, []);
+  useEffect(() => {
+    void loadPools(selectedChain.id, false);
+  }, [selectedChain.id, loadPools]);
+  const refreshPools = () => loadPools(selectedChain.id, true);
 
-  const saveCustomPool = (pool: LiquidityPool) => {
-    poolService.saveCustomPool(pool);
-    setPools((prev) => {
-      const key = `${pool.chainId}_${pool.token0.symbol}_${pool.token1.symbol}_${pool.feeTier}`.toLowerCase();
-      const filtered = prev.filter(
-        (p) => `${p.chainId}_${p.token0.symbol}_${p.token1.symbol}_${p.feeTier}`.toLowerCase() !== key
-      );
-      return [pool, ...filtered];
-    });
-  };
-  const [userPositions, setUserPositions] = useState<UserPosition[]>(() => {
+  // Positions are read from the network, never from this browser's storage.
+  const positionRequest = useRef(0);
+  const [userPositions, setUserPositions] = useState<UserPosition[]>([]);
+  const [positionsStatus, setPositionsStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [positionsIncomplete, setPositionsIncomplete] = useState(false);
+  const refreshPositions = useCallback(async () => {
+    const request = ++positionRequest.current;
+    if (!isConnected || !address || !getUniswapV3Deployment(selectedChain.id)) {
+      setUserPositions([]);
+      setPositionsStatus('idle');
+      return;
+    }
+    setPositionsStatus('loading');
     try {
-      const saved = localStorage.getItem('unx_user_positions_v2');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch {}
-    return [];
-  });
+      const { positions, incomplete } = await liquidityService.loadPositions(selectedChain.id, address);
+      if (request !== positionRequest.current) return;
+      setUserPositions(positions.map(toUserPosition));
+      setPositionsIncomplete(incomplete);
+      setPositionsStatus('ready');
+    } catch (e) {
+      console.warn('Could not load positions:', e);
+      if (request === positionRequest.current) setPositionsStatus('error');
+    }
+  }, [isConnected, address, selectedChain.id]);
+  useEffect(() => {
+    setUserPositions([]);
+    void refreshPositions();
+  }, [refreshPositions]);
+
   const [targetTradeToken, setTargetTradeToken] = useState<Token | null>(null);
   const [transactions, setTransactions] = useState<ProtocolTransaction[]>(() => {
     try {
@@ -395,11 +420,6 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     slippageTolerance: 0.5,
     customSlippage: '',
     deadlineMinutes: 20,
-    mevProtection: true,
-    advancedMode: false,
-    autoRouter: true,
-    highGasAlert: false,
-    routingProtocol: 'v3',
   });
 
   const updateSettings = (newSettings: Partial<UserSettings>) => {
@@ -565,7 +585,7 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     details?: { blockNumber?: number; gasCostUSD?: number }
   ) => {
     const confirmedAt = Date.now();
-    const blockNum = details?.blockNumber || 19854210 + Math.floor(Math.random() * 50);
+    const blockNum = details?.blockNumber;
 
     setActiveTransaction((prev) => {
       if (!prev || prev.id !== txId) return prev;
@@ -597,12 +617,12 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     });
 
     playAlertChime();
-    walletLogger.info('TRANSACTION_LIFECYCLE', `Transaction [${txId}] CONFIRMED on Block #${blockNum}!`);
+    walletLogger.info('TRANSACTION_LIFECYCLE', `Transaction [${txId}] CONFIRMED${blockNum ? ` in block ${blockNum}` : ''}`);
 
     addToast({
       type: 'success',
       title: 'Transaction Confirmed',
-      description: `Mined in Block #${blockNum.toLocaleString()}. State updated.`,
+      description: blockNum ? `Included in block ${blockNum.toLocaleString()}.` : undefined,
     });
   };
 
@@ -791,6 +811,54 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
+  // Anything still waiting is checked against the network until there is a real answer, also after a reload.
+  // Bridge transfers are left out: the Bridge tab follows both of their networks itself.
+  const pendingRef = useRef<ProtocolTransaction[]>([]);
+  pendingRef.current = transactions.filter(
+    (t) =>
+      (t.status === 'pending' || t.status === 'signed') &&
+      t.type !== 'bridge' &&
+      t.chainId &&
+      /^0x[0-9a-f]{64}$/i.test(t.hash) &&
+      Date.now() - t.timestamp < 86_400_000
+  );
+  const hasPending = pendingRef.current.length > 0;
+  useEffect(() => {
+    if (!hasPending) return;
+    let busy = false;
+    const check = async () => {
+      if (busy) return;
+      busy = true;
+      for (const tx of pendingRef.current) {
+        const receipt = await rpcProviderWrapper.getTransactionReceipt(tx.chainId!, tx.hash).catch(() => null);
+        if (!receipt?.blockNumber) continue;
+        const ok = BigInt(receipt.status ?? 1) !== 0n;
+        setTransactions((prev) => {
+          const updated = prev.map((t) =>
+            t.hash === tx.hash
+              ? { ...t, status: ok ? ('confirmed' as const) : ('failed' as const), confirmedAt: Date.now(), blockNumber: Number(BigInt(receipt.blockNumber)) }
+              : t
+          );
+          try {
+            localStorage.setItem('unx_protocol_transactions_v2', JSON.stringify(updated.slice(0, 50)));
+          } catch {}
+          return updated;
+        });
+        if (ok) playAlertChime();
+        addToast({
+          type: ok ? 'success' : 'error',
+          title: ok ? 'Confirmed' : 'Failed on the network',
+          description: tx.title,
+          actionText: 'View on Explorer',
+          actionUrl: tx.explorerUrl,
+        });
+      }
+      busy = false;
+    };
+    const timer = setInterval(check, 4000);
+    return () => clearInterval(timer);
+  }, [hasPending]);
+
   const clearTransactions = () => {
     setTransactions([]);
     try {
@@ -812,61 +880,6 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
     if (token.chainId !== walletRef.current.chainId) void walletRef.current.switchChain(token.chainId);
   };
   const clearTradeToken = () => setTargetTradeToken(null);
-
-  const addPosition = (pos: Omit<UserPosition, 'id' | 'createdAt'> & { customId?: string }) => {
-    const newPos: UserPosition = {
-      ...pos,
-      id: pos.customId || `pos-${Date.now()}`,
-      createdAt: new Date().toISOString().split('T')[0],
-    };
-    setUserPositions((prev) => {
-      const updated = [newPos, ...prev];
-      try {
-        localStorage.setItem('unx_user_positions_v2', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-    addToast({
-      type: 'success',
-      title: 'Liquidity Position Minted',
-      description: `Concentrated range position created for ${pos.token0.symbol}/${pos.token1.symbol}`,
-    });
-  };
-
-  const removePosition = (positionId: string) => {
-    setUserPositions((prev) => {
-      const updated = prev.filter((p) => p.id !== positionId);
-      try {
-        localStorage.setItem('unx_user_positions_v2', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-    addToast({
-      type: 'info',
-      title: 'Liquidity Withdrawn',
-      description: 'Principal tokens and accrued fees returned to wallet.',
-    });
-  };
-
-  const claimPositionFees = (positionId: string) => {
-    setUserPositions((prev) => {
-      const updated = prev.map((p) => {
-        if (p.id === positionId) {
-          return { ...p, unclaimedFeesUSD: 0 };
-        }
-        return p;
-      });
-      try {
-        localStorage.setItem('unx_user_positions_v2', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-    addToast({
-      type: 'success',
-      title: 'Fees Harvested',
-      description: 'Unclaimed swap fee earnings collected to your wallet balance.',
-    });
-  };
 
   const participateInLaunchpad = (projectId: string, amountUSD: number) => {
     setLaunchpadProjects((prev) =>
@@ -1203,9 +1216,9 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
       clearTransactions,
       addToast,
       removeToast,
-      addPosition,
-      removePosition,
-      claimPositionFees,
+      positionsStatus,
+      positionsIncomplete,
+      refreshPositions,
       participateInLaunchpad,
       addPriceAlert,
       removePriceAlert,
@@ -1216,12 +1229,16 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
       addToken,
       isLoadingPools,
       refreshPools,
-      saveCustomPool,
+      poolsError,
     }),
     [
       tokens,
       pools,
       isLoadingPools,
+      poolsError,
+      positionsStatus,
+      positionsIncomplete,
+      refreshPositions,
       userPositions,
       transactions,
       activeTransaction,

@@ -97,11 +97,6 @@ export interface LiquidityPool {
   fees24hUSD: number;
   apr: number;
   currentPrice: number;
-  priceRangeMin: number;
-  priceRangeMax: number;
-  liquidityDistribution: { price: number; depth: number }[];
-  /** True when TVL and volume are built-in reference figures, not live market data. */
-  isReference?: boolean;
 }
 
 export interface UserPosition {
@@ -118,46 +113,8 @@ export interface UserPosition {
   amount1: number;
   unclaimedFeesUSD: number;
   totalValueUSD: number;
-  apr: number;
-  createdAt: string;
-}
-
-export interface RouteHopStep {
-  fromToken: string;
-  toToken: string;
-  protocol: string;
-  feeTier: string;
-  poolAddress: string;
-}
-
-export interface RouteHop {
-  protocol: string;
-  poolAddress: string;
-  percentage: number;
-  fromToken: string;
-  toToken: string;
-  feeTier: string;
-  intermediateTokens?: string[];
-  poolLiquidityUSD?: string;
-  hopSteps?: RouteHopStep[];
-}
-
-export interface SwapQuote {
-  tokenIn: Token;
-  tokenOut: Token;
-  amountIn: string;
-  amountOut: string;
-  amountOutMin: string;
-  executionPrice: number;
-  priceImpact: number;
-  networkFeeUSD: number;
-  routeHops: RouteHop[];
-  calldataHex: string;
-  guaranteedUntil: number;
-  mevProtected: boolean;
-  feeTier?: number;
-  quoteSource?: 'onchain_quoter' | 'fallback_math';
-  gasEstimate?: number;
+  /** The exact on-chain figures behind this position. */
+  onChain: import('../services/liquidityService').OnChainPosition;
 }
 
 export type TransactionLifecycleStage =
@@ -204,6 +161,44 @@ export interface ActiveTransactionMonitor {
   error?: string;
 }
 
+export interface RouteHopStep {
+  fromToken: string;
+  toToken: string;
+  protocol: string;
+  feeTier: string;
+  poolAddress: string;
+}
+
+export interface RouteHop {
+  protocol: string;
+  poolAddress: string;
+  percentage: number;
+  fromToken: string;
+  toToken: string;
+  feeTier: string;
+  intermediateTokens?: string[];
+  poolLiquidityUSD?: string;
+  hopSteps?: RouteHopStep[];
+}
+
+export interface SwapQuote {
+  tokenIn: Token;
+  tokenOut: Token;
+  amountIn: string;
+  amountOut: string;
+  amountOutMin: string;
+  executionPrice: number;
+  priceImpact: number;
+  networkFeeUSD: number;
+  routeHops: RouteHop[];
+  calldataHex: string;
+  guaranteedUntil: number;
+  mevProtected: boolean;
+  feeTier?: number;
+  quoteSource?: 'onchain_quoter' | 'fallback_math';
+  gasEstimate?: number;
+}
+
 export interface ProtocolTransaction {
   id: string;
   hash: string;
@@ -248,11 +243,6 @@ export interface UserSettings {
   slippageTolerance: number; // e.g. 0.1, 0.5, 1.0, or custom
   customSlippage: string;
   deadlineMinutes: number;
-  mevProtection: boolean;
-  advancedMode: boolean;
-  autoRouter: boolean;
-  highGasAlert: boolean;
-  routingProtocol?: 'v3' | 'v4'; // Uniswap V3 (SwapRouter02) vs Uniswap V4 (Universal Router + Permit2)
 }
 
 export interface PriceAlert {

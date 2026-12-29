@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatCompactUSD } from '../../utils/format';
 import { useProtocol } from '../../context/ProtocolContext';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar } from 'recharts';
 import { TokenIcon } from '../common/TokenIcon';
@@ -199,16 +200,16 @@ export const AnalyticsView: React.FC = () => {
                     </div>
                   </td>
                   <td className="py-3 px-4 text-right text-[var(--text-primary)]">
-                    ${(p.tvlUSD / 1000000).toFixed(1)}M
+                    {formatCompactUSD(p.tvlUSD)}
                   </td>
                   <td className="py-3 px-4 text-right font-bold text-[var(--text-primary)]">
-                    ${(p.volume24hUSD / 1000000).toFixed(1)}M
+                    {formatCompactUSD(p.volume24hUSD)}
                   </td>
                   <td className="py-3 px-4 text-right text-[var(--text-secondary)]">
-                    ${p.fees24hUSD.toLocaleString()}
+                    {formatCompactUSD(p.fees24hUSD)}
                   </td>
                   <td className="py-3 px-4 text-right font-bold text-[var(--success)]">
-                    {p.apr}%
+                    {p.apr ? `${p.apr.toFixed(1)}%` : '—'}
                   </td>
                 </tr>
               ))}

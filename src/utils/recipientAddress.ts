@@ -2,6 +2,8 @@
  * Checks a wallet address someone typed for another network. Funds sent to a wrong address are gone,
  * so anything that is not certainly a normal wallet address is refused.
  */
+import { hasValidChecksum } from './checksum';
+
 export type AddressKind = 'evm' | 'svm' | 'bvm';
 
 export type ParsedAddress = { address: string; error?: undefined } | { address?: undefined; error: string };
@@ -151,7 +153,8 @@ export function parseRecipient(kind: AddressKind, input: string): ParsedAddress 
   const text = input.trim();
   const isEvm = /^0x[0-9a-fA-F]{40}$/.test(text);
   if (kind === 'evm') {
-    return isEvm && !/^0x0{40}$/.test(text) ? { address: text } : { error: 'Enter a 0x wallet address.' };
+    if (!isEvm || /^0x0{40}$/.test(text)) return { error: 'Enter a 0x wallet address.' };
+    return hasValidChecksum(text) ? { address: text } : { error: 'This address has a typing mistake. Copy it again from the wallet.' };
   }
   const name = kind === 'svm' ? 'Solana' : 'Bitcoin';
   if (/^0x/i.test(text)) return { error: `This is an Ethereum style address. Enter a ${name} one.` };

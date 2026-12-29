@@ -194,7 +194,8 @@ interface WalletContextType {
     gas?: string;
     chainId?: number;
     title?: string;
-    forceSimulation?: boolean;
+    /** The account this was prepared for. Sending stops if the wallet has moved to another one. */
+    from?: string;
   }) => Promise<TransactionSignedEvent>;
   testWalletSignature: () => Promise<{ signature: string; isReal: boolean; signedAt: number }>;
   /** The connected extension's EIP-1193 provider, or null for watch-only and preview sessions. */
@@ -757,21 +758,14 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         sym = tokenOrSymbol.symbol.toUpperCase();
         // Check if native token
         const isNative =
-          !tokenOrSymbol.address ||
-          tokenOrSymbol.address === '0x0000000000000000000000000000000000000000' ||
-          sym === selectedChain.nativeCurrency.symbol.toUpperCase() ||
-          (sym === 'ETH' && [1, 42161, 8453, 10, 130].includes(targetChainId)) ||
-          (sym === 'POL' && targetChainId === 137) ||
-          (sym === 'BNB' && targetChainId === 56) ||
-          (sym === 'AVAX' && targetChainId === 43114) ||
-          (sym === 'SEP' && targetChainId === 11155111);
+          !tokenOrSymbol.address || tokenOrSymbol.address === '0x0000000000000000000000000000000000000000';
 
         if (isNative) {
           return chainSummaries[targetChainId]?.nativeBalance ?? (targetChainId === selectedChain.id ? ethBalance : 0);
         }
 
-        tokenKey = `${targetChainId}:${tokenOrSymbol.address.toLowerCase()}`;
-        symbolKey = `${targetChainId}:${sym}`;
+        // Only the address counts. Another token may carry the same symbol.
+        return tokenBalances[`${targetChainId}:${tokenOrSymbol.address.toLowerCase()}`]?.balance ?? 0;
       } else {
         sym = tokenOrSymbol.toUpperCase();
         const isNative =
@@ -1188,6 +1182,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const postDec = parseInt(postHex, 16);
         setDetectedChainId(postDec);
         detectedChainIdRef.current = postDec;
+        if (postDec !== targetChainId) {
+          throw new Error(`Your wallet did not switch to ${targetChain.name}, so nothing was sent.`);
+        }
         setSelectedChain(targetChain);
         chainIdRef.current = targetChain.id;
         localStorage.setItem(STORAGE_KEY_CHAIN, targetChain.id.toString());
@@ -1221,6 +1218,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
               ],
             });
 
+            // Adding a network does not always switch to it.
+            if (parseInt(await eth.request({ method: 'eth_chainId' }), 16) !== targetChainId) {
+              await eth.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: hexTarget }] });
+              if (parseInt(await eth.request({ method: 'eth_chainId' }), 16) !== targetChainId) throw new Error('The wallet stayed on another network.');
+            }
             setDetectedChainId(targetChainId);
             detectedChainIdRef.current = targetChainId;
             setSelectedChain(targetChain);
@@ -1350,28 +1352,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     gas?: string;
     chainId?: number;
     title?: string;
-    forceSimulation?: boolean;
+    from?: string;
   }): Promise<TransactionSignedEvent> => {
     const targetChainId = params.chainId || selectedChain.id;
-
-    // Explicit simulation mode only if requested
-    if (params.forceSimulation) {
-      await new Promise((r) => setTimeout(r, 900));
-      const generatedHash = `0x${Array.from({ length: 64 }, () =>
-        Math.floor(Math.random() * 16).toString(16)
-      ).join('')}`;
-      const signedAt = Date.now();
-      walletLogger.info('TRANSACTION_LIFECYCLE', `Transaction signed in simulation. Generated Hash: ${generatedHash}`);
-      setTimeout(() => refreshBalances(true, targetChainId), 1500);
-      return {
-        hash: generatedHash,
-        isReal: false,
-        signedAt,
-        signerAddress: address || '0x0000000000000000000000000000000000000000',
-        chainId: targetChainId,
-        title: params.title,
-      };
-    }
 
     // REAL ON-CHAIN TRANSACTION EXECUTION:
     const eth = getActiveInjectedProvider(walletProvider);
@@ -1406,13 +1389,24 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    if (params.from && params.from.toLowerCase() !== activeAccount.toLowerCase()) {
+      throw new Error('Your wallet switched to another account, so nothing was sent. Check the account and try again.');
+    }
+
     // Pre-flight assertion: verify and switch wallet chain if necessary
-    await ensureWalletOnChain(targetChainId);
+    if (!(await ensureWalletOnChain(targetChainId))) {
+      throw new Error('Your wallet is not on the right network, so nothing was sent.');
+    }
+    const walletChainId = parseInt(await eth.request({ method: 'eth_chainId' }), 16);
+    if (walletChainId !== targetChainId) {
+      throw new Error(`Your wallet is on another network. Switch it to ${getChainById(targetChainId).name} and try again.`);
+    }
 
     if (!params.to) {
       throw new Error('Transaction destination (to) address is required.');
     }
-    const targetTo = params.to;
+    // In one case, because some wallets refuse an address whose capitals do not add up.
+    const targetTo = params.to.toLowerCase();
 
     walletLogger.info(
       'TRANSACTION_LIFECYCLE',
@@ -1426,6 +1420,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         params: [
           {
             from: activeAccount,
+            // A wallet refuses this if it has moved to another network in the meantime.
+            chainId: `0x${targetChainId.toString(16)}`,
             to: targetTo,
             value: params.value || '0x0',
             data: params.data || '0x',
@@ -1456,58 +1452,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Transaction was rejected by the user in wallet.');
       }
 
-      // Detect dead or restricted RPC in wallet extension (such as Rabby default drpc.org endpoints)
-      const isRestrictedRpc =
-        err.message?.includes('drpc.org') ||
-        err.message?.includes('drpc.io') ||
-        err.message?.includes('free plan') ||
-        err.message?.includes('paid plan') ||
-        err.message?.includes('RPC Request failed') ||
-        err.message?.includes('403') ||
-        err.message?.includes('Failed to fetch') ||
-        err.message?.includes('rate limit') ||
-        err.message?.includes('429');
-
-      if (isRestrictedRpc) {
-        walletLogger.warn(
-          'TRANSACTION_LIFECYCLE',
-          'Wallet extension failed with restricted dRPC endpoint. Attempting automatic RPC update via wallet_addEthereumChain...'
-        );
-        try {
-          await fixWalletRpc(targetChainId);
-          // Wait briefly for wallet provider internal state refresh
-          await new Promise((res) => setTimeout(res, 600));
-
-          // Retry sending transaction with repaired RPC
-          const retryTxHash: string = await eth.request({
-            method: 'eth_sendTransaction',
-            params: [
-              {
-                from: activeAccount,
-                to: targetTo,
-                value: params.value || '0x0',
-                data: params.data || '0x',
-                ...(params.gas ? { gas: params.gas } : {}),
-              },
-            ],
-          });
-
-          return {
-            hash: retryTxHash,
-            isReal: true,
-            signedAt: Date.now(),
-            signerAddress: activeAccount,
-            chainId: targetChainId,
-            title: params.title,
-          };
-        } catch (repairErr: any) {
-          if (repairErr.code === 4001 || repairErr.message?.includes('rejected')) {
-            throw new Error('Please approve updating the network RPC in your wallet to proceed with the swap.');
-          }
-          throw new Error(
-            `Your wallet (Rabby) is using a dead default RPC (sepolia.drpc.org). Please update Rabby's Sepolia RPC to Alchemy or publicnode in Rabby Settings -> Custom RPC.`
-          );
-        }
+      // Never send again by ourselves: the first one may have gone out even though the wallet got no answer.
+      if (/drpc|free plan|paid plan|RPC Request failed|403|429|Failed to fetch|rate limit/i.test(err.message || '')) {
+        throw new Error("Your wallet could not reach the network. Check your wallet's activity first. If nothing was sent, change this network's RPC in the wallet settings and try again.");
       }
 
       walletLogger.error('TRANSACTION_LIFECYCLE', `eth_sendTransaction failed: ${err.message || err}`);

@@ -1,461 +1,270 @@
 import React, { useState } from 'react';
+import { AlertTriangle, CheckCircle2, Clock, Droplets, ExternalLink, Loader2, RotateCw, Wallet } from 'lucide-react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
-import { uniswapV3Service } from '../../services/uniswapV3Service';
 import { UserPosition } from '../../types';
-import { TokenIcon } from '../common/TokenIcon';
-import { Button } from '../common/Button';
+import { liquidityService } from '../../services/liquidityService';
+import { SendTransaction, displayUnits } from '../../utils/evm';
+import { MAX_TICK, TICK_SPACING } from '../../utils/v3Math';
+import { formatCompactUSD, formatRate } from '../../utils/format';
+import { getChainById } from '../../config/chains';
 import { Badge } from '../common/Badge';
+import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
-import {
-  CheckCircle2,
-  AlertTriangle,
-  Coins,
-  Sparkles,
-  ArrowUpRight,
-  Droplets,
-  ExternalLink,
-  Plus,
-  Loader2,
-  Wallet,
-} from 'lucide-react';
+import { TokenIcon } from '../common/TokenIcon';
 import { WalletModal } from '../common/lazyModals';
 
-export const PositionsView: React.FC = () => {
-  const { userPositions, removePosition, claimPositionFees, setActiveView, addTransaction } = useProtocol();
-  const { isConnected, sendTransaction, selectedChain, address } = useWallet();
-  const [selectedPosToManage, setSelectedPosToManage] = useState<UserPosition | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
-
-  const totalPositionsValue = userPositions.reduce((acc, p) => acc + p.totalValueUSD, 0);
-  const totalUnclaimedFees = userPositions.reduce((acc, p) => acc + p.unclaimedFeesUSD, 0);
-
-  const handleClaim = async (posId: string, feesUSD: number) => {
-    try {
-      setIsProcessing(true);
-      const pos = userPositions.find((p) => p.id === posId);
-      const targetChainId = pos?.token0?.chainId || selectedChain.id;
-      const collectTx = uniswapV3Service.buildCollectFeesTransaction({
-        chainId: targetChainId,
-        userAddress: address || '0x0000000000000000000000000000000000000000',
-        tokenId: posId,
-      });
-
-      const tx = await sendTransaction({
-        to: collectTx.to,
-        value: collectTx.value,
-        data: collectTx.data,
-        chainId: targetChainId,
-        title: `Collect Fees: $${feesUSD.toFixed(2)}`,
-      });
-
-      if (tx.hash && !tx.hash.startsWith('0x_sim')) {
-        const receipt = await uniswapV3Service.waitForReceipt(targetChainId, tx.hash, 65000);
-        if (receipt && (receipt.status === '0x0' || receipt.status === 0)) {
-          throw new Error(`Fee collection reverted on-chain (Tx: ${tx.hash.slice(0, 10)}...).`);
-        }
-      }
-
-      claimPositionFees(posId);
-      addTransaction({
-        hash: tx.hash,
-        type: 'remove_liquidity',
-        title: `Collected Accrued Fees: $${feesUSD.toFixed(2)}`,
-        description: `Position #${posId} fee sweep confirmed`,
-        status: 'confirmed',
-        explorerUrl: `${selectedChain.blockExplorerUrl}/tx/${tx.hash}`,
-        gasCostUSD: 1.25,
-      });
-      setIsProcessing(false);
-    } catch (err) {
-      console.warn('Fee collection rejected:', err);
-      setIsProcessing(false);
-    }
+/** Prices of a range in token1 for one token0, with open ends in words. */
+function rangeOf(p: UserPosition) {
+  const end = Math.floor(MAX_TICK / TICK_SPACING[p.feeTier]) * TICK_SPACING[p.feeTier];
+  return {
+    low: p.onChain.tickLower <= -end ? '0' : formatRate(p.priceMin),
+    high: p.onChain.tickUpper >= end ? 'no limit' : formatRate(p.priceMax),
   };
+}
 
-  const handleClaimAll = async () => {
-    try {
-      setIsProcessing(true);
-      const firstPos = userPositions.find((p) => p.unclaimedFeesUSD > 0) || userPositions[0];
-      const targetChainId = firstPos?.token0?.chainId || selectedChain.id;
-      const collectTx = uniswapV3Service.buildCollectFeesTransaction({
-        chainId: targetChainId,
-        userAddress: address || '0x0000000000000000000000000000000000000000',
-        tokenId: firstPos?.id || '1',
-      });
+const EmptyState: React.FC<{ icon: React.ReactNode; title: string; text: string; children?: React.ReactNode }> = ({ icon, title, text, children }) => (
+  <div className="p-8 sm:p-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] text-center flex flex-col items-center space-y-4">
+    <div className="w-14 h-14 rounded-2xl bg-[var(--primary-subtle)] border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)]">{icon}</div>
+    <div className="max-w-md space-y-1.5">
+      <h2 className="text-lg font-bold text-[var(--text-primary)]">{title}</h2>
+      <p className="text-sm text-[var(--text-secondary)]">{text}</p>
+    </div>
+    {children}
+  </div>
+);
 
-      const tx = await sendTransaction({
-        to: collectTx.to,
-        value: collectTx.value,
-        data: collectTx.data,
-        chainId: targetChainId,
-        title: `Batch Collect Fees: $${totalUnclaimedFees.toFixed(2)}`,
-      });
+export const PositionsView: React.FC<{ onNewPosition: () => void }> = ({ onNewPosition }) => {
+  const { userPositions, positionsStatus, positionsIncomplete, refreshPositions } = useProtocol();
+  const { isConnected, isReadOnly, selectedChain } = useWallet();
+  const [isWalletOpen, setIsWalletOpen] = useState(false);
+  const [open, setOpen] = useState<UserPosition | null>(null);
 
-      userPositions.forEach((p) => {
-        if (p.unclaimedFeesUSD > 0) {
-          claimPositionFees(p.id);
-        }
-      });
-
-      addTransaction({
-        hash: tx.hash,
-        type: 'remove_liquidity',
-        title: `Batch Collected Fees: $${totalUnclaimedFees.toFixed(2)}`,
-        description: 'Multi-pool fee harvest confirmed',
-        status: 'confirmed',
-        explorerUrl: `${selectedChain.blockExplorerUrl}/tx/${tx.hash}`,
-        gasCostUSD: 2.15,
-      });
-      setIsProcessing(false);
-    } catch (err) {
-      console.warn('Batch fee collection rejected:', err);
-      setIsProcessing(false);
+  if (!isConnected) {
+    return (
+      <>
+        <EmptyState icon={<Wallet className="w-7 h-7" />} title="Connect a wallet" text={`Your Uniswap V3 positions on ${selectedChain.name} appear here.`}>
+          <Button variant="primary" size="md" onClick={() => setIsWalletOpen(true)}>Connect Wallet</Button>
+        </EmptyState>
+        <WalletModal isOpen={isWalletOpen} onClose={() => setIsWalletOpen(false)} />
+      </>
+    );
+  }
+  const more = positionsIncomplete && (
+    <p className="text-xs text-[var(--text-secondary)]">
+      This wallet holds more positions than can be shown here. See all of them at{' '}
+      <a href="https://app.uniswap.org/positions" target="_blank" rel="noopener noreferrer" className="underline text-[var(--text-primary)]">app.uniswap.org</a>.
+    </p>
+  );
+  if (userPositions.length === 0) {
+    if (positionsStatus === 'loading') {
+      return <EmptyState icon={<Loader2 className="w-7 h-7 animate-spin" />} title="Reading your positions" text={`From ${selectedChain.name}.`} />;
     }
-  };
-
-  const handleWithdrawPosition = async () => {
-    if (selectedPosToManage) {
-      try {
-        setIsProcessing(true);
-        const targetChainId = selectedPosToManage.token0.chainId || selectedChain.id;
-
-        // Query real on-chain liquidity if available
-        let liqToDecrease = '1000000000000';
-        try {
-          const onChainLiq = await uniswapV3Service.getOnChainPositionLiquidity(targetChainId, selectedPosToManage.id);
-          if (onChainLiq > 0n) {
-            liqToDecrease = onChainLiq.toString();
-          }
-        } catch {}
-
-        const decTx = uniswapV3Service.buildDecreaseLiquidityTransaction({
-          chainId: targetChainId,
-          userAddress: address || '0x0000000000000000000000000000000000000000',
-          tokenId: selectedPosToManage.id,
-          liquidity: liqToDecrease,
-          deadlineMinutes: 30,
-        });
-
-        const tx = await sendTransaction({
-          to: decTx.to,
-          value: decTx.value,
-          data: decTx.data,
-          chainId: targetChainId,
-          title: `Withdraw Position #${selectedPosToManage.id}`,
-        });
-
-        if (tx.hash && !tx.hash.startsWith('0x_sim')) {
-          const receipt = await uniswapV3Service.waitForReceipt(targetChainId, tx.hash, 65000);
-          if (receipt && (receipt.status === '0x0' || receipt.status === 0)) {
-            throw new Error(`Withdrawal transaction reverted on-chain (Tx: ${tx.hash.slice(0, 10)}...).`);
-          }
-        }
-
-        removePosition(selectedPosToManage.id);
-        addTransaction({
-          hash: tx.hash,
-          type: 'remove_liquidity',
-          title: `Burned Position #${selectedPosToManage.id} (${selectedPosToManage.token0.symbol}/${selectedPosToManage.token1.symbol})`,
-          description: `Withdrew $${selectedPosToManage.totalValueUSD.toFixed(2)} principal`,
-          status: 'confirmed',
-          explorerUrl: `${selectedChain.blockExplorerUrl}/tx/${tx.hash}`,
-          gasCostUSD: 3.4,
-        });
-
-        setIsProcessing(false);
-        setSelectedPosToManage(null);
-      } catch (err) {
-        console.warn('Withdrawal rejected in wallet:', err);
-        setIsProcessing(false);
-      }
+    if (positionsStatus === 'error') {
+      return (
+        <EmptyState icon={<AlertTriangle className="w-7 h-7" />} title="Could not read your positions" text="The network did not answer. Your positions are not affected.">
+          <Button variant="primary" size="md" onClick={() => void refreshPositions()}>Try again</Button>
+        </EmptyState>
+      );
     }
-  };
+    return (
+      <EmptyState icon={<Droplets className="w-7 h-7" />} title={positionsIncomplete ? `No open positions found on ${selectedChain.name}` : `No positions on ${selectedChain.name}`} text="Add liquidity to a pool to earn a share of its swap fees.">
+        <Button variant="primary" size="md" onClick={onNewPosition}>New position</Button>
+        {more}
+      </EmptyState>
+    );
+  }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-            My Concentrated Positions
-          </h1>
-          <p className="text-xs text-[var(--text-secondary)] mt-1">
-            Monitor real-time in-range status, fee accruals, and liquidity capital efficiency.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {totalUnclaimedFees > 0 && (
-            <Button
-              variant="subtle"
-              size="sm"
-              leftIcon={<Coins className="w-4 h-4" />}
-              onClick={handleClaimAll}
-            >
-              Harvest All (${totalUnclaimedFees.toFixed(2)})
-            </Button>
-          )}
-
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setActiveView('pools')}
-          >
-            New Position
-          </Button>
-        </div>
-      </div>
-
-      {/* Disconnected State */}
-      {!isConnected ? (
-        <div className="p-8 sm:p-12 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-app)] text-center flex flex-col items-center justify-center space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-[var(--primary-subtle)] border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)] shadow-lg shadow-[var(--primary)]/10">
-            <Wallet className="w-8 h-8" />
-          </div>
-          <div className="max-w-md space-y-2">
-            <h2 className="text-xl font-bold text-[var(--text-primary)]">
-              Connect a wallet to view positions
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-              Connect your Web3 wallet to manage your active concentrated liquidity positions, fee accruals, and LP NFT tokens on {selectedChain.name}.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setIsWalletModalOpen(true)}
-            className="px-6 font-semibold"
-          >
-            Connect Wallet
-          </Button>
-        </div>
-      ) : (
-        <>
-          {/* Summary Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-              <span className="text-xs text-[var(--text-tertiary)]">Total Position Value</span>
-              <div className="text-2xl font-bold font-mono text-[var(--text-primary)] mt-1">
-                ${totalPositionsValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-              </div>
-              <span className="text-[11px] text-[var(--text-secondary)] font-mono">
-                {userPositions.length} active LP NFTs
-              </span>
-            </div>
-
-        <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-          <span className="text-xs text-[var(--text-tertiary)]">Unclaimed Fees</span>
-          <div className="text-2xl font-bold font-mono text-[var(--success)] mt-1">
-            ${totalUnclaimedFees.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-          </div>
-          <span className="text-[11px] text-[var(--text-secondary)] font-mono">
-            Accrued in real-time
-          </span>
-        </div>
-
-        <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
-          <span className="text-xs text-[var(--text-tertiary)]">Weighted Average APR</span>
-          <div className="text-2xl font-bold font-mono text-[var(--primary)] mt-1">
-            {userPositions.length > 0
-              ? `${(userPositions.reduce((acc, p) => acc + (p.apr || 0), 0) / userPositions.length).toFixed(1)}%`
-              : '0.0%'}
-          </div>
-          <span className="text-[11px] text-[var(--text-secondary)] font-mono">
-            {userPositions.length > 0 ? 'Annualized yield' : 'No active positions'}
-          </span>
-        </div>
-      </div>
-
-      {/* Positions Grid (Section 35) */}
-      {userPositions.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {userPositions.map((pos) => (
-            <div
-              key={pos.id}
-              className="bg-[var(--bg-surface)] border border-[var(--border-app)] hover:border-[var(--border-strong)] rounded-2xl p-4 shadow-xs space-y-3.5 transition flex flex-col justify-between"
-            >
-              {/* Card Header */}
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="flex -space-x-1.5">
-                      <TokenIcon symbol={pos.token0.symbol} icon={pos.token0.icon} size="sm" />
-                      <TokenIcon symbol={pos.token1.symbol} icon={pos.token1.icon} size="sm" />
-                    </div>
-                    <span className="font-bold text-sm text-[var(--text-primary)]">
-                      {pos.token0.symbol} / {pos.token1.symbol}
-                    </span>
-                    <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-app)] text-[var(--text-secondary)]">
-                      {(pos.feeTier / 10000).toFixed(2)}%
-                    </span>
-                  </div>
-
-                  {pos.inRange ? (
-                    <Badge variant="success" size="sm" icon={<CheckCircle2 className="w-3 h-3" />}>
-                      IN RANGE
-                    </Badge>
-                  ) : (
-                    <Badge variant="warning" size="sm" icon={<AlertTriangle className="w-3 h-3" />}>
-                      OUT OF RANGE
-                    </Badge>
-                  )}
-                </div>
-
-                {/* Price Range Details */}
-                <div className="mt-3 p-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs space-y-1 font-mono">
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-[var(--text-tertiary)]">Min Price:</span>
-                    <span className="text-[var(--text-primary)] font-semibold">{pos.priceMin.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-[var(--text-tertiary)]">Max Price:</span>
-                    <span className="text-[var(--text-primary)] font-semibold">{pos.priceMax.toLocaleString()}</span>
-                  </div>
-                  <div className="flex justify-between text-[11px] pt-1 border-t border-[var(--border-subtle)]">
-                    <span className="text-[var(--text-tertiary)]">Current Market:</span>
-                    <span className="text-[var(--primary)] font-semibold">{pos.currentPrice.toLocaleString()}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Position Balances */}
-              <div className="space-y-1.5 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-[var(--text-tertiary)]">Principal Balance:</span>
-                  <span className="font-mono text-[var(--text-primary)] font-semibold">
-                    ${pos.totalValueUSD.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[11px] font-mono text-[var(--text-secondary)] pl-2">
-                  <span>• {pos.amount0} {pos.token0.symbol}</span>
-                  <span>• {pos.amount1} {pos.token1.symbol}</span>
-                </div>
-                <div className="flex justify-between pt-1 border-t border-[var(--border-subtle)]">
-                  <span className="text-[var(--text-tertiary)]">Unclaimed Fees:</span>
-                  <span className="font-mono font-bold text-[var(--success)]">
-                    +${pos.unclaimedFeesUSD.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Card Actions */}
-              <div className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
-                {pos.unclaimedFeesUSD > 0 && (
-                  <button
-                    disabled={isProcessing}
-                    onClick={() => handleClaim(pos.id, pos.unclaimedFeesUSD)}
-                    className="tap flex-1 py-1.5 px-3 rounded-lg bg-[var(--success-subtle)] text-[var(--success)] hover:bg-[var(--success)] hover:text-white font-semibold text-xs transition-colors cursor-pointer border border-[var(--success)]/30 disabled:opacity-50"
-                  >
-                    Claim Fees
-                  </button>
-                )}
-                <button
-                  onClick={() => setSelectedPosToManage(pos)}
-                  className="tap flex-1 py-1.5 px-3 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-xs transition-colors cursor-pointer"
-                >
-                  Manage Position
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        /* Empty State (Section 53) */
-        <div className="py-16 text-center bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-8 space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-app)] flex items-center justify-center mx-auto text-[var(--text-tertiary)]">
-            <Droplets className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-[var(--text-primary)]">
-              No Liquidity Positions Yet
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-sm mx-auto">
-              You haven't deposited liquidity into any concentrated price ranges yet. Provide liquidity to earn continuous swap fees.
-            </p>
-          </div>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setActiveView('pools')}
-          >
-            Explore Pools & Deposit
-          </Button>
-        </div>
-      )}
-      </>
-      )}
-
-      {/* Manage Position Modal */}
-      {selectedPosToManage && (
-        <Modal
-          isOpen={true}
-          onClose={() => setSelectedPosToManage(null)}
-          title={`Manage Position #${selectedPosToManage.id}`}
-          subtitle={`${selectedPosToManage.token0.symbol} / ${selectedPosToManage.token1.symbol} (${(selectedPosToManage.feeTier / 10000).toFixed(2)}%)`}
-          maxWidth="md"
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3 text-sm text-[var(--text-secondary)]">
+        <span>{userPositions.length} on {selectedChain.name}</span>
+        <button
+          type="button"
+          onClick={() => void refreshPositions()}
+          disabled={positionsStatus === 'loading'}
+          className="tap px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
         >
-          <div className="space-y-4">
-            <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span className="text-[var(--text-tertiary)]">Total Position Value</span>
-                <span className="font-mono font-bold text-[var(--text-primary)]">
-                  ${selectedPosToManage.totalValueUSD.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-tertiary)]">Accrued Unclaimed Fees</span>
-                <span className="font-mono font-bold text-[var(--success)]">
-                  ${selectedPosToManage.unclaimedFeesUSD.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[var(--text-tertiary)]">Annualized Fee APR</span>
-                <span className="font-mono font-bold text-[var(--primary)]">
-                  {selectedPosToManage.apr}%
-                </span>
-              </div>
-            </div>
+          <RotateCw className={`w-3.5 h-3.5 ${positionsStatus === 'loading' ? 'animate-spin' : ''}`} /> Refresh
+        </button>
+      </div>
 
-            <div className="space-y-2">
-              {selectedPosToManage.unclaimedFeesUSD > 0 && (
-                <Button
-                  variant="subtle"
-                  size="md"
-                  fullWidth
-                  disabled={isProcessing}
-                  onClick={async () => {
-                    await handleClaim(selectedPosToManage.id, selectedPosToManage.unclaimedFeesUSD);
-                    setSelectedPosToManage(null);
-                  }}
-                  leftIcon={isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Coins className="w-4 h-4" />}
-                >
-                  {isProcessing ? 'Confirming in Wallet...' : `Collect Accrued Fees ($${selectedPosToManage.unclaimedFeesUSD.toFixed(2)})`}
-                </Button>
-              )}
+      {more}
 
-              <Button
-                variant="danger"
-                size="md"
-                fullWidth
-                disabled={isProcessing}
-                onClick={handleWithdrawPosition}
-                leftIcon={isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : undefined}
-              >
-                {isProcessing ? 'Confirming in Wallet...' : 'Withdraw Liquidity & Burn Position'}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {userPositions.map((p) => {
+          const { low, high } = rangeOf(p);
+          const { token0, token1, amount0, amount1, fees0, fees1, liquidity } = p.onChain;
+          return (
+            <div key={p.id} className="bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-4 space-y-3.5 flex flex-col">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="flex -space-x-1.5 shrink-0">
+                    <TokenIcon symbol={token0.symbol} icon={token0.icon} size="sm" />
+                    <TokenIcon symbol={token1.symbol} icon={token1.icon} size="sm" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-[var(--text-primary)] truncate">{token0.symbol} / {token1.symbol}</div>
+                    <div className="text-[11px] text-[var(--text-tertiary)]">{p.feeTier / 10_000}% fee, #{p.id}</div>
+                  </div>
+                </div>
+                <Badge variant={liquidity === 0n ? 'neutral' : p.inRange ? 'success' : 'warning'} size="sm">
+                  {liquidity === 0n ? 'Closed' : p.inRange ? 'In range' : 'Out of range'}
+                </Badge>
+              </div>
+
+              <dl className="space-y-1.5 text-xs tabular-nums flex-1">
+                {[
+                  ['Price range', `${low} to ${high}`],
+                  ['Price now', `${formatRate(p.currentPrice)} ${token1.symbol}`],
+                  [token0.symbol, displayUnits(amount0, token0.decimals)],
+                  [token1.symbol, displayUnits(amount1, token1.decimals)],
+                  ['Unclaimed fees', `${displayUnits(fees0, token0.decimals)} ${token0.symbol}, ${displayUnits(fees1, token1.decimals)} ${token1.symbol}`],
+                  ...(!selectedChain.testnet && p.totalValueUSD > 0 ? [['Value', formatCompactUSD(p.totalValueUSD)]] : []),
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-3">
+                    <dt className="text-[var(--text-tertiary)] shrink-0">{label}</dt>
+                    <dd className="text-[var(--text-primary)] font-medium text-right break-words min-w-0">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <Button variant="secondary" size="md" fullWidth disabled={isReadOnly} onClick={() => setOpen(p)}>
+                {isReadOnly ? 'Watching only' : 'Withdraw or collect fees'}
               </Button>
             </div>
-          </div>
-        </Modal>
-      )}
+          );
+        })}
+      </div>
 
-      {/* Wallet Modal */}
-      <WalletModal
-        isOpen={isWalletModalOpen}
-        onClose={() => setIsWalletModalOpen(false)}
-      />
+      {open && <WithdrawModal position={open} onClose={() => setOpen(null)} />}
     </div>
+  );
+};
+
+type Stage = 'form' | 'checking' | 'approving' | 'confirming' | 'pending' | 'done' | 'waiting';
+
+const WithdrawModal: React.FC<{ position: UserPosition; onClose: () => void }> = ({ position, onClose }) => {
+  const { address, sendTransaction, refreshBalances } = useWallet();
+  const { settings, addTransaction, refreshPositions } = useProtocol();
+  const { onChain } = position;
+  const { token0, token1, chainId } = onChain;
+  const chain = getChainById(chainId);
+  const [percent, setPercent] = useState(onChain.liquidity > 0n ? 100 : 0);
+  const [stage, setStage] = useState<Stage>('form');
+  const [error, setError] = useState('');
+  const [hash, setHash] = useState('');
+
+  const part = (value: bigint) => (value * BigInt(percent)) / 100n;
+  const hasFees = onChain.fees0 > 0n || onChain.fees1 > 0n;
+
+  const confirm = async () => {
+    if (!address) return;
+    setError('');
+    const send: SendTransaction = async (tx) => {
+      const sent = await sendTransaction(tx);
+      setHash(sent.hash);
+      addTransaction({
+        hash: sent.hash,
+        type: percent > 0 ? 'remove_liquidity' : 'claim_fees',
+        title: `${percent > 0 ? `Withdraw ${percent}%` : 'Collect fees'}: ${token0.symbol} / ${token1.symbol}`,
+        description: `Sent on ${chain.name}. Waiting for the network.`,
+        status: 'pending',
+        explorerUrl: `${chain.blockExplorerUrl}/tx/${sent.hash}`,
+        gasCostUSD: 0,
+        chainId,
+        userAddress: address,
+      });
+      return sent;
+    };
+    try {
+      const done = await liquidityService.withdraw({
+        position: onChain,
+        percent,
+        owner: address,
+        slippagePercent: settings.slippageTolerance,
+        deadlineMinutes: settings.deadlineMinutes,
+        send,
+        onStage: setStage,
+      });
+      setStage(done.receipt ? 'done' : 'waiting');
+      void refreshPositions();
+      void refreshBalances(true, chainId);
+    } catch (e: any) {
+      setError(e?.message || 'Nothing was sent.');
+      setStage('form');
+    }
+  };
+
+  const finished = stage === 'done' || stage === 'waiting';
+  return (
+    <Modal isOpen onClose={onClose} title={`${token0.symbol} / ${token1.symbol}`} subtitle={`Position #${position.id} on ${chain.name}`} maxWidth="sm" showCloseButton={stage !== 'confirming'}>
+      {stage === 'form' ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-4 gap-2">
+            {[0, 25, 50, 100].map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={percent === value}
+                disabled={value > 0 && onChain.liquidity === 0n}
+                onClick={() => setPercent(value)}
+                className={`tap min-h-[40px] rounded-xl border text-xs font-semibold cursor-pointer disabled:opacity-40 ${
+                  percent === value
+                    ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/60 text-[var(--primary)]'
+                    : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)]'
+                }`}
+              >
+                {value === 0 ? 'Fees only' : `${value}%`}
+              </button>
+            ))}
+          </div>
+          <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2 text-xs tabular-nums">
+            <div className="text-[var(--text-tertiary)]">You get about</div>
+            {[
+              [token0, part(onChain.amount0) + onChain.fees0],
+              [token1, part(onChain.amount1) + onChain.fees1],
+            ].map(([token, value]: any) => (
+              <div key={token.address} className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-[var(--text-primary)]"><TokenIcon symbol={token.symbol} icon={token.icon} size="xs" /> {token.symbol}</span>
+                <span className="font-semibold text-[var(--text-primary)]">{displayUnits(value, token.decimals)}</span>
+              </div>
+            ))}
+            <p className="text-[var(--text-tertiary)]">Unclaimed fees are always included. Wrapped coins come back as the plain network coin.</p>
+          </div>
+          {error && <p role="alert" className="p-3 rounded-xl bg-[var(--error-subtle)] border border-[var(--error)]/40 text-xs text-[var(--text-primary)] break-words">{error}</p>}
+          <Button variant="primary" size="lg" fullWidth disabled={percent === 0 && !hasFees} onClick={confirm}>
+            {percent > 0 ? `Withdraw ${percent}%` : hasFees ? 'Collect fees' : 'No fees to collect'}
+          </Button>
+        </div>
+      ) : (
+        <div className="py-6 text-center space-y-4" aria-live="polite">
+          {stage === 'done' ? (
+            <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--success)]" />
+          ) : stage === 'waiting' ? (
+            <Clock className="w-12 h-12 mx-auto text-[var(--warning)]" />
+          ) : (
+            <Loader2 className="w-10 h-10 mx-auto animate-spin text-[var(--primary)]" />
+          )}
+          <p className="text-sm text-[var(--text-secondary)]">
+            {stage === 'done'
+              ? 'Confirmed. The tokens are in your wallet.'
+              : stage === 'waiting'
+                ? 'The network has not confirmed this yet. It can still go through, so do not send it again.'
+                : stage === 'confirming'
+                  ? 'Confirm in your wallet.'
+                  : stage === 'pending'
+                    ? 'Sent. Waiting for the network.'
+                    : 'Testing the transaction.'}
+          </p>
+          {hash && (
+            <a href={`${chain.blockExplorerUrl}/tx/${hash}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-[var(--primary)] hover:underline">
+              View on explorer <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+          {finished && <Button variant="primary" size="md" fullWidth onClick={onClose}>Close</Button>}
+        </div>
+      )}
+    </Modal>
   );
 };

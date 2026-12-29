@@ -1,816 +1,290 @@
-import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import {
-  ArrowDown,
-  ExternalLink,
-  Loader2,
-  CheckCircle2,
-  AlertCircle,
-  ShieldCheck,
-  PlusCircle,
-  Check,
-  Copy,
-  FileKey2,
-  Zap,
-} from 'lucide-react';
-import { SwapQuote, TransactionStatus } from '../../types';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, AlertTriangle, ArrowDown, Check, CheckCircle2, Clock, ExternalLink, Loader2, PlusCircle } from 'lucide-react';
 import { formatRate, formatUsdValue } from '../../utils/format';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TokenIcon } from '../common/TokenIcon';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
-import { uniswapV3Service } from '../../services/uniswapV3Service';
-import { universalRouterV4Service, UNIVERSAL_ROUTER_ADDRESSES } from '../../services/universalRouterV4Service';
-import { stableFXService } from '../../services/stableFXService';
-import { walletLogger } from '../../utils/walletLogger';
+import { getChainById } from '../../config/chains';
+import { OnChainQuote, PriceMovedError, SwapOutcome, minimumOut, resolveToken, requireDeployment, uniswapV3Service } from '../../services/uniswapV3Service';
+import { tokenByAddress } from '../../services/liquidityService';
+import { displayUnits, formatUnits, isZeroAddress } from '../../utils/evm';
 
 interface SwapReviewModalProps {
-  isOpen: boolean;
+  quote: OnChainQuote;
+  networkFeeText: string;
   onClose: () => void;
-  quote: SwapQuote;
-  onSwapCompleted: () => void;
+  onSwapCompleted: (hash: string) => void;
 }
 
-export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
-  isOpen,
-  onClose,
-  quote,
-  onSwapCompleted,
-}) => {
-  const {
-    isConnected,
-    selectedChain,
-    address,
-    isRealExtensionConnected,
-    updateBalances,
-    formatAddress,
-    sendTransaction,
-    fixWalletRpc,
-  } = useWallet();
+type Step = 'review' | 'checking' | 'approving' | 'confirming' | 'pending' | 'done' | 'waiting' | 'failed';
 
-  const {
-    settings,
-    startTransactionLifecycle,
-    markTransactionSigning,
-    markTransactionSigned,
-    markTransactionPending,
-    markTransactionConfirmed,
-    markTransactionFailed,
-    clearActiveTransaction,
-  } = useProtocol();
+const IMPACT_WARNING = 3;
+const IMPACT_CONFIRM = 10;
 
-  const [status, setStatus] = useState<TransactionStatus | 'signed'>('idle');
-  const [approvalStep, setApprovalStep] = useState<'none' | 'approving' | 'approved'>('none');
-  const [txHash, setTxHash] = useState<string>('');
-  const [errorMessage, setErrorMessage] = useState<string>('');
-  const [copiedHash, setCopiedHash] = useState(false);
+export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({ quote: firstQuote, networkFeeText, onClose, onSwapCompleted }) => {
+  const { address, sendTransaction, formatAddress, getWalletProvider, refreshBalances } = useWallet();
+  const { settings, addTransaction } = useProtocol();
+
+  // What is on screen is what gets traded. It only changes when the person accepts a new price.
+  const [quote, setQuote] = useState(firstQuote);
+  const [slippage] = useState(settings.slippageTolerance);
+  const [step, setStep] = useState<Step>('review');
+  const [priceMoved, setPriceMoved] = useState(false);
+  const [accepted, setAccepted] = useState(false);
+  const [outcome, setOutcome] = useState<SwapOutcome | null>(null);
+  const [hash, setHash] = useState('');
+  const [error, setError] = useState('');
   const [tokenAdded, setTokenAdded] = useState(false);
-  const [activeTxId, setActiveTxId] = useState<string | null>(null);
-  const [isFixingRpc, setIsFixingRpc] = useState(false);
+  const [routeNames, setRouteNames] = useState('');
 
-  const handleFixRpcAndRetry = async () => {
+  const { tokenIn, tokenOut, chainId } = quote;
+  const chain = getChainById(chainId);
+  const deployment = requireDeployment(chainId);
+  const decimalsIn = resolveToken(deployment, tokenIn).decimals;
+  const decimalsOut = resolveToken(deployment, tokenOut).decimals;
+  const amountIn = displayUnits(quote.amountIn, decimalsIn);
+  const amountOut = displayUnits(quote.amountOut, decimalsOut);
+  const minOut = quote.kind === 'swap' ? minimumOut(quote.amountOut, slippage) : quote.amountOut;
+  const rate = Number(formatUnits(quote.amountOut, decimalsOut)) / Number(formatUnits(quote.amountIn, decimalsIn));
+  const impact = quote.priceImpact;
+  const mustAccept = quote.kind === 'swap' && (impact === null || impact >= IMPACT_CONFIRM || slippage > 5);
+  const verb = quote.kind === 'wrap' ? 'Wrap' : quote.kind === 'unwrap' ? 'Unwrap' : 'Swap';
+  const explorer = (h: string) => `${chain.blockExplorerUrl}/tx/${h}`;
+  const busy = step === 'checking' || step === 'approving' || step === 'confirming' || step === 'pending';
+
+  useEffect(() => {
+    let current = true;
+    if (quote.kind !== 'swap') return;
+    void (async () => {
+      const middle = quote.route.path.slice(1, -1);
+      const names = await Promise.all(middle.map((a) => tokenByAddress(chainId, a).then((t) => t?.symbol || formatAddress(a, 4), () => formatAddress(a, 4))));
+      if (current) setRouteNames([tokenIn.symbol, ...names, tokenOut.symbol].join(' → '));
+    })();
+    return () => {
+      current = false;
+    };
+  }, [quote]);
+
+  const confirm = async () => {
+    if (!address) return;
+    setError('');
+    setPriceMoved(false);
+    let sent = '';
     try {
-      setIsFixingRpc(true);
-      await fixWalletRpc(quote.tokenIn.chainId || selectedChain.id);
-      await handleConfirmSwap(false);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to update wallet RPC.');
-    } finally {
-      setIsFixingRpc(false);
+      const result = await uniswapV3Service.execute({
+        quote,
+        minOut,
+        slippagePercent: slippage,
+        deadlineMinutes: settings.deadlineMinutes,
+        owner: address,
+        send: sendTransaction,
+        onStage: (stage, h) => {
+          setStep(stage);
+          if (!h) return;
+          sent = h;
+          setHash(h);
+          addTransaction({
+            hash: h,
+            type: 'swap',
+            title: `${verb} ${amountIn} ${tokenIn.symbol} for ${tokenOut.symbol}`,
+            description: `Sent on ${chain.name}. Waiting for the network.`,
+            status: 'pending',
+            tokenIn: { symbol: tokenIn.symbol, amount: amountIn, icon: tokenIn.icon },
+            tokenOut: { symbol: tokenOut.symbol, amount: amountOut, icon: tokenOut.icon },
+            explorerUrl: explorer(h),
+            gasCostUSD: 0,
+            chainId,
+            userAddress: address,
+          });
+        },
+      });
+      setOutcome(result);
+      setStep(result.receipt ? 'done' : 'waiting');
+      void refreshBalances(true, chainId);
+      if (result.receipt) onSwapCompleted(result.hash);
+    } catch (e: any) {
+      if (e instanceof PriceMovedError) {
+        setQuote(e.quote);
+        setAccepted(false);
+        setPriceMoved(true);
+        setStep('review');
+        return;
+      }
+      console.warn('Swap stopped:', e);
+      setError(e?.message || 'The swap was not sent.');
+      setHash(sent);
+      setStep('failed');
     }
   };
 
-  const handleConfirmSwap = async (forceSimArg: any = false) => {
-    // Crucial: onClick={handleConfirmSwap} passes React SyntheticMouseEvent as first argument!
-    // We must strictly check for boolean true, or if no real Web3 extension is connected.
-    const forceSimulation = forceSimArg === true || !isRealExtensionConnected;
-    let txId = '';
-    const targetChainId = quote.tokenIn.chainId || selectedChain.id;
-
+  const addToWallet = async () => {
     try {
-      setErrorMessage('');
-      setStatus('wallet_approval');
-
-      const isWrapTx = (quote.tokenIn.symbol === 'ETH' || !quote.tokenIn.address || quote.tokenIn.address === '0x0000000000000000000000000000000000000000') && quote.tokenOut.symbol === 'WETH';
-      const isUnwrapTx = quote.tokenIn.symbol === 'WETH' && (quote.tokenOut.symbol === 'ETH' || !quote.tokenOut.address || quote.tokenOut.address === '0x0000000000000000000000000000000000000000');
-      const isStableFX = Boolean(
-        quote.routeHops?.some(h => h.protocol?.toLowerCase().includes('stablefx')) ||
-        stableFXService.isSupported(targetChainId, quote.tokenIn, quote.tokenOut)
-      );
-
-      // Initialize lifecycle tracking in ProtocolContext
-      txId = startTransactionLifecycle({
-        type: 'swap',
-        title: isWrapTx
-          ? `Wrap ${quote.amountIn} ETH -> WETH`
-          : isUnwrapTx
-          ? `Unwrap ${quote.amountIn} WETH -> ETH`
-          : isStableFX
-          ? `StableFX Swap ${quote.amountIn} ${quote.tokenIn.symbol} -> ${quote.amountOut} ${quote.tokenOut.symbol}`
-          : `Swap ${quote.amountIn} ${quote.tokenIn.symbol} -> ${quote.amountOut} ${quote.tokenOut.symbol}`,
-        description: isWrapTx
-          ? `Wrap native ETH to Canonical WETH9 (1:1)`
-          : isUnwrapTx
-          ? `Unwrap Canonical WETH9 to native ETH (1:1)`
-          : isStableFX
-          ? `Rate: 1 ${quote.tokenIn.symbol} = ${quote.executionPrice.toFixed(4)} ${quote.tokenOut.symbol} via Circle StableFX (Atomic PvP)`
-          : `Rate: 1 ${quote.tokenIn.symbol} = ${quote.executionPrice.toFixed(4)} ${quote.tokenOut.symbol} via Uniswap V3`,
-        explorerUrl: `${selectedChain.blockExplorerUrl}/tx/`,
-        isRealWallet: !forceSimulation,
-        tokenIn: { symbol: quote.tokenIn.symbol, amount: quote.amountIn, icon: quote.tokenIn.icon },
-        tokenOut: { symbol: quote.tokenOut.symbol, amount: quote.amountOut, icon: quote.tokenOut.icon },
-        chainId: targetChainId,
-        userAddress: address || undefined,
+      const added = await getWalletProvider()?.request({
+        method: 'wallet_watchAsset',
+        params: { type: 'ERC20', options: { address: tokenOut.address, symbol: tokenOut.symbol, decimals: tokenOut.decimals } },
       });
-      setActiveTxId(txId);
-      markTransactionSigning(txId);
-
-      if (!isConnected || !address) {
-        throw new Error('No active wallet connected. Please connect your MetaMask or Rabby extension first.');
-      }
-
-      if (!(quote.executionPrice > 0)) {
-        throw new Error('The quote for this pair is no longer available. Close this window and try again.');
-      }
-
-      let swapTo = '';
-      let swapData = '';
-      let swapValue = '0x0';
-
-      // 1. Circle StableFX on Arc Network
-      if (isStableFX) {
-        try {
-          const fxTx = await stableFXService.buildSwapTransaction({
-            chainId: targetChainId,
-            userAddress: address,
-            tokenIn: quote.tokenIn,
-            tokenOut: quote.tokenOut,
-            amountIn: quote.amountIn,
-            amountOutMin: quote.amountOutMin || quote.amountOut,
-          });
-
-          // Handle token approval to FxEscrow if selling ERC-20
-          if (fxTx.requiresApproval && fxTx.approvalTx && !forceSimulation) {
-            setApprovalStep('approving');
-            const approveResult = await sendTransaction({
-              to: fxTx.approvalTx.to,
-              value: fxTx.approvalTx.value,
-              data: fxTx.approvalTx.data,
-              chainId: targetChainId,
-              title: `Approve ${quote.tokenIn.symbol} for Arc Native Router`,
-              forceSimulation,
-            });
-
-            if (approveResult.hash && !approveResult.hash.startsWith('0x_sim')) {
-              await uniswapV3Service.waitForReceipt(targetChainId, approveResult.hash, 45000);
-            }
-            setApprovalStep('approved');
-            await new Promise((resolve) => setTimeout(resolve, 800));
-          }
-
-          swapTo = fxTx.to;
-          swapData = fxTx.data;
-          swapValue = fxTx.value;
-        } catch (fxErr: any) {
-          walletLogger.warn('ROUTING_QUERY', `Circle StableFX routing failed (${fxErr.message}), falling back to Uniswap.`);
-        }
-      }
-
-      const isV4SupportedOnChain = Boolean(UNIVERSAL_ROUTER_ADDRESSES[targetChainId]);
-      const useV4 = !swapTo && settings.routingProtocol === 'v4' && isV4SupportedOnChain;
-
-      if (useV4) {
-        try {
-          // Prepare official Uniswap V4 Universal Router swap transaction on targetChainId
-          const v4Tx = await universalRouterV4Service.buildV4SwapTransaction({
-            chainId: targetChainId,
-            userAddress: address,
-            tokenIn: quote.tokenIn,
-            tokenOut: quote.tokenOut,
-            amountIn: quote.amountIn,
-            minAmountOut: quote.amountOutMin || quote.amountOut,
-            feeTier: quote.feeTier || 3000,
-            deadlineMinutes: settings.deadlineMinutes || 20,
-          });
-
-          // Handle Permit2 token approval if selling ERC-20
-          if (v4Tx.requiresPermit2Erc20Approval && v4Tx.erc20ApprovalTx && !forceSimulation) {
-            setApprovalStep('approving');
-            const approveResult = await sendTransaction({
-              to: v4Tx.erc20ApprovalTx.to,
-              value: v4Tx.erc20ApprovalTx.value,
-              data: v4Tx.erc20ApprovalTx.data,
-              chainId: targetChainId,
-              title: `Approve ${quote.tokenIn.symbol} for Permit2`,
-              forceSimulation,
-            });
-
-            if (approveResult.hash && !approveResult.hash.startsWith('0x_sim')) {
-              await uniswapV3Service.waitForReceipt(targetChainId, approveResult.hash, 45000);
-            }
-
-            // Permit2 router approval if needed
-            if (v4Tx.permit2ApproveTx) {
-              await sendTransaction({
-                to: v4Tx.permit2ApproveTx.to,
-                value: v4Tx.permit2ApproveTx.value,
-                data: v4Tx.permit2ApproveTx.data,
-                chainId: targetChainId,
-                title: `Approve Universal Router via Permit2`,
-                forceSimulation,
-              });
-            }
-            setApprovalStep('approved');
-            await new Promise((resolve) => setTimeout(resolve, 800));
-          }
-
-          swapTo = v4Tx.to;
-          swapData = v4Tx.data;
-          swapValue = v4Tx.value;
-        } catch (v4Err: any) {
-          walletLogger.warn('ROUTING_QUERY', `V4 routing failed (${v4Err.message}), auto-falling back to battle-tested Uniswap V3.`);
-        }
-      }
-
-      // If not V4 or V4 fell back: Execute via Uniswap V3 SwapRouter02
-      if (!swapTo) {
-        // Build and verify with live on-chain simulation
-        const { preparedTx } = await uniswapV3Service.buildAndVerifySwapTransaction({
-          chainId: targetChainId,
-          userAddress: address,
-          tokenIn: quote.tokenIn,
-          tokenOut: quote.tokenOut,
-          amountIn: quote.amountIn,
-          minAmountOut: quote.amountOutMin || quote.amountOut,
-          feeTier: quote.feeTier || 3000,
-          deadlineMinutes: settings.deadlineMinutes || 20,
-          slippagePercent: settings.slippageTolerance || 1.0,
-          forceSimulation,
-        });
-
-        // Handle token approval if selling ERC-20
-        if (preparedTx.requiresApproval && preparedTx.approvalTx && !forceSimulation) {
-          setApprovalStep('approving');
-          const approveResult = await sendTransaction({
-            to: preparedTx.approvalTx.to,
-            value: preparedTx.approvalTx.value,
-            data: preparedTx.approvalTx.data,
-            chainId: targetChainId,
-            title: `Approve ${quote.tokenIn.symbol} for Uniswap Router`,
-            forceSimulation,
-          });
-
-          // Wait for approval confirmation on-chain before executing swap
-          if (approveResult.hash && !approveResult.hash.startsWith('0x_sim')) {
-            walletLogger.info(
-              'TRANSACTION_LIFECYCLE',
-              `Waiting for approval transaction to be mined on Chain ${targetChainId} (${approveResult.hash})...`
-            );
-            await uniswapV3Service.waitForReceipt(targetChainId, approveResult.hash, 45000);
-          }
-          setApprovalStep('approved');
-          await new Promise((resolve) => setTimeout(resolve, 800));
-        }
-
-        swapTo = preparedTx.to;
-        swapData = preparedTx.data;
-        swapValue = preparedTx.value;
-      }
-
-      // Execute Swap transaction through connected wallet with pre-verified parameters
-      // Notice: Do NOT pass hardcoded gas so MetaMask/Rabby estimates live gas natively
-      const txResult = await sendTransaction({
-        to: swapTo,
-        value: swapValue,
-        data: swapData,
-        chainId: targetChainId,
-        title: `Swap ${quote.amountIn} ${quote.tokenIn.symbol} -> ${quote.amountOut} ${quote.tokenOut.symbol}`,
-        forceSimulation,
-      });
-
-      setTxHash(txResult.hash);
-
-      // STEP 1: Signed by user / wallet provider
-      setStatus('signed');
-      markTransactionSigned(txId, txResult.hash, txResult.signerAddress || address || undefined);
-
-      await new Promise((resolve) => setTimeout(resolve, 600));
-
-      // STEP 2: Pending mempool broadcast
-      setStatus('pending');
-      markTransactionPending(txId);
-
-      // Await real on-chain confirmation if broadcasted to blockchain
-      if (txResult.hash && !txResult.hash.startsWith('0x_sim')) {
-        walletLogger.info(
-          'TRANSACTION_LIFECYCLE',
-          `Waiting for swap transaction ${txResult.hash} to be mined on Chain ${targetChainId}...`
-        );
-        const receipt = await uniswapV3Service.waitForReceipt(targetChainId, txResult.hash, 65000);
-        if (receipt) {
-          if (receipt.status === '0x0' || receipt.status === 0) {
-            throw new Error(`Transaction reverted on-chain (Tx: ${txResult.hash.slice(0, 10)}...). Slippage exceeded or insufficient liquidity.`);
-          }
-          walletLogger.info('TRANSACTION_LIFECYCLE', `Swap transaction confirmed in block ${receipt.blockNumber}!`);
-        }
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, 1100));
-      }
-
-      // STEP 3: Confirmed on-chain
-      setStatus('confirmed');
-      markTransactionConfirmed(txId, { gasCostUSD: quote.networkFeeUSD });
-
-      // Update local quick balances
-      const inAmountNum = parseFloat(quote.amountIn);
-      const outAmountNum = parseFloat(quote.amountOut);
-
-      if (quote.tokenIn.symbol === 'ETH') {
-        updateBalances(-inAmountNum, outAmountNum);
-      } else if (quote.tokenOut.symbol === 'ETH') {
-        updateBalances(outAmountNum, -inAmountNum);
-      }
-
-      onSwapCompleted();
-    } catch (err: any) {
-      console.warn('Swap transaction was cancelled or failed:', err);
-      setStatus('failed');
-      const errText = err.message || 'Transaction was rejected or cancelled in your Web3 wallet.';
-      setErrorMessage(errText);
-      if (txId) {
-        markTransactionFailed(txId, errText);
-      }
+      if (added) setTokenAdded(true);
+    } catch {
+      // Declined in the wallet.
     }
   };
 
-  const handleCopyHash = () => {
-    if (!txHash) return;
-    navigator.clipboard.writeText(txHash);
-    setCopiedHash(true);
-    setTimeout(() => setCopiedHash(false), 2000);
+  const titles: Record<Step, string> = {
+    review: `Review ${verb.toLowerCase()}`,
+    checking: 'Checking',
+    approving: `Approve ${tokenIn.symbol}`,
+    confirming: 'Confirm in your wallet',
+    pending: 'Waiting for the network',
+    waiting: 'Still waiting',
+    done: 'Done',
+    failed: 'Not completed',
+  };
+  const busyText: Partial<Record<Step, string>> = {
+    checking: 'Checking your balance and the current price, and testing the transaction.',
+    approving: `Your wallet will ask to let Uniswap use ${amountIn} ${tokenIn.symbol}. That is this amount only, not an unlimited approval.`,
+    confirming: `You pay ${amountIn} ${tokenIn.symbol} and get at least ${displayUnits(minOut, decimalsOut)} ${tokenOut.symbol}.`,
+    pending: `Sent on ${chain.name}. You can close this window, the swap goes on without it.`,
   };
 
-  const handleAddTokenToWallet = async () => {
-    if (typeof window !== 'undefined' && (window as any).ethereum?.request) {
-      try {
-        await (window as any).ethereum.request({
-          method: 'wallet_watchAsset',
-          params: {
-            type: 'ERC20',
-            options: {
-              address: quote.tokenOut.address,
-              symbol: quote.tokenOut.symbol,
-              decimals: quote.tokenOut.decimals,
-              image: quote.tokenOut.icon,
-            },
-          },
-        });
-      } catch {
-        // ignore
-      }
-    }
-    setTokenAdded(true);
-    setTimeout(() => setTokenAdded(false), 3000);
-  };
-
-  const handleModalClose = () => {
-    setStatus('idle');
-    setTxHash('');
-    setErrorMessage('');
-    clearActiveTransaction();
-    onClose();
-  };
+  const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div className="flex items-start justify-between gap-3">
+      <span className="text-[var(--text-tertiary)] shrink-0">{label}</span>
+      <span className="text-[var(--text-primary)] font-medium text-right tabular-nums break-words min-w-0">{children}</span>
+    </div>
+  );
+  const TxLink = ({ value }: { value: string }) => (
+    <a href={explorer(value)} target="_blank" rel="noopener noreferrer" className="text-[var(--primary)] hover:underline inline-flex items-center gap-1.5">
+      {formatAddress(value, 6)} <ExternalLink className="w-3.5 h-3.5" />
+    </a>
+  );
+  const Side = ({ label, amount, token, usd }: { label: string; amount: string; token: typeof tokenIn; usd: string }) => (
+    <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
+      <div className="text-xs text-[var(--text-tertiary)] mb-1">{label}</div>
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xl font-bold text-[var(--text-primary)] tabular-nums break-all min-w-0">{amount}</span>
+        <span className="flex items-center gap-2 shrink-0">
+          <TokenIcon symbol={token.symbol} icon={token.icon} size="sm" />
+          <span className="font-semibold text-sm text-[var(--text-primary)]">{token.symbol}</span>
+        </span>
+      </div>
+      <div className="text-xs text-[var(--text-tertiary)] mt-1 tabular-nums">{usd}</div>
+    </div>
+  );
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={handleModalClose}
-      title={
-        status === 'confirmed'
-          ? 'Transaction Completed'
-          : status === 'pending' || status === 'submitting'
-          ? 'Confirming on Network'
-          : status === 'signed'
-          ? 'Transaction Signed'
-          : status === 'wallet_approval'
-          ? 'Confirm in Wallet'
-          : 'Review Swap Order'
-      }
-      subtitle={
-        status === 'idle'
-          ? 'Verify execution route and minimum output before signing'
-          : undefined
-      }
-      maxWidth="md"
-      showCloseButton={status === 'idle' || status === 'confirmed'}
-    >
-      {/* 1. Review Swap State */}
-      {status === 'idle' && (
+    <Modal isOpen onClose={onClose} title={titles[step]} maxWidth="md" showCloseButton={step !== 'confirming' && step !== 'approving'}>
+      {step === 'review' && (
         <div className="space-y-4">
-          {/* Tokens Input/Output Cards */}
-          <div className="space-y-2">
-            <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
-              <div className="text-[11px] text-[var(--text-tertiary)] mb-1">You Pay</div>
-              <div className="flex items-center justify-between">
-                <span className="text-xl font-bold font-mono text-[var(--text-primary)]">
-                  {quote.amountIn}
-                </span>
-                <div className="flex items-center gap-2">
-                  <TokenIcon symbol={quote.tokenIn.symbol} icon={quote.tokenIn.icon} size="sm" />
-                  <span className="font-semibold text-sm text-[var(--text-primary)]">
-                    {quote.tokenIn.symbol}
-                  </span>
-                </div>
-              </div>
-              <div className="text-xs text-[var(--text-tertiary)] mt-1 font-mono">
-                {formatUsdValue(parseFloat(quote.amountIn || '0'), quote.tokenIn?.priceUSD)}
-              </div>
+          {priceMoved && (
+            <div role="alert" className="p-3 rounded-xl bg-[var(--warning)]/10 border border-[var(--warning)]/40 flex items-start gap-2 text-sm text-[var(--text-primary)]">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[var(--warning)]" />
+              <span>The price moved past your minimum, so nothing was swapped. This is the new price.</span>
             </div>
-
-            <div className="flex justify-center -my-3 relative z-10">
-              <div className="w-7 h-7 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] flex items-center justify-center shadow-sm">
+          )}
+          <div className="space-y-2">
+            <Side label="You pay" amount={amountIn} token={tokenIn} usd={formatUsdValue(Number(formatUnits(quote.amountIn, decimalsIn)), tokenIn.priceUSD)} />
+            <div className="flex justify-center -my-4 relative z-10">
+              <div className="w-7 h-7 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] flex items-center justify-center">
                 <ArrowDown className="w-3.5 h-3.5 text-[var(--text-secondary)]" />
               </div>
             </div>
-
-            <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
-              <div className="text-[11px] text-[var(--text-tertiary)] mb-1">You Receive (Estimated)</div>
-              <div className="flex items-center justify-between">
-                <span className="text-xl font-bold font-mono text-[var(--primary)]">
-                  {quote.amountOut}
-                </span>
-                <div className="flex items-center gap-2">
-                  <TokenIcon symbol={quote.tokenOut.symbol} icon={quote.tokenOut.icon} size="sm" />
-                  <span className="font-semibold text-sm text-[var(--text-primary)]">
-                    {quote.tokenOut.symbol}
-                  </span>
-                </div>
-              </div>
-              <div className="text-xs text-[var(--text-tertiary)] mt-1 font-mono">
-                {formatUsdValue(parseFloat(quote.amountOut || '0'), quote.tokenOut?.priceUSD)}
-              </div>
-            </div>
+            <Side label={quote.kind === 'swap' ? 'You receive, estimated' : 'You receive'} amount={amountOut} token={tokenOut} usd={formatUsdValue(Number(formatUnits(quote.amountOut, decimalsOut)), tokenOut.priceUSD)} />
           </div>
 
-          {/* Details list */}
           <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-xl p-3 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Exchange Rate</span>
-              <span className="font-mono text-[var(--text-primary)] font-medium">
-                1 {quote.tokenIn.symbol} = {formatRate(quote.executionPrice)} {quote.tokenOut.symbol}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Price Impact</span>
-              <span className="font-mono text-[var(--success)] font-medium">
-                &lt;{quote.priceImpact}%
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Minimum Received</span>
-              <span className="font-mono text-[var(--text-primary)] font-medium">
-                {quote.amountOutMin} {quote.tokenOut.symbol}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Network Gas Fee</span>
-              <span className="font-mono text-[var(--text-primary)] font-medium">
-                {quote.networkFeeUSD < 0.005 ? '<$0.01' : `~$${quote.networkFeeUSD.toFixed(2)}`}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between pt-1 border-t border-[var(--border-subtle)]">
-              <span className="text-[var(--text-tertiary)]">Routing Engine</span>
-              <span className="text-[var(--primary)] font-semibold flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>
-                  {quote.routeHops?.some(h => h.protocol?.toLowerCase().includes('stablefx')) || stableFXService.isSupported(quote.tokenIn.chainId || selectedChain.id, quote.tokenIn, quote.tokenOut)
-                    ? 'Circle StableFX (Native RFQ & PvP Escrow)'
-                    : ((quote.tokenIn.symbol === 'ETH' || !quote.tokenIn.address || quote.tokenIn.address === '0x0000000000000000000000000000000000000000') && quote.tokenOut.symbol === 'WETH')
-                    ? 'Canonical WETH Deposit (1:1)'
-                    : (quote.tokenIn.symbol === 'WETH' && (quote.tokenOut.symbol === 'ETH' || !quote.tokenOut.address || quote.tokenOut.address === '0x0000000000000000000000000000000000000000'))
-                    ? 'Canonical WETH Withdraw (1:1)'
-                    : settings.routingProtocol === 'v4' && Boolean(UNIVERSAL_ROUTER_ADDRESSES[quote.tokenIn.chainId || selectedChain.id])
-                    ? 'Uniswap V4 (Universal Router)'
-                    : settings.routingProtocol === 'v4'
-                    ? `Uniswap V3 (${selectedChain.shortName || selectedChain.name})`
-                    : 'Uniswap V3 (SwapRouter02)'}
-                </span>
-              </span>
-            </div>
+            <Row label="Rate">1 {tokenIn.symbol} = {formatRate(rate)} {tokenOut.symbol}</Row>
+            {quote.kind === 'swap' && (
+              <>
+                <Row label="You receive at least">{displayUnits(minOut, decimalsOut)} {tokenOut.symbol}</Row>
+                <Row label="Price impact">
+                  <span className={impact !== null && impact >= IMPACT_WARNING ? 'text-[var(--error)]' : ''}>
+                    {impact === null ? 'Unknown' : impact < 0.01 ? 'Under 0.01%' : `${impact.toFixed(2)}%`}
+                  </span>
+                </Row>
+                <Row label="Route">{routeNames || `${tokenIn.symbol} → ${tokenOut.symbol}`}</Row>
+                <Row label="Pool fee">{quote.route.fees.map((f) => `${f / 10_000}%`).join(' + ')}</Row>
+              </>
+            )}
+            <Row label="Network fee">about {networkFeeText}</Row>
+            <Row label="Network">{chain.name}</Row>
+            <Row label="Through">{quote.kind === 'swap' ? 'Uniswap V3' : `${deployment.chainName} wrapped coin, 1 to 1`}</Row>
           </div>
 
-          <Button
-            variant="primary"
-            size="lg"
-            fullWidth
-            onClick={() => handleConfirmSwap(false)}
-          >
-            {((quote.tokenIn.symbol === 'ETH' || !quote.tokenIn.address || quote.tokenIn.address === '0x0000000000000000000000000000000000000000') && quote.tokenOut.symbol === 'WETH')
-              ? 'Confirm Wrap'
-              : (quote.tokenIn.symbol === 'WETH' && (quote.tokenOut.symbol === 'ETH' || !quote.tokenOut.address || quote.tokenOut.address === '0x0000000000000000000000000000000000000000'))
-              ? 'Confirm Unwrap'
-              : 'Confirm Swap'}
+          {mustAccept && (
+            <label className="flex items-start gap-3 p-3 rounded-xl bg-[var(--error-subtle)] border border-[var(--error)]/40 text-sm text-[var(--text-primary)] cursor-pointer">
+              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 w-4 h-4 shrink-0" />
+              <span>
+                {impact === null
+                  ? 'The price impact could not be read, so this price may be poor. I want to continue.'
+                  : impact >= IMPACT_CONFIRM
+                    ? `This swap loses about ${impact.toFixed(1)}% because the pool is small. I want to continue.`
+                    : `My slippage limit is ${slippage}%, so I may get much less than shown. I want to continue.`}
+              </span>
+            </label>
+          )}
+
+          <Button variant="primary" size="lg" fullWidth disabled={mustAccept && !accepted} onClick={confirm}>
+            {priceMoved ? `${verb} at the new price` : `Confirm ${verb.toLowerCase()}`}
           </Button>
         </div>
       )}
 
-      {/* 2. Wallet Signature Request */}
-      {status === 'wallet_approval' && (
-        <div className="py-8 text-center space-y-4">
-          <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full bg-[var(--primary-subtle)] animate-ping opacity-50" />
-            <div className="w-14 h-14 rounded-full bg-[var(--bg-surface-elevated)] border border-[var(--primary)]/50 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 animate-spin text-[var(--primary)]" />
-            </div>
-          </div>
-          <div>
-            <h4 className="text-base font-semibold text-[var(--text-primary)]">
-              Confirm in Wallet
-            </h4>
-            <p className="text-xs text-[var(--text-tertiary)] mt-1 max-w-xs mx-auto">
-              Please sign the swap authorization request in your wallet extension.
-            </p>
-          </div>
-
-          {/* Lifecycle Stepper Badge */}
-          <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)] pt-2">
-            <span className="text-[var(--primary)] font-bold flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--primary)] animate-pulse" />
-              1. Awaiting Signature
-            </span>
-            <span>→</span>
-            <span>2. Signed</span>
-            <span>→</span>
-            <span>3. Confirmed</span>
-          </div>
+      {busy && (
+        <div className="py-8 text-center space-y-4" aria-live="polite">
+          <Loader2 className="w-10 h-10 mx-auto animate-spin text-[var(--primary)]" />
+          <p className="text-sm text-[var(--text-secondary)] max-w-xs mx-auto">{busyText[step]}</p>
+          {hash && step === 'pending' && <div className="text-xs"><TxLink value={hash} /></div>}
         </div>
       )}
 
-      {/* 3. Transaction Signed Stage */}
-      {status === 'signed' && (
+      {step === 'waiting' && (
         <div className="py-6 text-center space-y-4">
-          <div className="w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-[var(--success)]">
-            <FileKey2 className="w-7 h-7" />
-          </div>
-
-          <div>
-            <h4 className="text-base font-semibold text-[var(--text-primary)]">
-              Signature Captured
-            </h4>
-            <p className="text-xs text-[var(--text-tertiary)] mt-1">
-              Transaction signed by {formatAddress(address, 4)}. Broadcasting to network mempool...
-            </p>
-          </div>
-
-          {/* Lifecycle Stepper Badge */}
-          <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)] pt-1">
-            <span className="text-[var(--success)] font-bold">✓ 1. Signature Valid</span>
-            <span>→</span>
-            <span className="text-[var(--success)] font-bold flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              2. Broadcasting
-            </span>
-            <span>→</span>
-            <span>3. Confirmed</span>
-          </div>
+          <Clock className="w-12 h-12 mx-auto text-[var(--warning)]" />
+          <p className="text-sm text-[var(--text-secondary)] max-w-xs mx-auto">
+            The network has not confirmed this yet. It can still go through, so do not send it again. Your history updates by itself.
+          </p>
+          <div className="text-sm"><TxLink value={hash} /></div>
+          <Button variant="primary" size="md" fullWidth onClick={onClose}>Close</Button>
         </div>
       )}
 
-      {/* 4. Submitting / Pending Transaction */}
-      {(status === 'submitting' || status === 'pending') && (
-        <div className="py-6 text-center space-y-4">
-          <div className="w-14 h-14 rounded-full bg-[var(--primary-subtle)] border border-[var(--primary)]/40 flex items-center justify-center mx-auto">
-            <Loader2 className="w-7 h-7 animate-spin text-[var(--primary)]" />
-          </div>
-
-          <div>
-            <h4 className="text-base font-semibold text-[var(--text-primary)]">
-              Confirming on {selectedChain.name}
-            </h4>
-            <p className="text-xs text-[var(--text-tertiary)] mt-1">
-              Swapping {quote.amountIn} {quote.tokenIn.symbol} for {quote.amountOut} {quote.tokenOut.symbol}
-            </p>
-          </div>
-
-          {/* Lifecycle Stepper Badge */}
-          <div className="flex items-center justify-center gap-2 text-[11px] font-mono text-[var(--text-tertiary)]">
-            <span className="text-[var(--success)] font-bold">✓ Signed</span>
-            <span>→</span>
-            <span className="text-[var(--primary)] font-bold flex items-center gap-1">
-              <Zap className="w-3 h-3 animate-bounce" />
-              Pending Inclusion
-            </span>
-            <span>→</span>
-            <span>Confirmed</span>
-          </div>
-
-          {txHash && (
-            <div className="p-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
-              <span>{formatAddress(txHash, 8)}</span>
-              <div className="flex items-center gap-2">
-                <button onClick={handleCopyHash} className="hover:text-[var(--text-primary)] p-1">
-                  {copiedHash ? <Check className="w-3.5 h-3.5 text-[var(--success)]" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-                <a
-                  href={`${selectedChain.blockExplorerUrl}/tx/${txHash}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:text-[var(--text-primary)] p-1"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 5. Confirmed / Success State */}
-      {status === 'confirmed' && (
-        <div className="py-4 text-center space-y-4">
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="w-14 h-14 rounded-full bg-[var(--success-subtle)] border border-[var(--success)]/40 flex items-center justify-center mx-auto text-[var(--success)]"
-          >
-            <CheckCircle2 className="w-8 h-8" />
-          </motion.div>
-
-          <div>
-            <h4 className="text-lg font-bold text-[var(--text-primary)]">
-              Swap Successful!
-            </h4>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
-              Received <span className="font-semibold font-mono text-[var(--primary)]">{quote.amountOut} {quote.tokenOut.symbol}</span>
-            </p>
-          </div>
-
-          {/* Transaction Receipt Card */}
-          <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-xl p-3.5 space-y-2 text-left text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Transaction Hash</span>
-              <div className="flex items-center gap-1.5 font-mono text-[var(--text-primary)]">
-                <span>{formatAddress(txHash, 6)}</span>
-                <a
-                  href={`${selectedChain.blockExplorerUrl}/tx/${txHash}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[var(--primary)] hover:underline"
-                >
-                  <ExternalLink className="w-3.5 h-3.5 inline" />
-                </a>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Lifecycle Status</span>
-              <span className="text-[var(--success)] font-semibold flex items-center gap-1">
-                <Check className="w-3.5 h-3.5" /> Signed & Confirmed
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Network & Settlement</span>
-              <span className="text-[var(--text-primary)] font-medium">
-                {selectedChain.name} (Sub-second finality)
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-[var(--text-tertiary)]">Actual Gas Used</span>
-              <span className="font-mono text-[var(--text-primary)]">
-                {quote.networkFeeUSD < 0.005 ? '<$0.01' : `$${quote.networkFeeUSD.toFixed(2)}`}
-              </span>
-            </div>
-          </div>
-
-          {/* Action buttons */}
-          <div className="space-y-2 pt-1">
-            <button
-              onClick={handleAddTokenToWallet}
-              className="w-full py-2.5 px-4 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] hover:border-[var(--border-strong)] text-xs font-semibold text-[var(--text-primary)] transition flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {tokenAdded ? (
-                <>
-                  <Check className="w-4 h-4 text-[var(--success)]" />
-                  <span>Added {quote.tokenOut.symbol} to Wallet</span>
-                </>
+      {step === 'done' && outcome && (
+        <div className="py-4 space-y-4">
+          <div className="text-center space-y-3">
+            <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--success)]" />
+            <p className="text-sm text-[var(--text-secondary)]">
+              {outcome.received !== null ? (
+                <>You received <span className="font-semibold text-[var(--text-primary)] tabular-nums">{displayUnits(outcome.received, decimalsOut)} {tokenOut.symbol}</span></>
               ) : (
-                <>
-                  <PlusCircle className="w-4 h-4 text-[var(--primary)]" />
-                  <span>Add {quote.tokenOut.symbol} to Wallet</span>
-                </>
+                <>Confirmed. Check the explorer for the exact amount of {tokenOut.symbol}.</>
               )}
-            </button>
-
-            <Button
-              variant="primary"
-              size="md"
-              fullWidth
-              onClick={handleModalClose}
-            >
-              Close
-            </Button>
+            </p>
           </div>
+          <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] rounded-xl p-3.5 space-y-2 text-xs">
+            <Row label="You paid">{amountIn} {tokenIn.symbol}</Row>
+            {outcome.networkFee > 0n && <Row label="Network fee paid">{displayUnits(outcome.networkFee, 18)} {chain.nativeCurrency.symbol}</Row>}
+            <Row label="Block">{Number(BigInt(outcome.receipt.blockNumber)).toLocaleString()}</Row>
+            <Row label="Transaction"><TxLink value={outcome.hash} /></Row>
+          </div>
+          {!isZeroAddress(tokenOut.address) && (
+            <Button variant="secondary" size="md" fullWidth onClick={addToWallet} leftIcon={tokenAdded ? <Check className="w-4 h-4" /> : <PlusCircle className="w-4 h-4" />}>
+              {tokenAdded ? `${tokenOut.symbol} is in your wallet` : `Show ${tokenOut.symbol} in my wallet`}
+            </Button>
+          )}
+          <Button variant="primary" size="md" fullWidth onClick={onClose}>Close</Button>
         </div>
       )}
 
-      {/* 6. Failed / Rejected State */}
-      {status === 'failed' && (
+      {step === 'failed' && (
         <div className="py-6 text-center space-y-4">
-          <div className="w-14 h-14 rounded-full bg-[var(--danger-subtle)] border border-[var(--danger)]/30 flex items-center justify-center mx-auto text-[var(--danger)]">
-            <AlertCircle className="w-7 h-7" />
-          </div>
-
-          <div>
-            <h4 className="text-base font-bold text-[var(--text-primary)]">
-              Transaction Not Completed
-            </h4>
-            <p className="text-xs text-[var(--text-secondary)] mt-1.5 max-w-xs mx-auto">
-              {errorMessage || 'Signature request was rejected or expired in your wallet extension.'}
-            </p>
-          </div>
-
-          <div className="space-y-2 pt-2">
-            {errorMessage.toLowerCase().includes('no uniswap v3 liquidity pool exists') && (
-              <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-left space-y-2 mb-2">
-                <div className="flex items-center gap-2 text-blue-400 font-bold text-xs">
-                  <PlusCircle className="w-4 h-4 shrink-0" />
-                  <span>Pool Not Initialized on Arc Testnet</span>
-                </div>
-                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                  Arc Testnet is a newly launched network. Before swapping live, liquidity must be deposited into this pair, or you can simulate the trade in Test Mode:
-                </p>
-                <div className="flex items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      window.location.hash = '#pools';
-                    }}
-                    className="tap flex-1 py-2 px-2.5 rounded-full bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--on-primary)] font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <PlusCircle className="w-3.5 h-3.5" />
-                    <span>Go to Pools & Deposit</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleConfirmSwap(true)}
-                    className="tap flex-1 py-2 px-2.5 rounded-lg bg-[var(--bg-subtle)] border border-blue-500/40 text-blue-300 font-bold text-xs hover:bg-blue-500/20 transition cursor-pointer flex items-center justify-center gap-1.5"
-                  >
-                    <span>Simulate Trade</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {(errorMessage.toLowerCase().includes('drpc') || errorMessage.toLowerCase().includes('paid plan')) && (
-              <button
-                type="button"
-                disabled={isFixingRpc}
-                onClick={handleFixRpcAndRetry}
-                className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2 shadow-sm"
-              >
-                {isFixingRpc ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Updating Wallet RPC to Alchemy...</span>
-                  </>
-                ) : (
-                  <>
-                    <Zap className="w-4 h-4" />
-                    <span>Fix Wallet RPC (Replace dRPC with Alchemy)</span>
-                  </>
-                )}
-              </button>
-            )}
-
-            <Button
-              variant="primary"
-              size="md"
-              fullWidth
-              onClick={() => handleConfirmSwap(false)}
-            >
-              Retry in Wallet
-            </Button>
-            <button
-              type="button"
-              onClick={() => handleConfirmSwap(true)}
-              className="tap w-full py-2 px-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--primary)]/40 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition cursor-pointer"
-            >
-              Simulate Swap (Dev & Test Mode)
-            </button>
-            <button
-              onClick={() => setStatus('idle')}
-              className="w-full py-1.5 text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
-            >
-              Back to Quote
-            </button>
+          <AlertCircle className="w-12 h-12 mx-auto text-[var(--error)]" />
+          <p role="alert" className="text-sm text-[var(--text-secondary)] max-w-sm mx-auto break-words">{error}</p>
+          {hash && <div className="text-sm"><TxLink value={hash} /></div>}
+          <div className="space-y-2">
+            <Button variant="primary" size="md" fullWidth onClick={() => setStep('review')}>Back to review</Button>
+            <Button variant="secondary" size="md" fullWidth onClick={onClose}>Close</Button>
           </div>
         </div>
       )}

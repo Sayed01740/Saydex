@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
-import { Token } from '../../types';
+import { Chain, Token } from '../../types';
 import { SwapCard } from './SwapCard';
 import { SendCard } from './SendCard';
 import { BridgeCard } from './BridgeCard';
@@ -11,118 +11,86 @@ import { motion, AnimatePresence } from 'motion/react';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { takePendingTradeTab } from '../../utils/tradeTab';
 import { livePriceService } from '../../services/livePriceService';
+import { LimitOrder } from '../../services/limitOrdersService';
+import { ZERO_ADDRESS, isZeroAddress, sameAddress, sameToken } from '../../utils/evm';
 
 const PriceChart = lazy(() => import('./PriceChart').then((m) => ({ default: m.PriceChart })));
 
+const isNetworkCoin = (t: Token) =>
+  isZeroAddress(t.address) || sameAddress(t.address, getUniswapV3Deployment(t.chainId)?.nativeErc20 || 'none');
+
+/** The network's coin and its main dollar token, both decided by address. */
+function defaultPair(tokens: Token[], chain: Chain): [Token, Token] {
+  const listed = tokens.filter((t) => t.chainId === chain.id);
+  const coin: Token = listed.find(isNetworkCoin) || {
+    address: ZERO_ADDRESS,
+    chainId: chain.id,
+    symbol: chain.nativeCurrency.symbol,
+    name: chain.nativeCurrency.name,
+    decimals: chain.nativeCurrency.decimals || 18,
+    priceUSD: 0,
+    change24h: 0,
+    icon: chain.icon,
+    isVerified: true,
+    isPopular: true,
+  };
+  const stable = getUniswapV3Deployment(chain.id)?.defaultStablecoinAddress;
+  const others = listed.filter((t) => !sameToken(t, coin));
+  return [coin, (stable && others.find((t) => sameAddress(t.address, stable))) || others[0] || coin];
+}
+
 export const SwapTerminalView: React.FC = () => {
-  const { tokens, settings, targetTradeToken, clearTradeToken } = useProtocol();
-  const { selectedChain } = useWallet();
-  const [tokenIn, setTokenIn] = useState<Token>(() => tokens.find((t) => t.chainId === selectedChain.id) || tokens[0]);
-  const [tokenOut, setTokenOut] = useState<Token>(() => tokens.find((t) => t.chainId === selectedChain.id && t.symbol === 'USDC') || tokens[1]);
+  const { tokens, targetTradeToken, clearTradeToken } = useProtocol();
+  const { selectedChain, switchChain } = useWallet();
+  const [[tokenIn, tokenOut], setPair] = useState<[Token, Token]>(() => defaultPair(tokens, selectedChain));
   const [amountIn, setAmountIn] = useState<string>('1.0');
   // Laptops have room for the chart beside the card; phones open it on demand.
   const [isChartOpen, setIsChartOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches);
 
-  // Automatically synchronize tokenIn and tokenOut whenever the active network / chain changes
-  useEffect(() => {
-    const nativeSym = selectedChain.nativeCurrency.symbol;
-    const nativeName = selectedChain.nativeCurrency.name;
-    const deployment = getUniswapV3Deployment(selectedChain.id);
-
-    const chainTokens = tokens.filter((t) => t.chainId === selectedChain.id);
-    const matchingNative =
-      chainTokens.find(
-        (t) =>
-          t.address === '0x0000000000000000000000000000000000000000' ||
-          t.symbol.toUpperCase() === nativeSym.toUpperCase()
-      ) ||
-      tokens.find((t) => t.symbol.toUpperCase() === nativeSym.toUpperCase() && t.chainId === selectedChain.id) || {
-        address: '0x0000000000000000000000000000000000000000',
-        chainId: selectedChain.id,
-        symbol: nativeSym,
-        name: nativeName,
-        decimals: selectedChain.nativeCurrency.decimals || 18,
-        priceUSD: livePriceService.getCachedPrice({ symbol: nativeSym, chainId: selectedChain.id } as Token)?.priceUSD || 0,
-        change24h: livePriceService.getCachedPrice({ symbol: nativeSym, chainId: selectedChain.id } as Token)?.change24h || 0,
-        icon: selectedChain.icon,
-        isVerified: true,
-        isPopular: true,
-      };
-
-    setTokenIn(matchingNative);
-
-    const outCandidates = chainTokens.filter(
-      (t) =>
-        t.address !== '0x0000000000000000000000000000000000000000' &&
-        t.symbol.toUpperCase() !== nativeSym.toUpperCase()
-    );
-
-    const targetStableAddr = deployment?.defaultStablecoinAddress?.toLowerCase();
-    const targetStableSym = deployment?.defaultStablecoinSymbol?.toUpperCase() || 'USDC';
-
-    const matchingOut =
-      (targetStableAddr ? outCandidates.find((t) => t.address.toLowerCase() === targetStableAddr) : undefined) ||
-      outCandidates.find((t) => t.symbol.toUpperCase() === targetStableSym) ||
-      outCandidates.find((t) => t.symbol.toUpperCase() === 'USDC') ||
-      outCandidates.find((t) => t.symbol.toUpperCase() === 'USDT') ||
-      outCandidates[0] ||
-      (deployment
-        ? {
-            address: deployment.defaultStablecoinAddress,
-            chainId: selectedChain.id,
-            symbol: deployment.defaultStablecoinSymbol,
-            name: deployment.defaultStablecoinSymbol,
-            decimals: ['USDT', 'CUSD', 'USDB'].includes(deployment.defaultStablecoinSymbol) && selectedChain.id !== 1 ? 18 : 6,
-            priceUSD: 1.0,
-            change24h: 0.0,
-            icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png',
-            isVerified: true,
-            isPopular: true,
-          }
-        : tokens.find((t) => t.symbol.toUpperCase() === 'USDC') || tokens[1]);
-
-    if (matchingOut) {
-      setTokenOut(matchingOut);
-    }
-  }, [selectedChain.id, selectedChain.nativeCurrency.symbol]);
+  // Each network starts with its own coin and main dollar token.
+  useEffect(() => setPair(defaultPair(tokens, selectedChain)), [selectedChain.id]);
 
   // Open the token picked in Explore or search. This must stay below the network effect,
   // which resets the pair to the network's defaults on mount and on every switch.
   useEffect(() => {
     if (!targetTradeToken || targetTradeToken.chainId !== selectedChain.id) return;
     const picked = targetTradeToken;
-    const isPicked = (t: Token) => t.chainId === picked.chainId && t.symbol === picked.symbol;
-    const other = tokens.find((t) => t.chainId === picked.chainId && !isPicked(t));
-    const keepUnlessPicked = (prev: Token) => (isPicked(prev) && other ? other : prev);
-
-    // The network's own coin is what people pay with, so it goes on the Sell side.
-    if (picked.symbol.toUpperCase() === selectedChain.nativeCurrency.symbol.toUpperCase()) {
-      setTokenIn(picked);
-      setTokenOut(keepUnlessPicked);
-    } else {
-      setTokenOut(picked);
-      setTokenIn(keepUnlessPicked);
-    }
+    const other = tokens.find((t) => t.chainId === picked.chainId && !sameToken(t, picked));
+    setPair(([a, b]) => {
+      // The network's own coin is what people pay with, so it goes on the Sell side.
+      if (isNetworkCoin(picked)) return [picked, sameToken(b, picked) && other ? other : b];
+      return [sameToken(a, picked) && other ? other : a, picked];
+    });
     setTradeHubMode('swap');
     // Used once, so it does not come back on a later visit or network switch.
     clearTradeToken();
   }, [targetTradeToken, selectedChain.id]);
 
-  // Keep active selected token prices and 24h change synchronized with live price service
+  // A price target to swap now. It waits here until its network is the selected one.
+  const [pendingOrder, setPendingOrder] = useState<LimitOrder | null>(null);
   useEffect(() => {
-    if (tokenIn) {
-      const live = livePriceService.getCachedPrice(tokenIn);
-      if (live && live.priceUSD > 0 && Math.abs(live.priceUSD - tokenIn.priceUSD) > 0.0001) {
-        setTokenIn((prev) => ({ ...prev, priceUSD: live.priceUSD, change24h: live.change24h || prev.change24h }));
-      }
-    }
-    if (tokenOut) {
-      const live = livePriceService.getCachedPrice(tokenOut);
-      if (live && live.priceUSD > 0 && Math.abs(live.priceUSD - tokenOut.priceUSD) > 0.0001) {
-        setTokenOut((prev) => ({ ...prev, priceUSD: live.priceUSD, change24h: live.change24h || prev.change24h }));
-      }
-    }
-  }, [tokens, tokenIn.symbol, tokenOut.symbol]);
+    if (!pendingOrder || pendingOrder.chainId !== selectedChain.id) return;
+    setPair([pendingOrder.tokenIn, pendingOrder.tokenOut]);
+    setAmountIn(pendingOrder.amountIn);
+    setPendingOrder(null);
+  }, [pendingOrder, selectedChain.id]);
+  const handleReviewOrder = (order: LimitOrder) => {
+    setPendingOrder(order);
+    if (order.chainId !== selectedChain.id) void switchChain(order.chainId);
+  };
+
+  // Keep prices current. The token itself never changes here.
+  useEffect(() => {
+    setPair((pair) => {
+      const next = pair.map((token) => {
+        const live = livePriceService.getCachedPrice(token);
+        return live && live.priceUSD > 0 && live.priceUSD !== token.priceUSD
+          ? { ...token, priceUSD: live.priceUSD, change24h: live.change24h || token.change24h }
+          : token;
+      }) as [Token, Token];
+      return next[0] === pair[0] && next[1] === pair[1] ? pair : next;
+    });
+  }, [tokens, tokenIn.address, tokenOut.address, selectedChain.id]);
 
   // Settings Modal & Trade Hub Mode state
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -219,17 +187,15 @@ export const SwapTerminalView: React.FC = () => {
                   transition={{ duration: 0.15 }}
                 >
                   <SwapCard
+                    tokenIn={tokenIn}
+                    tokenOut={tokenOut}
+                    amountIn={amountIn}
                     isChartOpen={isChartOpen}
                     onToggleChart={() => setIsChartOpen(!isChartOpen)}
-                    externalTokenIn={tokenIn}
-                    externalTokenOut={tokenOut}
-                    externalAmountIn={amountIn}
-                    onAmountInChanged={(amt) => setAmountIn(amt)}
-                    onQuoteChanged={(q) => setCurrentSwapRate(q.executionPrice)}
-                    onTokensChanged={(inTok, outTok) => {
-                      setTokenIn(inTok);
-                      setTokenOut(outTok);
-                    }}
+                    onAmountInChanged={setAmountIn}
+                    onRateChanged={setCurrentSwapRate}
+                    onTokensChanged={(a, b) => setPair([a, b])}
+                    onReviewOrder={handleReviewOrder}
                   />
                 </motion.div>
               ) : tradeHubMode === 'send' ? (

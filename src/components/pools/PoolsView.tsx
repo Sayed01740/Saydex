@@ -2,6 +2,7 @@ import { PageHeader } from '../common/PageHeader';
 import React, { useState } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
+import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { LiquidityPool } from '../../types';
 import { formatCompactUSD, formatRate } from '../../utils/format';
 import { TokenIcon } from '../common/TokenIcon';
@@ -10,34 +11,28 @@ import { AddLiquidityModal } from './AddLiquidityModal';
 import { PositionsView } from '../positions/PositionsView';
 import { Plus, Search, RotateCw, Droplets, Sparkles, Layers, WalletCards } from 'lucide-react';
 
+const formatApr = (apr?: number) => (apr ? `${apr < 10 ? apr.toFixed(2) : apr.toFixed(1)}%` : '—');
+
 export const PoolsView: React.FC = () => {
-  const { pools, isLoadingPools, refreshPools, userPositions } = useProtocol();
+  const { pools, isLoadingPools, poolsError, refreshPools, userPositions, activeView } = useProtocol();
   const { selectedChain } = useWallet();
-  const [activeSubTab, setActiveSubTab] = useState<'pools' | 'positions'>('pools');
+  const [activeSubTab, setActiveSubTab] = useState<'pools' | 'positions'>(activeView === 'positions' ? 'positions' : 'pools');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPoolForDeposit, setSelectedPoolForDeposit] = useState<LiquidityPool | null>(null);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
 
-  // Filter pools by selected network (or generic multi-chain fallback)
-  const chainPools = pools.filter((p) => !p.chainId || p.chainId === selectedChain.id);
-  const activePoolsList = chainPools.length > 0 ? chainPools : pools;
-
-  const filteredPools = activePoolsList.filter((p) =>
-    `${p.token0.symbol}/${p.token1.symbol}`.toLowerCase().includes(searchQuery.toLowerCase())
+  const hasDeployment = Boolean(getUniswapV3Deployment(selectedChain.id));
+  const filteredPools = pools.filter(
+    (p) => p.chainId === selectedChain.id && `${p.token0.symbol}/${p.token1.symbol}`.toLowerCase().includes(searchQuery.toLowerCase().trim())
   );
-
-  const showsReferenceData = !isLoadingPools && filteredPools.some((p) => p.isReference);
   const totalPoolsTvl = filteredPools.reduce((acc, p) => acc + (p.tvlUSD || 0), 0);
-  const total24hFees = filteredPools.reduce(
-    (acc, p) => acc + (p.fees24hUSD || (p.volume24hUSD ? p.volume24hUSD * (p.feeTier / 1000000) : 0)),
-    0
-  );
+  const total24hFees = filteredPools.reduce((acc, p) => acc + p.fees24hUSD, 0);
   const topAprPool = filteredPools.length > 0
     ? filteredPools.reduce((prev, curr) => ((curr.apr || 0) > (prev.apr || 0) ? curr : prev), filteredPools[0])
     : null;
 
   const handleOpenDeposit = (pool?: LiquidityPool) => {
-    setSelectedPoolForDeposit(pool || activePoolsList[0] || null);
+    setSelectedPoolForDeposit(pool || null);
     setIsDepositModalOpen(true);
   };
 
@@ -66,6 +61,7 @@ export const PoolsView: React.FC = () => {
             variant="primary"
             size="sm"
             leftIcon={<Plus className="w-4 h-4" />}
+            disabled={!hasDeployment}
             onClick={() => handleOpenDeposit()}
           >
             New position
@@ -108,7 +104,7 @@ export const PoolsView: React.FC = () => {
 
       {/* If "Your Positions" tab is selected, render Position Manager */}
       {activeSubTab === 'positions' ? (
-        <PositionsView />
+        <PositionsView onNewPosition={() => handleOpenDeposit()} />
       ) : (
         <>
           {/* Global Pool Highlights for Selected Chain */}
@@ -134,18 +130,17 @@ export const PoolsView: React.FC = () => {
             <div className="glow-card p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-xs">
               <span className="block text-xs text-[var(--text-tertiary)]">Highest estimated APR</span>
               <div className="landing-display text-3xl font-semibold tabular-nums text-[var(--success)] mt-1">
-                {topAprPool?.apr ? `${topAprPool.apr}%` : '—'}
+                {formatApr(topAprPool?.apr)}
               </div>
               <span className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5 block">
-                {topAprPool ? `${topAprPool.token0.symbol}/${topAprPool.token1.symbol} (${(topAprPool.feeTier / 10000).toFixed(2)}%)` : 'No pools yet'}
+                {topAprPool?.apr ? `${topAprPool.token0.symbol}/${topAprPool.token1.symbol} (${(topAprPool.feeTier / 10000).toFixed(2)}%)` : 'Needs 24h volume data'}
               </span>
             </div>
           </div>
 
-          {showsReferenceData && (
-            <p role="status" className="rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
-              <span className="font-semibold text-[var(--warning)]">Live pool data is unavailable.</span>{' '}
-              TVL, volume, fees and APR below are reference figures. Use Refresh to try again.
+          {poolsError && (
+            <p role="alert" className="rounded-xl border border-[var(--border-app)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+              <span className="font-semibold text-[var(--warning)]">Could not read the pools.</span> The network did not answer. Use Refresh to try again.
             </p>
           )}
 
@@ -166,7 +161,7 @@ export const PoolsView: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3 text-xs text-[var(--text-tertiary)] font-mono">
-                <span>{filteredPools.length} Active Pools on {selectedChain.name}</span>
+                <span>{filteredPools.length} pools between listed tokens on {selectedChain.name}</span>
               </div>
             </div>
 
@@ -195,7 +190,7 @@ export const PoolsView: React.FC = () => {
                           </span>
                         </span>
                         <span className="shrink-0 text-right">
-                          <span className="block font-mono font-semibold text-sm text-[var(--success)]">{pool.apr}%</span>
+                          <span className="block font-mono font-semibold text-sm text-[var(--success)]">{formatApr(pool.apr)}</span>
                           <span className="block text-xs text-[var(--text-tertiary)]">Est. APR</span>
                         </span>
                       </button>
@@ -262,7 +257,7 @@ export const PoolsView: React.FC = () => {
 
                         {/* APR */}
                         <td className="py-3.5 px-4 text-right font-mono font-bold text-[var(--success)]">
-                          {pool.apr}%
+                          {formatApr(pool.apr)}
                         </td>
 
                         {/* CTA */}
@@ -286,22 +281,22 @@ export const PoolsView: React.FC = () => {
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                      No pools found on {selectedChain.name}
+                      {isLoadingPools ? 'Reading pools from the network' : !hasDeployment ? `Pools are not available on ${selectedChain.name}` : searchQuery ? 'No pool matches your search' : `No pools found on ${selectedChain.name}`}
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
-                      Create the first pool on this network and set its starting price.
+                      {isLoadingPools ? 'This takes a few seconds.' : hasDeployment ? 'You can create one and set its starting price.' : 'Uniswap V3 is not on this network. Choose another one.'}
                     </p>
                   </div>
-                  <div className="pt-2">
+                  {hasDeployment && !isLoadingPools && <div className="pt-2">
                     <Button
                       variant="primary"
                       size="sm"
                       leftIcon={<Plus className="w-4 h-4" />}
                       onClick={() => handleOpenDeposit()}
                     >
-                      Create First Pool
+                      Create a pool
                     </Button>
-                  </div>
+                  </div>}
                 </div>
               )}
             </div>
@@ -310,7 +305,7 @@ export const PoolsView: React.FC = () => {
       )}
 
       {/* Add Liquidity Modal */}
-      {isDepositModalOpen && (
+      {isDepositModalOpen && hasDeployment && (
         <AddLiquidityModal
           isOpen={isDepositModalOpen}
           onClose={() => {

@@ -201,7 +201,7 @@ async function sendStep(provider: any, step: RelayStep, chain: RelayChain, user:
   const { to, data, value } = step.data;
   const hash = await provider.request({
     method: 'eth_sendTransaction',
-    params: [{ from: account, to, data: data || '0x', value: `0x${BigInt(value || '0').toString(16)}` }],
+    params: [{ from: account, chainId: `0x${chain.id.toString(16)}`, to, data: data || '0x', value: `0x${BigInt(value || '0').toString(16)}` }],
   });
   if (typeof hash !== 'string' || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
     throw new RelayError('NO_HASH', 'Your wallet did not return a transaction. Check its activity before trying again.');

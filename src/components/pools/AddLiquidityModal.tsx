@@ -1,16 +1,31 @@
-import { marketRate } from '../../utils/format';
-import React, { useState, useMemo } from 'react';
-import { LiquidityPool, FeeTier, Token } from '../../types';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, CheckCircle2, ChevronDown, Clock, ExternalLink, Info, Loader2 } from 'lucide-react';
+import { FeeTier, LiquidityPool, Token } from '../../types';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
+import { useExactBalance } from '../../hooks/useExactBalance';
+import { useNetworkFee } from '../../hooks/useNetworkFee';
+import { PoolState, liquidityService } from '../../services/liquidityService';
+import { requireDeployment, resolveToken } from '../../services/uniswapV3Service';
+import { SendTransaction, displayUnits, formatUnits, isZeroAddress, parseUnits, sameAddress, sameToken } from '../../utils/evm';
+import {
+  MAX_SQRT,
+  MAX_TICK,
+  MIN_SQRT,
+  TICK_SPACING,
+  amountsForLiquidity,
+  liquidityForAmounts,
+  priceFromSqrt,
+  sqrtFromInversePrice,
+  sqrtFromPrice,
+  sqrtRatioAtTick,
+  tickAtSqrtRatio,
+} from '../../utils/v3Math';
+import { formatRate, marketRate } from '../../utils/format';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TokenIcon } from '../common/TokenIcon';
-import { RangeVisualizer } from './RangeVisualizer';
-import { Sparkles, Info, ShieldCheck, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
-import { uniswapV3Service } from '../../services/uniswapV3Service';
-import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
-import { UNISWAP_TOKENS } from '../../data/uniswapTokens';
+import { TokenSelectorModal, WalletModal } from '../common/lazyModals';
 
 interface AddLiquidityModalProps {
   isOpen: boolean;
@@ -18,352 +33,513 @@ interface AddLiquidityModalProps {
   pool?: LiquidityPool;
 }
 
-export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({
-  isOpen,
-  onClose,
-  pool,
-}) => {
-  const {
-    isConnected,
-    ethBalance,
-    usdcBalance,
-    address,
-    isRealExtensionConnected,
-    updateBalances,
-    sendTransaction,
-    selectedChain,
-  } = useWallet();
-  const { tokens, addPosition, addTransaction, saveCustomPool } = useProtocol();
+type RangeMode = 'full' | 'wide' | 'near' | 'single' | 'custom';
+type Stage = 'form' | 'checking' | 'approving' | 'confirming' | 'pending' | 'done' | 'waiting';
 
-  const chainTokens = useMemo(() => {
-    return UNISWAP_TOKENS.filter((t) => t.chainId === selectedChain.id || t.chainId === 1);
-  }, [selectedChain.id]);
+const FEES: { fee: FeeTier; text: string }[] = [
+  { fee: 100, text: 'Same-value pairs' },
+  { fee: 500, text: 'Large pairs' },
+  { fee: 3000, text: 'Most pairs' },
+  { fee: 10000, text: 'New tokens' },
+];
+const DECIMAL = /^\d*\.?\d*$/;
+/** A price as plain digits for an input, without an exponent. */
+const priceText = (value: number) =>
+  Number.isFinite(value) && value > 0 ? value.toLocaleString('en-US', { useGrouping: false, maximumSignificantDigits: 8, maximumFractionDigits: 18 } as any) : '';
 
-  const defaultToken0 = chainTokens[0] || tokens[0];
-  const defaultToken1 = chainTokens.find((t) => t.symbol === 'USDC' || t.symbol === 'USDT') || chainTokens[1] || tokens[1];
+export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, onClose, pool: preset }) => {
+  const { address, isConnected, isReadOnly, selectedChain, sendTransaction, refreshBalances } = useWallet();
+  const { tokens, settings, addTransaction, addToast, refreshPools, refreshPositions } = useProtocol();
+  // The network is fixed while this window is open.
+  const [chainId] = useState(selectedChain.id);
+  const deployment = requireDeployment(chainId);
 
-  const selectedPool = pool || {
-    id: `${defaultToken0.symbol.toLowerCase()}-${defaultToken1.symbol.toLowerCase()}-005`,
-    chainId: selectedChain.id,
-    token0: defaultToken0,
-    token1: defaultToken1,
-    feeTier: 500 as FeeTier,
-    feePercent: 0.05,
-    tvlUSD: 850000,
-    volume24hUSD: 240000,
-    fees24hUSD: 120,
-    apr: 18.4,
-    currentPrice: marketRate(defaultToken0, defaultToken1),
-    priceRangeMin: 3100.0,
-    priceRangeMax: 3950.0,
-    liquidityDistribution: [],
+  // The wrapped coin in an existing pool is offered as the plain coin, which is what people hold.
+  const [[tokenA, tokenB], setPair] = useState<[Token | null, Token | null]>(() => {
+    const listed = tokens.filter((t) => t.chainId === chainId);
+    const coin = listed.find((t) => isZeroAddress(t.address)) || listed.find((t) => sameAddress(t.address, deployment.nativeErc20 || 'none')) || null;
+    if (!preset) return [null, coin];
+    const plain = (t: Token) => (!deployment.nativeErc20 && sameAddress(t.address, deployment.wethAddress) && coin ? coin : t);
+    return [plain(preset.token0), plain(preset.token1)];
+  });
+  const [fee, setFee] = useState<FeeTier>(preset?.feeTier || 3000);
+  const [selecting, setSelecting] = useState<'a' | 'b' | null>(null);
+  const [isWalletOpen, setIsWalletOpen] = useState(false);
+  const [startPrice, setStartPrice] = useState('');
+  const [mode, setMode] = useState<RangeMode>('full');
+  const [customMin, setCustomMin] = useState('');
+  const [customMax, setCustomMax] = useState('');
+  const [typed, setTyped] = useState<{ side: 'a' | 'b'; text: string }>({ side: 'a', text: '' });
+  const [stage, setStage] = useState<Stage>('form');
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<{ hash: string; tokenId: string | null } | null>(null);
+
+  const a = tokenA && resolveToken(deployment, tokenA);
+  const b = tokenB && resolveToken(deployment, tokenB);
+  const pairOk = Boolean(a && b && !sameAddress(a.address, b.address));
+  const aIsFirst = pairOk && a!.address.toLowerCase() < b!.address.toLowerCase();
+
+  // ---- The pool as it is on the network
+  const poolKey = pairOk ? `${a!.address}|${b!.address}|${fee}`.toLowerCase() : '';
+  const [poolState, setPoolState] = useState<{ key: string; state: PoolState | null; failed?: boolean } | null>(null);
+  const known = poolState?.key === poolKey ? poolState : null;
+  useEffect(() => {
+    if (!poolKey) return;
+    let current = true;
+    const load = () =>
+      liquidityService.readPool(chainId, a!.address, b!.address, fee).then(
+        (state) => current && setPoolState({ key: poolKey, state }),
+        () => current && setPoolState((prev) => (prev?.key === poolKey && prev.state ? prev : { key: poolKey, state: null, failed: true }))
+      );
+    void load();
+    const timer = setInterval(() => !document.hidden && stage === 'form' && void load(), 12_000);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [poolKey, stage]);
+  const isNew = Boolean(known?.state && !known.state.address);
+
+  // ---- Prices are always shown as "B for 1 A". The contract wants second token for first token, so flip when needed.
+  const toSqrt = (text: string): bigint | null => {
+    const scaled = parseUnits(text, 18);
+    if (!scaled || !a || !b) return null;
+    const root = aIsFirst ? sqrtFromPrice(scaled, a.decimals, b.decimals) : sqrtFromInversePrice(scaled, b.decimals, a.decimals);
+    return root > MIN_SQRT && root < MAX_SQRT ? root : null;
+  };
+  const toPrice = (sqrt: bigint) => {
+    if (!a || !b) return 0;
+    const price = aIsFirst ? priceFromSqrt(sqrt, a.decimals, b.decimals) : 1 / priceFromSqrt(sqrt, b.decimals, a.decimals);
+    return price;
   };
 
-  const [feeTier, setFeeTier] = useState<FeeTier>(selectedPool.feeTier);
-  const [rangePreset, setRangePreset] = useState<'tight' | 'standard' | 'wide' | 'full'>('standard');
-  const [amount0, setAmount0] = useState<string>('0.5');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string>('');
+  const sqrtPrice = !pairOk || !known?.state ? null : isNew ? toSqrt(startPrice) : known.state.sqrtPrice;
+  const price = sqrtPrice ? toPrice(sqrtPrice) : 0;
+  const market = !selectedChain.testnet && tokenA?.isVerified && tokenB?.isVerified ? marketRate(tokenA, tokenB) : 0;
+  const offMarket = market > 0 && price > 0 ? Math.abs(price / market - 1) * 100 : 0;
 
-  // Dynamic range boundaries
-  const { minPrice, maxPrice } = useMemo(() => {
-    const cur = selectedPool.currentPrice;
-    if (rangePreset === 'tight') return { minPrice: cur * 0.95, maxPrice: cur * 1.05 };
-    if (rangePreset === 'standard') return { minPrice: cur * 0.9, maxPrice: cur * 1.15 };
-    if (rangePreset === 'wide') return { minPrice: cur * 0.8, maxPrice: cur * 1.3 };
-    return { minPrice: cur * 0.5, maxPrice: cur * 2.0 };
-  }, [selectedPool.currentPrice, rangePreset]);
+  const range = useMemo((): { lower: number; upper: number } | string | null => {
+    if (!sqrtPrice || !a || !b) return null;
+    const spacing = TICK_SPACING[fee];
+    const lowest = -Math.floor(MAX_TICK / spacing) * spacing;
+    const highest = -lowest;
+    const tick = tickAtSqrtRatio(sqrtPrice);
+    if (mode === 'full') return { lower: lowest, upper: highest };
+    if (mode === 'single') {
+      // Only token A goes in: the range starts at today's price and covers every higher price of A.
+      return aIsFirst
+        ? { lower: (Math.floor(tick / spacing) + 1) * spacing, upper: highest }
+        : { lower: lowest, upper: Math.floor(tick / spacing) * spacing };
+    }
+    const spread = mode === 'near' ? 1.1 : 1.5;
+    const low = mode === 'custom' ? toSqrt(customMin) : toSqrt(priceText(price / spread));
+    const high = mode === 'custom' ? toSqrt(customMax) : toSqrt(priceText(price * spread));
+    if (!low || !high) return 'Enter a lowest and a highest price.';
+    const [from, to] = [low, high].sort((x, y) => (x < y ? -1 : 1)).map(tickAtSqrtRatio);
+    const lower = Math.max(lowest, Math.floor(from / spacing) * spacing);
+    const upper = Math.min(highest, Math.ceil(to / spacing) * spacing);
+    if (mode === 'custom' && parseFloat(customMin) >= parseFloat(customMax)) return 'The lowest price must be below the highest.';
+    return lower < upper ? { lower, upper } : 'This range is too narrow for the chosen fee.';
+  }, [sqrtPrice, poolKey, fee, mode, customMin, customMax]);
 
-  // Dual token ratio calculation
-  const amount1 = useMemo(() => {
-    const num0 = parseFloat(amount0) || 0;
-    return (num0 * selectedPool.currentPrice).toFixed(2);
-  }, [amount0, selectedPool.currentPrice]);
+  // ---- Amounts. One side is typed, the other follows from the price and range.
+  const amounts = useMemo(() => {
+    if (!sqrtPrice || !range || typeof range === 'string' || !a || !b) return null;
+    const [low, high] = [sqrtRatioAtTick(range.lower), sqrtRatioAtTick(range.upper)];
+    const needs0 = sqrtPrice < high;
+    const needs1 = sqrtPrice > low;
+    const [needsA, needsB] = aIsFirst ? [needs0, needs1] : [needs1, needs0];
+    const side = typed.side === 'a' ? (needsA ? 'a' : 'b') : needsB ? 'b' : 'a';
+    const raw = side === typed.side ? parseUnits(typed.text, side === 'a' ? a.decimals : b.decimals) : null;
+    if (!raw) return { needsA, needsB, a: 0n, b: 0n };
+    const typedIs0 = (side === 'a') === aIsFirst;
+    const liquidity = liquidityForAmounts(sqrtPrice, low, high, typedIs0 ? raw : null, typedIs0 ? null : raw);
+    const both = amountsForLiquidity(sqrtPrice, low, high, liquidity, true);
+    const [autoA, autoB] = aIsFirst ? [both.amount0, both.amount1] : [both.amount1, both.amount0];
+    return { needsA, needsB, a: side === 'a' ? raw : needsA ? autoA : 0n, b: side === 'b' ? raw : needsB ? autoB : 0n };
+  }, [sqrtPrice, range, typed, poolKey]);
 
-  const estimatedAPR = useMemo(() => {
-    const base = feeTier === 500 ? 21.5 : feeTier === 3000 ? 34.2 : 12.0;
-    const multiplier = rangePreset === 'tight' ? 1.6 : rangePreset === 'standard' ? 1.2 : 0.8;
-    return (base * multiplier).toFixed(1);
-  }, [feeTier, rangePreset]);
+  const balanceA = useExactBalance(chainId, isConnected && tokenA ? tokenA : undefined, address);
+  const balanceB = useExactBalance(chainId, isConnected && tokenB ? tokenB : undefined, address);
+  const shortA = amounts && balanceA.balance !== null && amounts.a > balanceA.balance;
+  const shortB = amounts && balanceB.balance !== null && amounts.b > balanceB.balance;
+  const networkFee = useNetworkFee(chainId, isNew ? 5_000_000 : 450_000);
 
+  const fieldText = (side: 'a' | 'b') => {
+    if (typed.side === side) return typed.text;
+    const value = amounts?.[side];
+    return value ? formatUnits(value, (side === 'a' ? a : b)!.decimals) : '';
+  };
+
+  const choose = (token: Token) => {
+    if (token.chainId !== chainId) {
+      addToast({ type: 'info', title: `Choose a token on ${selectedChain.name}`, description: 'Both tokens of a pool live on the same network.' });
+      return;
+    }
+    setPair(([x, y]) => (selecting === 'a' ? [token, sameToken(token, y) ? x : y] : [sameToken(token, x) ? y : x, token]));
+    setStartPrice('');
+    setTyped({ side: 'a', text: '' });
+  };
+
+  const stageRef = useRef<Stage>('form');
   const handleDeposit = async () => {
-    const num0 = parseFloat(amount0) || 0;
-    const num1 = parseFloat(amount1) || 0;
-    const totalUSD = num0 * selectedPool.token0.priceUSD + num1 * selectedPool.token1.priceUSD;
-
+    if (!address || !tokenA || !tokenB || !sqrtPrice || !amounts || !range || typeof range === 'string') return;
+    setError('');
+    const pairName = `${tokenA.symbol} / ${tokenB.symbol}`;
+    const send: SendTransaction = async (tx) => {
+      const sent = await sendTransaction(tx);
+      if (stageRef.current === 'confirming') {
+        addTransaction({
+          hash: sent.hash,
+          type: 'add_liquidity',
+          title: `${isNew ? 'Create pool' : 'Add liquidity'}: ${pairName}`,
+          description: `Sent on ${selectedChain.name}. Waiting for the network.`,
+          status: 'pending',
+          explorerUrl: `${selectedChain.blockExplorerUrl}/tx/${sent.hash}`,
+          gasCostUSD: networkFee.gasCostUSD,
+          chainId,
+          userAddress: address,
+        });
+      }
+      return sent;
+    };
     try {
-      setErrorMsg('');
-      setIsSubmitting(true);
-
-      const targetChainId = selectedPool.chainId || selectedChain.id;
-      const tickSpacing = feeTier === 100 ? 1 : feeTier === 500 ? 10 : feeTier === 3000 ? 60 : 200;
-      const safeMin = Math.max(0.000001, minPrice);
-      const safeMax = Math.max(safeMin * 1.01, maxPrice);
-      const tickLower = Math.floor(Math.log(safeMin) / Math.log(1.0001) / tickSpacing) * tickSpacing;
-      const tickUpper = Math.ceil(Math.log(safeMax) / Math.log(1.0001) / tickSpacing) * tickSpacing;
-
-      // Build real Uniswap V3 mint transaction
-      const mintTx = await uniswapV3Service.buildMintLiquidityTransaction({
-        chainId: targetChainId,
-        userAddress: address || '0x0000000000000000000000000000000000000000',
-        token0: selectedPool.token0,
-        token1: selectedPool.token1,
-        feeTier,
-        tickLower,
-        tickUpper,
-        amount0Desired: amount0,
-        amount1Desired: amount1,
-        deadlineMinutes: 30,
+      const done = await liquidityService.openPosition({
+        chainId,
+        owner: address,
+        tokenA,
+        tokenB,
+        fee,
+        sqrtPrice,
+        createPool: isNew,
+        tickLower: range.lower,
+        tickUpper: range.upper,
+        amountA: amounts.a,
+        amountB: amounts.b,
+        slippagePercent: settings.slippageTolerance,
+        deadlineMinutes: settings.deadlineMinutes,
+        send,
+        onStage: (next) => {
+          stageRef.current = next;
+          setStage(next);
+        },
       });
-
-      // Handle token approvals if needed
-      if (isRealExtensionConnected) {
-        if (mintTx.requiresApproval0 && mintTx.token0ApprovalTx) {
-          const app0Res = await sendTransaction({
-            to: mintTx.token0ApprovalTx.to,
-            value: mintTx.token0ApprovalTx.value,
-            data: mintTx.token0ApprovalTx.data,
-            chainId: targetChainId,
-            title: `Approve ${selectedPool.token0.symbol} for Position Manager`,
-          });
-          if (app0Res.hash && !app0Res.hash.startsWith('0x_sim')) {
-            await uniswapV3Service.waitForReceipt(targetChainId, app0Res.hash, 45000);
-          }
-          await new Promise((res) => setTimeout(res, 800));
-        }
-
-        if (mintTx.requiresApproval1 && mintTx.token1ApprovalTx) {
-          const app1Res = await sendTransaction({
-            to: mintTx.token1ApprovalTx.to,
-            value: mintTx.token1ApprovalTx.value,
-            data: mintTx.token1ApprovalTx.data,
-            chainId: targetChainId,
-            title: `Approve ${selectedPool.token1.symbol} for Position Manager`,
-          });
-          if (app1Res.hash && !app1Res.hash.startsWith('0x_sim')) {
-            await uniswapV3Service.waitForReceipt(targetChainId, app1Res.hash, 45000);
-          }
-          await new Promise((res) => setTimeout(res, 800));
-        }
-      }
-
-      const txResult = await sendTransaction({
-        to: mintTx.to,
-        value: mintTx.value,
-        data: mintTx.data,
-        chainId: targetChainId,
-        title: `Mint Position: ${num0} ${selectedPool.token0.symbol} + ${num1} ${selectedPool.token1.symbol}`,
-      });
-
-      let onChainTokenId: string | null = null;
-      if (txResult.hash && !txResult.hash.startsWith('0x_sim')) {
-        const receipt = await uniswapV3Service.waitForReceipt(targetChainId, txResult.hash, 65000);
-        if (receipt) {
-          if (receipt.status === '0x0' || receipt.status === 0) {
-            throw new Error(`Position mint reverted on-chain (Tx: ${txResult.hash.slice(0, 10)}...).`);
-          }
-          onChainTokenId = uniswapV3Service.parseTokenIdFromReceipt(receipt);
-        }
-      }
-
-      addPosition({
-        customId: onChainTokenId || undefined,
-        poolId: selectedPool.id,
-        token0: selectedPool.token0,
-        token1: selectedPool.token1,
-        feeTier: feeTier,
-        priceMin: parseFloat(minPrice.toFixed(2)),
-        priceMax: parseFloat(maxPrice.toFixed(2)),
-        currentPrice: selectedPool.currentPrice,
-        inRange: true,
-        amount0: num0,
-        amount1: num1,
-        unclaimedFeesUSD: 0,
-        totalValueUSD: totalUSD,
-        apr: parseFloat(estimatedAPR),
-      });
-
-      saveCustomPool({
-        ...selectedPool,
-        chainId: targetChainId,
-        feeTier: feeTier,
-        feePercent: feeTier / 10000,
-        tvlUSD: (selectedPool.tvlUSD || 0) + totalUSD,
-      });
-
-      addTransaction({
-        hash: txResult.hash,
-        type: 'add_liquidity',
-        title: `Added Liquidity: ${selectedPool.token0.symbol}/${selectedPool.token1.symbol}`,
-        description: `Deposited ${num0} ${selectedPool.token0.symbol} + ${num1} ${selectedPool.token1.symbol} (${(feeTier / 10000).toFixed(2)}%)`,
-        status: 'confirmed',
-        tokenIn: { symbol: selectedPool.token0.symbol, amount: amount0, icon: selectedPool.token0.icon },
-        tokenOut: { symbol: selectedPool.token1.symbol, amount: amount1, icon: selectedPool.token1.icon },
-        explorerUrl: `${selectedChain.blockExplorerUrl}/tx/${txResult.hash}`,
-        gasCostUSD: 4.82,
-      });
-
-      if (selectedPool.token0.symbol === 'ETH') {
-        updateBalances(-num0, -num1);
-      }
-
-      setIsSubmitting(false);
-      onClose();
-    } catch (err: any) {
-      console.warn('Deposit failed or rejected:', err);
-      setIsSubmitting(false);
-      setErrorMsg(err.message || 'Signature was rejected in your Web3 wallet.');
+      setResult({ hash: done.hash, tokenId: done.tokenId });
+      setStage(done.receipt ? 'done' : 'waiting');
+      void refreshBalances(true, chainId);
+      void refreshPositions();
+      void refreshPools();
+    } catch (e: any) {
+      setError(e?.message || 'The deposit was not sent.');
+      setStage('form');
     }
   };
 
-  const feeTiersList: { tier: FeeTier; label: string; desc: string; share: string }[] = [
-    { tier: 100, label: '0.01%', desc: 'Best for very stable pairs (USDC/USDT)', share: '12%' },
-    { tier: 500, label: '0.05%', desc: 'Best for correlated pairs (ETH/USDC)', share: '68%' },
-    { tier: 3000, label: '0.30%', desc: 'Best for standard pairs (WBTC/ETH)', share: '18%' },
-    { tier: 10000, label: '1.00%', desc: 'Best for exotic tokens', share: '2%' },
-  ];
+  const problem = !tokenA || !tokenB
+    ? 'Choose both tokens'
+    : !pairOk
+      ? 'Choose two different tokens'
+      : !known
+        ? 'Reading the pool'
+        : known.failed
+          ? 'The network did not answer'
+          : !sqrtPrice
+            ? 'Set a starting price'
+            : typeof range === 'string'
+              ? range
+              : !amounts || (amounts.a === 0n && amounts.b === 0n)
+                ? 'Enter an amount'
+                : shortA
+                  ? `Not enough ${tokenA.symbol}`
+                  : shortB
+                    ? `Not enough ${tokenB.symbol}`
+                    : '';
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={`Add Liquidity: ${selectedPool.token0.symbol} / ${selectedPool.token1.symbol}`}
-      subtitle="Provide concentrated liquidity to earn proportional swap fees."
-      maxWidth="lg"
+  const rangeText = (tick: number) => {
+    const spacing = TICK_SPACING[fee];
+    if (Math.abs(tick) >= Math.floor(MAX_TICK / spacing) * spacing) return null;
+    return toPrice(sqrtRatioAtTick(tick));
+  };
+  let lowText = '0';
+  let highText = 'no limit';
+  if (range && typeof range !== 'string') {
+    const ends = aIsFirst ? [range.lower, range.upper] : [range.upper, range.lower];
+    const [low, high] = ends.map(rangeText);
+    lowText = low === null ? '0' : formatRate(low);
+    highText = high === null ? 'no limit' : formatRate(high);
+  }
+
+  const inputClass =
+    'tap w-full min-w-0 px-3 py-2.5 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] focus:border-[var(--primary)] text-sm font-semibold tabular-nums text-[var(--text-primary)] placeholder-[var(--text-disabled)] outline-none';
+  const label = 'text-xs font-semibold text-[var(--text-secondary)]';
+  const chip = (on: boolean) =>
+    `tap min-h-[40px] px-3 py-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+      on
+        ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/60 text-[var(--primary)]'
+        : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
+    }`;
+  const tokenButton = (token: Token | null, side: 'a' | 'b') => (
+    <button
+      type="button"
+      onClick={() => setSelecting(side)}
+      className="tap flex-1 min-w-0 flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] hover:border-[var(--border-strong)] text-sm font-semibold text-[var(--text-primary)] cursor-pointer"
     >
-      <div className="space-y-4">
-        {/* Fee Tier Selector */}
-        <div>
-          <label className="text-xs font-semibold text-[var(--text-primary)] mb-1.5 block">
-            Select Fee Tier
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {feeTiersList.map((f) => (
-              <button
-                key={f.tier}
-                onClick={() => setFeeTier(f.tier)}
-                className={`p-2.5 rounded-xl border text-left transition cursor-pointer ${
-                  feeTier === f.tier
-                    ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs font-mono">{f.label}</span>
-                  <span className="text-[11px] text-[var(--primary)] font-semibold">{f.share}</span>
-                </div>
-                <div className="text-[11px] text-[var(--text-tertiary)] mt-1 line-clamp-1">
-                  {f.desc}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Range Preset Selector */}
-        <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-semibold text-[var(--text-primary)]">
-              Concentration Width
-            </span>
-            <span className="text-[11px] font-mono text-[var(--primary)] font-semibold">
-              Est. APR: ~{estimatedAPR}%
-            </span>
-          </div>
-
-          <div className="grid grid-cols-4 gap-2">
-            {[
-              { id: 'tight', label: 'Tight (±5%)' },
-              { id: 'standard', label: 'Standard (±10%)' },
-              { id: 'wide', label: 'Wide (±20%)' },
-              { id: 'full', label: 'Full Range' },
-            ].map((p) => (
-              <button
-                key={p.id}
-                onClick={() => setRangePreset(p.id as any)}
-                className={`tap py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer ${
-                  rangePreset === p.id
-                    ? 'bg-[var(--bg-surface-elevated)] border-[var(--primary)] text-[var(--primary)] font-semibold'
-                    : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Price Range Visualizer */}
-        <RangeVisualizer
-          currentPrice={selectedPool.currentPrice}
-          priceMin={parseFloat(minPrice.toFixed(2))}
-          priceMax={parseFloat(maxPrice.toFixed(2))}
-          token0Symbol={selectedPool.token0.symbol}
-          token1Symbol={selectedPool.token1.symbol}
-        />
-
-        {/* Deposit Amounts Inputs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
-            <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)] mb-1">
-              <span>{selectedPool.token0.symbol} Deposit</span>
-              <span>Bal: {ethBalance.toFixed(4)}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <input
-                type="number"
-                value={amount0}
-                onChange={(e) => setAmount0(e.target.value)}
-                className="w-full bg-transparent font-mono text-lg font-bold text-[var(--text-primary)] focus:outline-none"
-                placeholder="0.0"
-              />
-              <TokenIcon symbol={selectedPool.token0.symbol} icon={selectedPool.token0.icon} size="xs" />
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
-            <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)] mb-1">
-              <span>{selectedPool.token1.symbol} Required</span>
-              <span>Bal: ${usdcBalance.toFixed(2)}</span>
-            </div>
-            <div className="flex items-center gap-2">
+      <span className="flex items-center gap-2 min-w-0">
+        {token && <TokenIcon symbol={token.symbol} icon={token.icon} size="sm" />}
+        <span className="truncate">{token ? token.symbol : 'Choose a token'}</span>
+      </span>
+      <ChevronDown className="w-4 h-4 shrink-0 text-[var(--text-tertiary)]" />
+    </button>
+  );
+  const amountField = (side: 'a' | 'b') => {
+    const token = side === 'a' ? tokenA : tokenB;
+    const resolved = side === 'a' ? a : b;
+    const { balance } = side === 'a' ? balanceA : balanceB;
+    const needed = amounts ? (side === 'a' ? amounts.needsA : amounts.needsB) : true;
+    if (!token || !resolved) return null;
+    return (
+      <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
+        {needed ? (
+          <>
+            <div className="flex items-center justify-between gap-3">
               <input
                 type="text"
-                value={amount1}
-                readOnly
-                className="w-full bg-transparent font-mono text-lg font-bold text-[var(--text-primary)] focus:outline-none"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="0"
+                aria-label={`Amount of ${token.symbol}`}
+                value={fieldText(side)}
+                onChange={(e) => {
+                  const text = e.target.value.replace(',', '.');
+                  if (DECIMAL.test(text)) setTyped({ side, text });
+                }}
+                className="w-full min-w-0 bg-transparent text-lg font-semibold tabular-nums text-[var(--text-primary)] placeholder-[var(--text-disabled)] focus:outline-none"
               />
-              <TokenIcon symbol={selectedPool.token1.symbol} icon={selectedPool.token1.icon} size="xs" />
+              <span className="flex items-center gap-1.5 shrink-0 text-sm font-semibold text-[var(--text-primary)]">
+                <TokenIcon symbol={token.symbol} icon={token.icon} size="xs" /> {token.symbol}
+              </span>
             </div>
-          </div>
-        </div>
+            {isConnected && (
+              <div className="mt-1 text-[11px] text-[var(--text-tertiary)] tabular-nums">
+                Balance: {balance === null ? '—' : displayUnits(balance, resolved.decimals, 4)}
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-xs text-[var(--text-tertiary)]">No {token.symbol} is needed for this range.</p>
+        )}
+      </div>
+    );
+  };
 
-        {errorMsg && (
-          <div className="p-3 rounded-xl bg-[var(--danger-subtle)] border border-[var(--danger)]/30 flex items-center gap-2 text-xs text-[var(--danger)]">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorMsg}</span>
+  const busyText: Partial<Record<Stage, string>> = {
+    checking: 'Checking your balance and testing the deposit.',
+    approving: 'Your wallet will ask to let Uniswap use this exact amount, not more.',
+    confirming: isNew ? 'Confirm in your wallet. This creates the pool and adds your deposit in one transaction.' : 'Confirm the deposit in your wallet.',
+    pending: `Sent. Waiting for ${selectedChain.name}. You can close this window.`,
+  };
+  const locked = stage === 'approving' || stage === 'confirming';
+
+  return (
+    <>
+      <Modal
+        isOpen={isOpen && selecting === null && !isWalletOpen}
+        onClose={onClose}
+        title={stage === 'done' ? 'Position opened' : isNew ? 'Create a pool' : 'Add liquidity'}
+        subtitle={`Uniswap V3 on ${selectedChain.name}`}
+        maxWidth="lg"
+        showCloseButton={!locked}
+      >
+        {stage === 'form' ? (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <span className={label}>Pair</span>
+              <div className="flex items-center gap-2">
+                {tokenButton(tokenA, 'a')}
+                {tokenButton(tokenB, 'b')}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <span className={label}>Fee you earn on each swap</span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {FEES.map((f) => (
+                  <button key={f.fee} type="button" aria-pressed={fee === f.fee} onClick={() => setFee(f.fee)} className={chip(fee === f.fee)}>
+                    <span className="block text-sm">{f.fee / 10_000}%</span>
+                    <span className="block font-normal text-[11px] text-[var(--text-tertiary)]">{f.text}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {pairOk && !known && (
+              <p className="flex items-center gap-2 text-xs text-[var(--text-tertiary)]">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Reading the pool from the network
+              </p>
+            )}
+
+            {pairOk && known?.state && (
+              <>
+                {isNew ? (
+                  <div className="space-y-2">
+                    <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] flex items-start gap-2 text-xs text-[var(--text-secondary)]">
+                      <Info className="w-4 h-4 shrink-0 text-[var(--primary)]" />
+                      <span>
+                        This pool does not exist yet, so you set its first price. If the price is wrong, traders take the difference from your deposit at once.
+                      </span>
+                    </div>
+                    <label htmlFor="start-price" className={label}>
+                      Starting price: {tokenB!.symbol} for 1 {tokenA!.symbol}
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="start-price"
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        placeholder="0"
+                        value={startPrice}
+                        onChange={(e) => {
+                          const text = e.target.value.replace(',', '.');
+                          if (DECIMAL.test(text)) setStartPrice(text);
+                        }}
+                        className={inputClass}
+                      />
+                      {market > 0 && (
+                        <button type="button" onClick={() => setStartPrice(priceText(market))} className={`${chip(false)} shrink-0`}>
+                          Use market
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                    Pool price now: 1 {tokenA!.symbol} = {formatRate(price)} {tokenB!.symbol}
+                  </p>
+                )}
+
+                {offMarket >= 3 && (
+                  <div role="alert" className="p-3 rounded-xl bg-[var(--warning)]/10 border border-[var(--warning)]/40 flex items-start gap-2 text-xs text-[var(--text-primary)]">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--warning)]" />
+                    <span>
+                      This price is {offMarket.toFixed(offMarket < 10 ? 1 : 0)}% away from the market ({formatRate(market)} {tokenB!.symbol}). You are likely to lose money.
+                    </span>
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <span className={label}>Price range</span>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    {(
+                      [
+                        ['full', 'Full range'],
+                        ['wide', 'Wide, 1.5x'],
+                        ['near', 'Narrow, 10%'],
+                        ['single', `Only ${tokenA!.symbol}`],
+                        ['custom', 'Custom'],
+                      ] as [RangeMode, string][]
+                    ).map(([id, text]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={mode === id}
+                        onClick={() => {
+                          setMode(id);
+                          if (id === 'single') setTyped((t) => (t.side === 'a' ? t : { side: 'a', text: '' }));
+                        }}
+                        className={chip(mode === id)}
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                  {mode === 'custom' && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {(
+                        [
+                          ['Lowest price', customMin, setCustomMin],
+                          ['Highest price', customMax, setCustomMax],
+                        ] as [string, string, (v: string) => void][]
+                      ).map(([text, value, set]) => (
+                        <input
+                          key={text}
+                          type="text"
+                          inputMode="decimal"
+                          autoComplete="off"
+                          aria-label={text}
+                          placeholder={text}
+                          value={value}
+                          onChange={(e) => {
+                            const next = e.target.value.replace(',', '.');
+                            if (DECIMAL.test(next)) set(next);
+                          }}
+                          className={inputClass}
+                        />
+                      ))}
+                    </div>
+                  )}
+                  {range && typeof range !== 'string' && (
+                    <p className="text-xs text-[var(--text-tertiary)] tabular-nums">
+                      From {lowText} to {highText} {tokenB!.symbol} for 1 {tokenA!.symbol}. Outside this range you earn no fees.
+                      {mode === 'single' && ` Your ${tokenA!.symbol} is sold for ${tokenB!.symbol} step by step as its price rises.`}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <span className={label}>Deposit</span>
+                  {amountField('a')}
+                  {amountField('b')}
+                </div>
+
+                <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)]">
+                  <span>Network fee</span>
+                  <span className="tabular-nums text-[var(--text-primary)]">about {networkFee.formattedUSD}</span>
+                </div>
+              </>
+            )}
+
+            {error && (
+              <p role="alert" className="p-3 rounded-xl bg-[var(--error-subtle)] border border-[var(--error)]/40 text-xs text-[var(--text-primary)] break-words">
+                {error}
+              </p>
+            )}
+
+            {!isConnected || isReadOnly ? (
+              <Button variant="primary" size="lg" fullWidth onClick={() => setIsWalletOpen(true)}>
+                {isReadOnly && isConnected ? 'Connect a wallet that can sign' : 'Connect Wallet'}
+              </Button>
+            ) : (
+              <Button variant="primary" size="lg" fullWidth disabled={Boolean(problem)} onClick={handleDeposit}>
+                {problem || (isNew ? 'Create pool and deposit' : 'Deposit')}
+              </Button>
+            )}
+          </div>
+        ) : stage === 'done' || stage === 'waiting' ? (
+          <div className="py-6 text-center space-y-4">
+            {stage === 'done' ? <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--success)]" /> : <Clock className="w-12 h-12 mx-auto text-[var(--warning)]" />}
+            <p className="text-sm text-[var(--text-secondary)] max-w-sm mx-auto">
+              {stage === 'done'
+                ? `Your position${result?.tokenId ? ` #${result.tokenId}` : ''} is open. Uniswap holds it for you as an NFT in your wallet. You can withdraw whenever you like.`
+                : 'The network has not confirmed this yet. It can still go through, so do not send it again.'}
+            </p>
+            {result && (
+              <a href={`${selectedChain.blockExplorerUrl}/tx/${result.hash}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-[var(--primary)] hover:underline">
+                View on explorer <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
+            <Button variant="primary" size="md" fullWidth onClick={onClose}>Close</Button>
+          </div>
+        ) : (
+          <div className="py-10 text-center space-y-4" aria-live="polite">
+            <Loader2 className="w-10 h-10 mx-auto animate-spin text-[var(--primary)]" />
+            <p className="text-sm text-[var(--text-secondary)] max-w-xs mx-auto">{busyText[stage]}</p>
           </div>
         )}
+      </Modal>
 
-        {/* Deposit Action Button */}
-        <Button
-          variant="primary"
-          size="lg"
-          fullWidth
-          disabled={!amount0 || parseFloat(amount0) <= 0 || !(selectedPool.currentPrice > 0) || isSubmitting}
-          onClick={handleDeposit}
-          className="flex items-center justify-center gap-2"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Confirming in Wallet...</span>
-            </>
-          ) : (
-            <span>Mint Concentrated Liquidity Position</span>
-          )}
-        </Button>
-      </div>
-    </Modal>
+      <TokenSelectorModal isOpen={selecting !== null} onClose={() => setSelecting(null)} onSelectToken={choose} selectedToken={(selecting === 'a' ? tokenA : tokenB) || undefined} />
+      <WalletModal isOpen={isWalletOpen} onClose={() => setIsWalletOpen(false)} />
+    </>
   );
 };

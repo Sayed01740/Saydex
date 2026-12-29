@@ -267,9 +267,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                               </span>
                             )}
                           </div>
-                          <span className="font-mono text-[11px] text-[var(--text-tertiary)]">
-                            {chain.gasPriceGwei} gwei
-                          </span>
+                          {chain.testnet && <span className="text-[11px] text-[var(--text-tertiary)]">Testnet</span>}
                         </button>
                       ))}
                     </div>

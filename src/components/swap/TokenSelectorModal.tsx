@@ -29,6 +29,7 @@ import {
 import { Button } from '../common/Button';
 import { tokenSecurityService } from '../../services/tokenSecurityService';
 import { tokenDiscoveryService } from '../../services/tokenDiscoveryService';
+import { isAddress, sameToken } from '../../utils/evm';
 import { audioFeedback } from '../../utils/audioFeedback';
 import { TokenSecurityBadge } from './TokenSecurityBadge';
 
@@ -62,9 +63,8 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
   // Custom Token Import State
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [customAddress, setCustomAddress] = useState('');
-  const [customSymbol, setCustomSymbol] = useState('');
-  const [customName, setCustomName] = useState('');
-  const [customDecimals, setCustomDecimals] = useState('18');
+  const [importError, setImportError] = useState('');
+  const [isImporting, setIsImporting] = useState(false);
 
   // Trigger on-chain token discovery across networks when a 42-char address is entered
   useEffect(() => {
@@ -75,7 +75,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
       return;
     }
 
-    const alreadyInList = tokens.some((t) => t.address && t.address.toLowerCase() === q);
+    const alreadyInList = tokens.some((t) => t.address.toLowerCase() === q && (chainFilter === 'all' || t.chainId === selectedChain.id));
     if (alreadyInList) {
       setDiscoveredToken(null);
       setIsResolvingOnChain(false);
@@ -89,6 +89,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
       try {
         const found = await tokenDiscoveryService.resolveToken(
           q,
+          selectedChain.id,
           chainFilter === 'selected' ? selectedChain.id : undefined
         );
         if (!isCancelled) {
@@ -213,32 +214,31 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
     }
   };
 
-  const handleImportCustomToken = (e: React.FormEvent) => {
+  // Symbol and decimals are read from the contract, never typed, because a wrong decimals value makes every amount wrong.
+  const handleImportCustomToken = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customAddress || !customSymbol || !customName) return;
-
-    const newToken: Token = {
-      address: customAddress.trim(),
-      chainId: 1,
-      symbol: customSymbol.toUpperCase().trim(),
-      name: customName.trim(),
-      decimals: parseInt(customDecimals, 10) || 18,
-      icon: '',
-      priceUSD: 0,
-      change24h: 0.0,
-      balance: 0,
-      isVerified: false,
-      category: 'defi',
-      tokenListSource: 'Custom Imported',
-    };
-
-    addToken(newToken);
-    setCustomAddress('');
-    setCustomSymbol('');
-    setCustomName('');
-    setIsImportModalOpen(false);
-    onSelectToken(newToken);
-    onClose();
+    if (!isAddress(customAddress.trim())) {
+      setImportError('Enter a full 0x contract address.');
+      return;
+    }
+    setImportError('');
+    setIsImporting(true);
+    try {
+      const token = await tokenDiscoveryService.resolveToken(customAddress, selectedChain.id, selectedChain.id);
+      if (!token) {
+        setImportError(`There is no token contract at this address on ${selectedChain.name}.`);
+        return;
+      }
+      addToken(token);
+      setCustomAddress('');
+      setIsImportModalOpen(false);
+      onSelectToken(token);
+      onClose();
+    } catch {
+      setImportError('The network did not answer. Try again.');
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   return (
@@ -320,7 +320,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 key={`${tok.chainId || 1}-${tok.symbol}`}
                 onClick={() => handleTokenClick(tok)}
                 className={`tap flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium spring-tactile cursor-pointer ${
-                  selectedToken?.symbol === tok.symbol
+                  sameToken(selectedToken, tok)
                     ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/50 text-[var(--primary)] font-semibold shadow-xs'
                     : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-primary)] hover:border-[var(--primary)] hover:bg-[var(--bg-surface-hover)]'
                 }`}
@@ -395,7 +395,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
               <div className="p-3.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 flex items-center justify-center gap-2.5 my-1.5 animate-pulse">
                 <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
                 <span className="text-xs font-medium text-indigo-300">
-                  Scanning blockchain & multi-chain DEX registry for contract...
+                  Reading the contract
                 </span>
               </div>
             )}
@@ -414,7 +414,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                         {tokenDiscoveryService.getChainName(discoveredToken.chainId)}
                       </span>
                       <span className="text-[11px] px-1.5 py-0.5 rounded font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 font-semibold">
-                        Live On-Chain Found
+                        Contract found
                       </span>
                     </div>
                     <div className="mt-1">
@@ -452,7 +452,7 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
               </div>
             )}
             {filteredTokens.slice(0, displayCount).map((tok) => {
-              const isSelected = selectedToken?.symbol === tok.symbol && (tok.chainId === selectedChain.id || !tok.chainId);
+              const isSelected = sameToken(selectedToken, tok);
               const hasRisk = tok.riskAudit && !tok.isVerified;
               const isPositive = tok.change24h >= 0;
               const chainName = getChainName(tok.chainId);
@@ -596,14 +596,14 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
           isOpen={true}
           onClose={() => setIsImportModalOpen(false)}
           title="Import Custom ERC-20 Token"
-          subtitle="Add any custom token on Ethereum or Layer 2"
+          subtitle={`On ${selectedChain.name}`}
           maxWidth="md"
         >
           <form onSubmit={handleImportCustomToken} className="space-y-4">
             <div className="bg-[var(--bg-subtle)] border border-[var(--border-app)] p-3 rounded-xl flex items-start gap-2.5 text-xs text-[var(--text-secondary)]">
               <Info className="w-4 h-4 text-[var(--primary)] shrink-0 mt-0.5" />
               <span>
-                Anyone can create an ERC-20 token on Ethereum with fake names. Make sure you verify the contract address on Etherscan before trading.
+                Anyone can create a token with any name. Check the contract address with the project itself before trading.
               </span>
             </div>
 
@@ -622,48 +622,8 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-medium text-[var(--text-primary)] mb-1">
-                    Token Symbol
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. ALPHA"
-                    value={customSymbol}
-                    onChange={(e) => setCustomSymbol(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] focus:border-[var(--primary)] text-sm font-mono text-[var(--text-primary)] outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-[var(--text-primary)] mb-1">
-                    Decimals
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={customDecimals}
-                    onChange={(e) => setCustomDecimals(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] focus:border-[var(--primary)] text-sm font-mono text-[var(--text-primary)] outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-medium text-[var(--text-primary)] mb-1">
-                  Token Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Alpha Community Token"
-                  value={customName}
-                  onChange={(e) => setCustomName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] focus:border-[var(--primary)] text-sm text-[var(--text-primary)] outline-none"
-                />
-              </div>
+              <p className="text-[var(--text-tertiary)]">The symbol and decimals are read from the contract.</p>
+              {importError && <p role="alert" className="text-[var(--error)]">{importError}</p>}
             </div>
 
             <div className="pt-2 flex items-center gap-3">
@@ -676,8 +636,8 @@ export const TokenSelectorModal: React.FC<TokenSelectorModalProps> = ({
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" size="md" fullWidth>
-                Import & Select Token
+              <Button type="submit" variant="primary" size="md" fullWidth isLoading={isImporting} disabled={isImporting}>
+                Import
               </Button>
             </div>
           </form>

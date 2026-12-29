@@ -16,7 +16,7 @@ export const Footer: React.FC = () => {
 
           <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--primary)]" />
-            <span>Uniswap V3 and V4 routing</span>
+            <span>Uniswap V3 pools, Relay bridge</span>
           </div>
         </div>
 

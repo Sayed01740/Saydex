@@ -60,48 +60,46 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
   1: [
     'https://cloudflare-eth.com',
     'https://ethereum-rpc.publicnode.com',
-    'https://1rpc.io/eth',
+    'https://mainnet.gateway.tenderly.co',
   ],
   // Arbitrum One (42161)
   42161: [
     'https://arb1.arbitrum.io/rpc',
     'https://arbitrum-one-rpc.publicnode.com',
-    'https://1rpc.io/arb',
   ],
   // Base (8453)
   8453: [
     'https://mainnet.base.org',
     'https://base-rpc.publicnode.com',
-    'https://1rpc.io/base',
+    'https://base.gateway.tenderly.co',
   ],
   // OP Mainnet (10)
   10: [
     'https://mainnet.optimism.io',
     'https://optimism-rpc.publicnode.com',
-    'https://1rpc.io/op',
+    'https://optimism.gateway.tenderly.co',
   ],
   // Polygon PoS (137)
   137: [
     'https://polygon-bor-rpc.publicnode.com',
-    'https://1rpc.io/matic',
+    'https://polygon.gateway.tenderly.co',
   ],
   // BNB Smart Chain (56)
   56: [
     'https://bsc-rpc.publicnode.com',
     'https://bsc-dataseed.binance.org',
-    'https://1rpc.io/bnb',
+    'https://bsc-dataseed1.bnbchain.org',
   ],
   // Avalanche C-Chain (43114)
   43114: [
     'https://api.avax.network/ext/bc/C/rpc',
     'https://avalanche-c-chain-rpc.publicnode.com',
-    'https://1rpc.io/avax/c',
+    'https://avalanche.gateway.tenderly.co',
   ],
   // Sepolia Testnet (11155111)
   11155111: [
     ...(getAlchemyRpc('eth-sepolia') ? [getAlchemyRpc('eth-sepolia')!] : []),
     'https://ethereum-sepolia-rpc.publicnode.com',
-    'https://1rpc.io/sepolia',
     'https://sepolia.gateway.tenderly.co',
   ],
   // Base Sepolia Testnet (84532)
@@ -127,7 +125,7 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
   42220: [
     'https://forno.celo.org',
     'https://rpc.ankr.com/celo',
-    'https://1rpc.io/celo',
+    'https://celo-rpc.publicnode.com',
   ],
   // Blast Mainnet (81457)
   81457: [
@@ -140,7 +138,6 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
   // ZKsync Era (324)
   324: [
     'https://mainnet.era.zksync.io',
-    'https://1rpc.io/zksync2-era',
   ],
   // World Chain (480)
   480: [
@@ -160,6 +157,11 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
 };
 
 type FailoverListener = (event: RpcFailoverEvent) => void;
+
+/** A contract refused the call. That is an answer, not a broken node, so there is no point in asking another one. */
+export class ContractRevertError extends Error {}
+const isContractRevert = (error: { code?: number; message?: string }) =>
+  error.code === 3 || /revert|insufficient funds for (gas|transfer)/i.test(error.message || '');
 
 /**
  * CustomRpcProviderWrapper
@@ -529,7 +531,9 @@ export class CustomRpcProviderWrapper {
   ): Promise<T> {
     let pool = this.pools.get(chainId);
     if (!pool) {
-      const defaultEndpoints = DEFAULT_NETWORK_RPCS[chainId] || ['https://cloudflare-eth.com'];
+      const defaultEndpoints = DEFAULT_NETWORK_RPCS[chainId];
+      // Never read another network's data in place of this one's.
+      if (!defaultEndpoints?.length) throw new Error(`No connection is set up for network ${chainId}.`);
       pool = this.registerChain(chainId, `Chain #${chainId}`, defaultEndpoints);
     }
 
@@ -611,6 +615,7 @@ export class CustomRpcProviderWrapper {
               pool!.endpointStates[url].status = 'forbidden';
             }
           }
+          if (isContractRevert(data.error)) throw new ContractRevertError(data.error.message || 'execution reverted');
           throw new Error(data.error.message || `JSON-RPC error code ${data.error.code}`);
         }
 
@@ -643,8 +648,11 @@ export class CustomRpcProviderWrapper {
       clearTimeout(timeoutId);
       abortController.abort(); // Cancel the slower remaining network requests
       return winner;
-    } catch {
+    } catch (raceError: any) {
       clearTimeout(timeoutId);
+      // The contract itself said no. Asking other nodes would only give the same answer.
+      const revert = raceError?.errors?.find((e: any) => e instanceof ContractRevertError);
+      if (revert) throw revert;
       // If all concurrent racers failed, fall back to sequential failover across remaining pool
       return this.executeSequential<T>(chainId, method, params, options);
     }
@@ -665,7 +673,9 @@ export class CustomRpcProviderWrapper {
   ): Promise<T> {
     let pool = this.pools.get(chainId);
     if (!pool) {
-      const defaultEndpoints = DEFAULT_NETWORK_RPCS[chainId] || ['https://cloudflare-eth.com'];
+      const defaultEndpoints = DEFAULT_NETWORK_RPCS[chainId];
+      // Never read another network's data in place of this one's.
+      if (!defaultEndpoints?.length) throw new Error(`No connection is set up for network ${chainId}.`);
       pool = this.registerChain(chainId, `Chain #${chainId}`, defaultEndpoints);
     }
 
@@ -740,6 +750,7 @@ export class CustomRpcProviderWrapper {
             );
             continue;
           }
+          if (isContractRevert(data.error)) throw new ContractRevertError(data.error.message || 'execution reverted');
           throw new Error(data.error.message || `JSON-RPC Error code ${data.error.code}`);
         }
 
@@ -754,7 +765,7 @@ export class CustomRpcProviderWrapper {
       } catch (err: any) {
         lastError = err;
 
-        if (options?.signal?.aborted) {
+        if (options?.signal?.aborted || err instanceof ContractRevertError) {
           throw err;
         }
 

@@ -3,10 +3,7 @@ import { useProtocol } from '../../context/ProtocolContext';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import {
-  ShieldCheck,
-  Zap,
   Info,
-  Sliders,
   Clock,
   AlertTriangle,
   RotateCcw,
@@ -56,10 +53,6 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
       slippageTolerance: 0.5,
       customSlippage: '',
       deadlineMinutes: 20,
-      mevProtection: true,
-      autoRouter: true,
-      advancedMode: false,
-      highGasAlert: false,
     });
     setCustomSlippageVal('');
   };
@@ -152,7 +145,7 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
           {isHighSlippage && (
             <div className="flex items-center gap-1.5 p-2 rounded-lg bg-[var(--warning)]/10 border border-[var(--warning)]/20 text-[11px] text-[var(--warning)]">
               <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span>High slippage: Increases risk of sandwich attacks. Private MEV shield recommended.</span>
+              <span>High slippage: Increases risk of sandwich attacks. Your trade could pay out noticeably less than quoted.</span>
             </div>
           )}
 
@@ -181,95 +174,6 @@ export const SwapSettingsModal: React.FC<SwapSettingsModalProps> = ({ isOpen, on
               />
               <span className="text-xs text-[var(--text-secondary)] font-medium">minutes</span>
             </div>
-          </div>
-        </div>
-
-        {/* Section 3: Execution Routing Protocol */}
-        <div className="space-y-2 p-3 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold text-[var(--text-primary)]">
-              Routing protocol
-            </span>
-            <span className="text-[11px] font-mono text-[var(--text-tertiary)]">
-              {settings.routingProtocol === 'v4' ? 'v4' : 'v3'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => updateSettings({ routingProtocol: 'v3' })}
-              className={`tap py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
-                (settings.routingProtocol || 'v3') === 'v3'
-                  ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
-                  : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Uniswap V3
-            </button>
-
-            <button
-              type="button"
-              onClick={() => updateSettings({ routingProtocol: 'v4' })}
-              className={`tap py-2 px-3 rounded-xl text-center border text-xs font-semibold transition cursor-pointer ${
-                settings.routingProtocol === 'v4'
-                  ? 'bg-[var(--primary-subtle)] border-[var(--primary)] text-[var(--primary)]'
-                  : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              Uniswap V4
-            </button>
-          </div>
-        </div>
-
-        {/* Section 4: Protection & Routing Toggles */}
-        <div className="space-y-2 p-3 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-[var(--text-primary)]">
-              MEV & Private RPC shield
-            </span>
-            <button
-              type="button"
-              onClick={() => updateSettings({ mevProtection: !settings.mevProtection })}
-              role="switch"
-              aria-checked={settings.mevProtection}
-              aria-label="MEV and private RPC shield"
-              className={`tap-area w-9 h-5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                settings.mevProtection
-                  ? 'bg-[var(--primary)]'
-                  : 'bg-[var(--bg-surface-elevated)] border border-[var(--border-app)]'
-              }`}
-            >
-              <div
-                className={`w-3.5 h-3.5 rounded-full bg-white transition-[left] absolute top-0.5 ${
-                  settings.mevProtection ? 'left-5' : 'left-0.5'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
-            <span className="text-xs font-semibold text-[var(--text-primary)]">
-              Split auto-router
-            </span>
-            <button
-              type="button"
-              onClick={() => updateSettings({ autoRouter: !settings.autoRouter })}
-              role="switch"
-              aria-checked={settings.autoRouter}
-              aria-label="Split auto-router"
-              className={`tap-area w-9 h-5 rounded-full transition-colors relative cursor-pointer shrink-0 ${
-                settings.autoRouter
-                  ? 'bg-[var(--primary)]'
-                  : 'bg-[var(--bg-surface-elevated)] border border-[var(--border-app)]'
-              }`}
-            >
-              <div
-                className={`w-3.5 h-3.5 rounded-full bg-white transition-[left] absolute top-0.5 ${
-                  settings.autoRouter ? 'left-5' : 'left-0.5'
-                }`}
-              />
-            </button>
           </div>
         </div>
 
