@@ -85,7 +85,7 @@ export const HeroSection: React.FC = () => {
     { glyph: 'swap', title: 'Swap', body: 'Get an on-chain quote, set a limit price and see the price history of a pair.', cta: 'Open swap', action: () => openTrade('swap') },
     { glyph: 'send', title: 'Send', body: 'Transfer tokens to any address, with your saved and recent recipients at hand.', cta: 'Open send', action: () => openTrade('send') },
     { glyph: 'wallet', title: 'Portfolio', body: 'See balances and activity, or watch any address without connecting a wallet.', cta: 'View portfolio', action: () => setActiveView('portfolio') },
-    { glyph: 'shield', title: 'Bridge preview', body: 'Walk through a cross-chain transfer. This is a simulation and moves no funds.', cta: 'Try the preview', action: () => openTrade('bridge') },
+    { glyph: 'shield', title: 'Bridge', body: 'Move tokens to another network, or swap them on the way, with one transaction from your wallet.', cta: 'Open bridge', action: () => openTrade('bridge') },
   ] as const;
 
   // A 24h change of exactly 0 means the live feed has not covered the token.

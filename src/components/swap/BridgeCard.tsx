@@ -1,537 +1,703 @@
-import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import {
-  ArrowDownUp,
-  Clock,
-  ShieldCheck,
-  ShieldAlert,
-  Sparkles,
-  CheckCircle2,
-  Loader2,
-  Fuel,
-  UserPlus,
-  AlertCircle,
-  Zap,
-  TrendingUp,
-} from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { motion } from 'motion/react';
+import { AlertTriangle, ArrowDown, CheckCircle2, ChevronDown, ExternalLink, Fuel, Loader2, RotateCcw, UserPlus, X, XCircle } from 'lucide-react';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
-import { getAllChains } from '../../config/chains';
-import { Chain, Token } from '../../types';
 import { ChainIcon } from '../common/ChainIcon';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
+import { RelayTokenPicker } from './RelayTokenPicker';
+import {
+  assertQuoteMatches,
+  displayUnits,
+  fromUnits,
+  getBalance,
+  getRelayChains,
+  getRelayQuote,
+  NATIVE,
+  PREVIEW_USER,
+  QuoteRequest,
+  RelayChain,
+  RelayQuote,
+  RelayToken,
+  rpc,
+  toUnits,
+} from '../../services/relayService';
+import {
+  dismissTrade,
+  getTrades,
+  isSettled,
+  needsWallet,
+  PriceMovedError,
+  RelayTrade,
+  resumeTrades,
+  setTradeSettledHandler,
+  startTrade,
+  subscribeTrades,
+  TradeStage,
+} from '../../services/relayTrades';
 
 interface BridgeCardProps {
   onOpenAuth: () => void;
 }
 
-type BridgeStage = 'idle' | 'locking' | 'relaying' | 'minting' | 'done';
-type BridgeRouteId = 'best_return' | 'fastest' | 'lowest_gas';
+const QUOTE_LIFE = 30_000;
+/** Refreshes stop after a while, so a forgotten tab does not use up the shared quote limit. */
+const MAX_REFRESHES = 10;
+const SLIPPAGE = [
+  { label: 'Auto', bps: 0 },
+  { label: '0.5%', bps: 50 },
+  { label: '1%', bps: 100 },
+  { label: '3%', bps: 300 },
+];
+
+const usd = (value?: string | number | null) => {
+  const n = Math.abs(Number(value));
+  if (value === null || value === undefined || !Number.isFinite(n)) return '—';
+  if (n > 0 && n < 0.01) return '<$0.01';
+  return `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+const duration = (seconds: number) => (seconds < 60 ? `~${Math.max(1, Math.ceil(seconds))} sec` : `~${Math.ceil(seconds / 60)} min`);
+const sameAddress = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+const isSameToken = (a: RelayToken, b: RelayToken) => a.chainId === b.chainId && sameAddress(a.address, b.address);
 
 export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
-  const { isConnected, isReadOnly, selectedChain, getTokenBalance, address, formatAddress } = useWallet();
-  const { tokens, addToast, addTransaction } = useProtocol();
+  const { isConnected, isReadOnly, isRealExtensionConnected, selectedChain, address, formatAddress, getWalletProvider, refreshBalances } = useWallet();
+  const { addTransaction } = useProtocol();
+  const canSign = isConnected && isRealExtensionConnected && !isReadOnly && !!address;
 
-  const chains = useMemo(() => getAllChains(), []);
-  const [fromChainId, setFromChainId] = useState<number>(selectedChain.id);
-  const [toChainId, setToChainId] = useState<number>(
-    chains.find((c) => c.id !== selectedChain.id)?.id || 42161
-  );
-  const [amount, setAmount] = useState<string>('1.0');
-  const [stage, setStage] = useState<BridgeStage>('idle');
-  const [selectedRoute, setSelectedRoute] = useState<BridgeRouteId>('best_return');
-  const [enableGasRefuel, setEnableGasRefuel] = useState<boolean>(false);
-  const [sendToOther, setSendToOther] = useState<boolean>(false);
-  const [customRecipient, setCustomRecipient] = useState<string>('');
+  const [chains, setChains] = useState<RelayChain[] | null>(null);
+  const [chainsFailed, setChainsFailed] = useState(false);
+  const [from, setFrom] = useState<RelayToken | null>(null);
+  const [to, setTo] = useState<RelayToken | null>(null);
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+  const [amount, setAmount] = useState('');
+  const [balance, setBalance] = useState<bigint | null>(null);
+  const [nativeBalance, setNativeBalance] = useState<bigint | null>(null);
+  const [useOther, setUseOther] = useState(false);
+  const [other, setOther] = useState('');
+  const [topupGas, setTopupGas] = useState(false);
+  const [slippageBps, setSlippageBps] = useState(0);
+  const [showDetails, setShowDetails] = useState(false);
 
-  const fromChain: Chain = chains.find((c) => c.id === fromChainId) || chains[0];
-  const toChain: Chain = chains.find((c) => c.id === toChainId) || chains[1] || chains[0];
+  const [quote, setQuote] = useState<{ key: string; data: RelayQuote; request: QuoteRequest } | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [isQuoting, setIsQuoting] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [acceptedImpact, setAcceptedImpact] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
 
-  const bridgeTokens = useMemo(() => {
-    const list = tokens.filter((t) => t.chainId === fromChain.id);
-    if (list.length > 0) return list;
-    return [
-      {
-        address: '0x0000000000000000000000000000000000000000',
-        chainId: fromChain.id,
-        symbol: fromChain.nativeCurrency.symbol,
-        name: fromChain.nativeCurrency.name,
-        decimals: 18,
-        priceUSD: 2500,
-        change24h: 0,
-        icon: fromChain.icon,
-        isVerified: true,
-        isPopular: true,
-      } as Token,
-    ];
-  }, [tokens, fromChain]);
+  const trades = useSyncExternalStore(subscribeTrades, getTrades);
+  const busy = trades.some(needsWallet);
 
-  const [selectedSymbol, setSelectedSymbol] = useState<string>(bridgeTokens[0]?.symbol || 'ETH');
-  const activeToken =
-    bridgeTokens.find((t) => t.symbol === selectedSymbol) || bridgeTokens[0];
+  // ---- networks and default tokens
+  const loadChains = useCallback(() => {
+    setChainsFailed(false);
+    getRelayChains().then(setChains).catch(() => setChainsFailed(true));
+  }, []);
+  useEffect(loadChains, [loadChains]);
 
-  const balance = isConnected ? getTokenBalance(activeToken, fromChain.id) : 0;
-  const parsedAmount = parseFloat(amount) || 0;
-  const refuelDeductionToken =
-    enableGasRefuel && (activeToken.priceUSD || 0) > 0
-      ? 3 / (activeToken.priceUSD || 1)
-      : 0;
+  useEffect(() => {
+    if (!chains?.length || from) return;
+    const start = chains.find((c) => c.id === selectedChain.id) || chains[0];
+    const goal = chains.find((c) => c.id === (start.id === 8453 ? 42161 : 8453)) || chains.find((c) => c.id !== start.id) || start;
+    setFrom(start.native);
+    setTo(goal.native);
+  }, [chains, from, selectedChain.id]);
 
-  const routeOptions = useMemo(() => {
-    const base = Math.max(0, parsedAmount - refuelDeductionToken);
-    return [
-      {
-        id: 'best_return' as BridgeRouteId,
-        label: 'Best Return',
-        provider: 'Example route A',
-        eta: '~90s',
-        feeRate: 0.0006,
-        gasUSD: 0.42,
-        output: Math.max(0, base * (1 - 0.0006)),
-        badge: 'Recommended',
-        icon: TrendingUp,
-      },
-      {
-        id: 'fastest' as BridgeRouteId,
-        label: 'Fastest Intent',
-        provider: 'Example route B',
-        eta: '~12s',
-        feeRate: 0.0012,
-        gasUSD: 0.55,
-        output: Math.max(0, base * (1 - 0.0012)),
-        badge: 'Instant',
-        icon: Zap,
-      },
-      {
-        id: 'lowest_gas' as BridgeRouteId,
-        label: 'Lowest Gas',
-        provider: 'Example route C',
-        eta: '~3 min',
-        feeRate: 0.0009,
-        gasUSD: 0.18,
-        output: Math.max(0, base * (1 - 0.0009)),
-        badge: 'Eco',
-        icon: Fuel,
-      },
-    ];
-  }, [parsedAmount, refuelDeductionToken]);
+  const origin = chains?.find((c) => c.id === from?.chainId);
+  const destination = chains?.find((c) => c.id === to?.chainId);
 
-  const activeRoute =
-    routeOptions.find((r) => r.id === selectedRoute) || routeOptions[0];
-  const isSameChain = fromChain.id === toChain.id;
-  const isRecipientValid =
-    !sendToOther || /^0x[a-fA-F0-9]{40}$/.test(customRecipient.trim());
+  // ---- balances
+  const settledCount = trades.filter(isSettled).length;
+  useEffect(() => {
+    setBalance(null);
+    setNativeBalance(null);
+    if (!origin || !from || !address || !isConnected) return;
+    let stale = false;
+    getBalance(origin, from, address).then((b) => !stale && setBalance(b)).catch(() => {});
+    getBalance(origin, origin.native, address).then((b) => !stale && setNativeBalance(b)).catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [origin, from, address, isConnected, settledCount]);
 
-  const handleSwapChains = () => {
-    setFromChainId(toChainId);
-    setToChainId(fromChainId);
-  };
+  // ---- the request the form describes
+  const units = from ? toUnits(amount, from.decimals) : null;
+  const recipient = useOther ? other.trim() : address;
+  const recipientOk = !useOther || (/^0x[0-9a-fA-F]{40}$/.test(other.trim()) && other.trim() !== NATIVE);
+  const samePair = !!from && !!to && isSameToken(from, to);
+  const offerTopup = !!to && to.address !== NATIVE && from?.chainId !== to.chainId;
 
-  const emitActivity = (statusLabel: string, active: boolean) => {
-    window.dispatchEvent(
-      new CustomEvent('saydex_live_activity', {
-        detail: active
-          ? {
-              id: 'bridge-live',
-              label: `Bridge preview: ${parsedAmount} ${activeToken.symbol} (${fromChain.shortName}→${toChain.shortName})`,
-              stage: statusLabel,
-            }
-          : null,
-      })
-    );
-  };
+  const request = useMemo<QuoteRequest | null>(() => {
+    if (!from || !to || !units || samePair || !recipientOk) return null;
+    const user = address && isConnected ? address : PREVIEW_USER;
+    return {
+      user,
+      recipient: recipient || user,
+      from,
+      to,
+      amount: units,
+      ...(slippageBps ? { slippageBps } : {}),
+      ...(topupGas && offerTopup ? { topupGas: true } : {}),
+    };
+  }, [from, to, units?.toString(), samePair, recipientOk, address, isConnected, recipient, slippageBps, topupGas, offerTopup]);
 
-  const handleBridge = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isConnected || isReadOnly) {
-      onOpenAuth();
+  const key = request
+    ? [request.user, request.recipient, from!.chainId, from!.address, to!.chainId, to!.address, request.amount, slippageBps, request.topupGas].join('|')
+    : '';
+
+  // ---- quoting: after typing stops, then every 30 seconds while the page is in view
+  const refreshes = useRef(0);
+  useEffect(() => {
+    refreshes.current = 0;
+    setQuoteError(null);
+    // A cleared form follows a finished attempt, whose message should stay.
+    if (key) setSendError(null);
+  }, [key]);
+
+  const paused = isReviewing || busy;
+  useEffect(() => {
+    if (!request || !origin || !destination || paused) {
+      setIsQuoting(false);
       return;
     }
-    if (isSameChain || parsedAmount <= 0 || !isRecipientValid || stage !== 'idle') return;
+    const controller = new AbortController();
+    let next: ReturnType<typeof setTimeout>;
+    setIsQuoting(true);
+    const timer = setTimeout(async () => {
+      try {
+        const data = await getRelayQuote(request, controller.signal);
+        assertQuoteMatches(data, request, origin, destination);
+        setQuote({ key, data, request });
+        setQuoteError(null);
+        next = setTimeout(function again() {
+          if (refreshes.current >= MAX_REFRESHES) return;
+          if (document.hidden) {
+            next = setTimeout(again, 5000);
+            return;
+          }
+          refreshes.current++;
+          setRefresh((n) => n + 1);
+        }, QUOTE_LIFE);
+      } catch (error: any) {
+        if (controller.signal.aborted) return;
+        setQuote(null);
+        setQuoteError(error?.message || 'A quote could not be loaded. Try again.');
+      } finally {
+        if (!controller.signal.aborted) setIsQuoting(false);
+      }
+    }, 600);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(next);
+      controller.abort();
+    };
+    // `key` stands for everything in `request`.
+  }, [key, refresh, paused, origin, destination]);
 
-    setStage('locking');
-    emitActivity(`Locking on ${fromChain.shortName}`, true);
-    await new Promise((r) => setTimeout(r, 700));
+  const current = quote && quote.key === key ? quote.data : null;
+  const out = current?.details.currencyOut;
+  const impact = current?.details.totalImpact?.percent ? Number(current.details.totalImpact.percent) : 0;
+  const highImpact = impact <= -5;
 
-    setStage('relaying');
-    emitActivity(`Relaying via ${activeRoute.provider}`, true);
-    await new Promise((r) => setTimeout(r, 850));
-
-    setStage('minting');
-    emitActivity(`Minting on ${toChain.shortName}`, true);
-    await new Promise((r) => setTimeout(r, 700));
-
-    setStage('done');
-    emitActivity('Complete', false);
-
-    const simHash = `0x${Array.from({ length: 64 }, () =>
-      Math.floor(Math.random() * 16).toString(16)
-    ).join('')}`;
-
-    const destSuffix = sendToOther
-      ? ` → ${formatAddress(customRecipient.trim(), 4)}`
-      : '';
-    const refuelSuffix = enableGasRefuel ? ' + $3 Gas Refuel' : '';
-
-    addTransaction({
-      hash: simHash,
-      type: 'bridge',
-      title: `Bridge preview: ${parsedAmount} ${activeToken.symbol}`,
-      description: `${fromChain.shortName} → ${toChain.shortName} (${activeRoute.provider})${destSuffix}${refuelSuffix}`,
-      status: 'confirmed',
-      tokenIn: {
-        symbol: activeToken.symbol,
-        amount: parsedAmount.toString(),
-        icon: activeToken.icon,
-      },
-      tokenOut: {
-        symbol: activeToken.symbol,
-        amount: activeRoute.output.toFixed(4),
-        icon: activeToken.icon,
-      },
-      gasCostUSD: activeRoute.gasUSD,
-      chainId: fromChain.id,
-      userAddress: address || undefined,
+  // ---- history
+  useEffect(() => {
+    setTradeSettledHandler((trade, chain) => {
+      const ok = trade.stage === 'success';
+      addTransaction({
+        hash: trade.hash || trade.destinationHash || trade.requestId || '',
+        type: trade.originChainId === trade.destinationChainId ? 'swap' : 'bridge',
+        title: ok
+          ? `Received ${trade.out.amount} ${trade.out.symbol}`
+          : trade.stage === 'refunded'
+            ? `Refunded ${trade.in.symbol}`
+            : `Transfer of ${trade.in.symbol} failed`,
+        description: `${trade.in.amount} ${trade.in.symbol} to ${trade.out.symbol} through Relay`,
+        status: ok ? 'confirmed' : 'failed',
+        tokenIn: trade.in,
+        tokenOut: trade.out,
+        explorerUrl: trade.hash && chain?.explorerUrl ? `${chain.explorerUrl}/tx/${trade.hash}` : `https://relay.link/transaction/${trade.requestId}`,
+        gasCostUSD: 0,
+        chainId: trade.originChainId,
+        userAddress: trade.user,
+      });
+      void refreshBalances(true);
     });
+    resumeTrades();
+  });
 
-    addToast({
-      type: 'info',
-      title: 'Bridge preview finished',
-      description: 'This was a simulation. No funds were moved.',
-    });
-
-    setTimeout(() => setStage('idle'), 1600);
+  // ---- actions
+  const flip = () => {
+    if (!from || !to) return;
+    setFrom(to);
+    setTo(from);
+    setAmount(out ? fromUnits(BigInt(out.amount), out.currency.decimals) : '');
   };
 
-  const steps: { id: BridgeStage; label: string }[] = [
-    { id: 'locking', label: `Lock on ${fromChain.shortName}` },
-    { id: 'relaying', label: 'Relaying Intent' },
-    { id: 'minting', label: `Deliver on ${toChain.shortName}` },
-  ];
+  const fillMax = async () => {
+    if (!from || !origin || !balance) return;
+    let spend = balance;
+    if (from.address === NATIVE) {
+      // Leave enough for the network fee, with room for it to rise.
+      const gas = current?.originGas ? BigInt(current.originGas.amount) * 3n : BigInt(await rpc(origin, 'eth_gasPrice', []).catch(() => '0x0')) * 600_000n;
+      spend = balance > gas ? balance - gas : 0n;
+    }
+    setAmount(spend > 0n ? fromUnits(spend, from.decimals) : '');
+  };
 
-  const activeStepIdx =
-    stage === 'locking' ? 0 : stage === 'relaying' ? 1 : stage === 'minting' ? 2 : stage === 'done' ? 3 : -1;
+  const confirm = async () => {
+    if (!quote || !current || !from || !to || !out) return;
+    setSendError(null);
+    const provider = getWalletProvider();
+    if (!provider) {
+      setSendError('Your wallet extension was not found. Unlock it and reconnect.');
+      return;
+    }
+    const work = startTrade(provider, quote.request, BigInt(out.minimumAmount), {
+      in: { symbol: from.symbol, amount: displayUnits(quote.request.amount, from.decimals), icon: from.icon },
+      out: { symbol: to.symbol, amount: displayUnits(BigInt(out.amount), to.decimals), icon: to.icon },
+    });
+    setIsReviewing(false);
+    try {
+      await work;
+      setAmount('');
+      setAcceptedImpact(false);
+    } catch (error: any) {
+      if (error instanceof PriceMovedError) {
+        setQuote({ key, data: error.quote, request: quote.request });
+        setIsReviewing(true);
+      }
+      setSendError(error?.message || 'The transfer could not be sent.');
+    }
+  };
+
+  // ---- what the button says
+  const gasNeeded = current?.originGas ? BigInt(current.originGas.amount) : 0n;
+  const nativeSpend = from?.address === NATIVE ? units || 0n : 0n;
+  const blocker = !units
+    ? 'Enter an amount'
+    : samePair
+      ? 'Choose two different tokens'
+      : !recipientOk
+        ? 'Enter a valid recipient'
+        : canSign && balance !== null && units > balance
+          ? `Not enough ${from?.symbol}`
+          : canSign && nativeBalance !== null && current && nativeSpend + gasNeeded > nativeBalance
+            ? `Not enough ${origin?.native.symbol} for the network fee`
+            : quoteError
+              ? 'No quote available'
+              : !current
+                ? 'Getting quote…'
+                : null;
+
+  const actionLabel = from?.chainId === to?.chainId ? 'swap' : 'bridge';
+
+  if (!chains || !from || !to || !origin || !destination) {
+    return (
+      <div className="saydex-card-elevated rounded-2xl p-5 min-h-72 flex flex-col items-center justify-center gap-3 text-sm text-[var(--text-secondary)]">
+        {chainsFailed ? (
+          <>
+            <span>The network list could not be loaded.</span>
+            <Button variant="secondary" size="sm" onClick={loadChains}>Try again</Button>
+          </>
+        ) : (
+          <Loader2 className="w-5 h-5 animate-spin" aria-label="Loading networks" />
+        )}
+      </div>
+    );
+  }
 
   return (
-    <motion.form
-      onSubmit={handleBridge}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.16 }}
-      className="saydex-card-elevated rounded-2xl p-4 sm:p-5 space-y-4"
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">Cross-Chain Bridge</h2>
-          <p className="text-xs text-[var(--text-tertiary)]">
-            Try the flow. No funds move yet.
-          </p>
-        </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/25">
-          <Sparkles className="w-3 h-3" /> Preview
-        </span>
-      </div>
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.16 }} className="space-y-3">
+      {trades.map((trade) => (
+        <TradeProgress key={trade.id} trade={trade} chains={chains} />
+      ))}
 
-      <div
-        role="note"
-        className="flex items-start gap-2 p-3 rounded-xl bg-[var(--warning-subtle)] border border-[var(--warning)]/30 text-xs text-[var(--text-primary)]"
-      >
-        <AlertCircle className="w-4 h-4 shrink-0 text-[var(--warning)]" />
-        <span>Bridging is a simulation. Routes, fees and times are examples, and nothing is sent from your wallet.</span>
-      </div>
-
-      {/* From / To Chain Selector */}
-      <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div className="p-3 rounded-2xl bg-[var(--bg-input)] border border-[var(--border-app)] space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-            From Network
-          </span>
-          <div className="flex items-center gap-2">
-            <ChainIcon chain={fromChain} size="sm" />
-            <select
-              aria-label="From network"
-              value={fromChainId}
-              onChange={(e) => setFromChainId(Number(e.target.value))}
-              className="tap w-full min-w-0 bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
-            >
-              {chains.map((c) => (
-                <option key={c.id} value={c.id} className="bg-[var(--bg-surface)]">
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
+      <div className="saydex-card-elevated rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">Bridge and swap</h2>
+          <a href="https://relay.link" target="_blank" rel="noopener noreferrer" className="tap-area text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
+            Powered by Relay
+          </a>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSwapChains}
-          aria-label="Swap networks"
-          className="tap-area flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] items-center justify-center text-[var(--primary)] cursor-pointer shadow-md spring-tactile"
-        >
-          <ArrowDownUp className="w-3.5 h-3.5 sm:rotate-90" />
-        </button>
-
-        <div className="p-3 rounded-2xl bg-[var(--bg-input)] border border-[var(--border-app)] space-y-1.5">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-            To Network
-          </span>
-          <div className="flex items-center gap-2">
-            <ChainIcon chain={toChain} size="sm" />
-            <select
-              aria-label="To network"
-              value={toChainId}
-              onChange={(e) => setToChainId(Number(e.target.value))}
-              className="tap w-full min-w-0 bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
-            >
-              {chains.map((c) => (
-                <option key={c.id} value={c.id} className="bg-[var(--bg-surface)]">
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Asset & Amount */}
-      <div className="p-3.5 rounded-2xl bg-[var(--bg-input)] border border-[var(--border-app)] space-y-2.5">
-        <div className="flex items-center justify-between text-xs text-[var(--text-tertiary)]">
-          <span>Bridge Amount</span>
-          <button
-            type="button"
-            onClick={() => balance > 0 && setAmount(balance.toFixed(4))}
-            className="tap-area font-mono hover:text-[var(--primary)] cursor-pointer"
-          >
-            Bal: {balance.toLocaleString(undefined, { maximumFractionDigits: 4 })} {activeToken.symbol}
-          </button>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0.00"
-            inputMode="decimal"
-            aria-label="Bridge amount"
-            className="w-full bg-transparent text-2xl sm:text-3xl font-bold font-mono text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none tabular-nums"
-          />
-
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--bg-surface-elevated)] border border-[var(--border-app)] shrink-0">
-            <TokenIcon symbol={activeToken.symbol} icon={activeToken.icon} size="sm" />
-            <select
-              aria-label="Asset"
-              value={activeToken.symbol}
-              onChange={(e) => setSelectedSymbol(e.target.value)}
-              className="tap -my-2 bg-transparent text-sm font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
-            >
-              {bridgeTokens.map((t) => (
-                <option key={t.symbol} value={t.symbol} className="bg-[var(--bg-surface)]">
-                  {t.symbol}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* 3-Route Comparison Selector */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between text-[11px] font-semibold text-[var(--text-secondary)]">
-          <span>Compare Bridge Routes</span>
-          <span className="text-[var(--text-tertiary)] font-mono">Example figures</span>
-        </div>
-        <div className="grid grid-cols-1 gap-2">
-          {routeOptions.map((route) => {
-            const Icon = route.icon;
-            const isSelected = route.id === selectedRoute;
-            return (
-              <button
-                key={route.id}
-                type="button"
-                onClick={() => setSelectedRoute(route.id)}
-                className={`p-2.5 rounded-xl border text-left transition cursor-pointer flex items-center justify-between gap-2 ${
-                  isSelected
-                    ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/50'
-                    : 'bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border-[var(--border-app)]'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
-                      isSelected ? 'bg-[var(--primary)] text-[var(--on-primary)]' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                      <span>{route.label}</span>
-                      <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-app)] text-[var(--text-secondary)]">
-                        {route.badge}
-                      </span>
-                    </div>
-                    <div className="text-[11px] text-[var(--text-tertiary)] truncate">
-                      {route.provider} • <Clock className="w-2.5 h-2.5 inline" /> {route.eta} • Gas ~${route.gasUSD.toFixed(2)}
-                    </div>
-                  </div>
-                </div>
-                <div className="text-right shrink-0 font-mono">
-                  <div className="text-xs font-bold text-[var(--text-primary)]">
-                    {route.output.toFixed(4)} {activeToken.symbol}
-                  </div>
-                  <div className="text-[11px] text-[var(--text-tertiary)]">
-                    {(route.feeRate * 100).toFixed(2)}% fee
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Gas Refuel & Send-to-Other-Address Toggles */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setEnableGasRefuel((v) => !v)}
-          className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
-            enableGasRefuel
-              ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/40 text-[var(--primary)]'
-              : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)]'
-          }`}
-        >
-          <span className="flex items-center gap-1.5">
-            <Fuel className="w-3.5 h-3.5" /> Gas Refuel (+$3)
-          </span>
-          <span className="text-[11px] font-mono">{enableGasRefuel ? 'ON' : 'OFF'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSendToOther((v) => !v)}
-          className={`p-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between cursor-pointer transition-colors ${
-            sendToOther
-              ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/40 text-[var(--primary)]'
-              : 'bg-[var(--bg-subtle)] border-[var(--border-app)] text-[var(--text-secondary)]'
-          }`}
-        >
-          <span className="flex items-center gap-1.5">
-            <UserPlus className="w-3.5 h-3.5" /> Custom Recipient
-          </span>
-          <span className="text-[11px] font-mono">{sendToOther ? 'ON' : 'OFF'}</span>
-        </button>
-      </div>
-
-      <AnimatePresence>
-        {sendToOther && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            <div className="p-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-app)] space-y-1">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-[var(--text-tertiary)]">Destination Address on {toChain.shortName}</span>
-                {customRecipient.trim().length > 0 && (
-                  <span className={isRecipientValid ? 'text-[var(--success)]' : 'text-[var(--error)]'}>
-                    {isRecipientValid ? 'Valid 0x' : 'Invalid 0x'}
-                  </span>
-                )}
-              </div>
+        <div className="relative space-y-1.5">
+          <TokenBox
+            label="You pay"
+            token={from}
+            chain={origin}
+            onPick={() => setPicking('from')}
+            aside={
+              balance !== null && (
+                <button type="button" onClick={fillMax} className="tap-area hover:text-[var(--text-primary)] cursor-pointer">
+                  Balance {displayUnits(balance, from.decimals, 5)} <span className="font-semibold text-[var(--primary)]">Max</span>
+                </button>
+              )
+            }
+            value={
               <input
                 type="text"
-                value={customRecipient}
-                onChange={(e) => setCustomRecipient(e.target.value)}
-                placeholder="0x... destination wallet"
-                className="w-full bg-transparent text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => {
+                  const text = e.target.value.replace(',', '.');
+                  if (text === '' || toUnits(text, from.decimals) !== null) setAmount(text);
+                }}
+                placeholder="0"
+                aria-label="Amount to pay"
+                autoComplete="off"
+                className={`w-full min-w-0 bg-transparent font-bold tabular-nums text-[var(--text-primary)] placeholder:text-[var(--text-disabled)] focus:outline-none ${amount.length > 11 ? 'text-lg' : 'text-2xl sm:text-3xl'}`}
               />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            }
+            note={current ? usd(current.details.currencyIn.amountUsd) : ' '}
+          />
 
-      {/* Cross-Chain Progress Stepper */}
-      <AnimatePresence>
-        {stage !== 'idle' && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="p-3 rounded-xl bg-[var(--primary-subtle)] border border-[var(--primary)]/30 space-y-2"
-          >
-            <div className="grid grid-cols-3 gap-2">
-              {steps.map((s, idx) => {
-                const isDone = activeStepIdx > idx;
-                const isCurrent = activeStepIdx === idx;
-                return (
-                  <div key={s.id} className="flex flex-col items-center text-center gap-1">
-                    <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-xs border ${
-                        isDone
-                          ? 'bg-[var(--success)] border-[var(--success)] text-white'
-                          : isCurrent
-                          ? 'bg-[var(--primary)]/20 border-[var(--primary)] text-[var(--primary)]'
-                          : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-tertiary)]'
-                      }`}
-                    >
-                      {isDone ? (
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                      ) : isCurrent ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      ) : (
-                        idx + 1
-                      )}
-                    </div>
-                    <span className="text-[11px] font-medium text-[var(--text-primary)]">
-                      {s.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          <div className="relative h-0 z-10 flex justify-center">
+            <button
+              type="button"
+              onClick={flip}
+              aria-label="Switch direction"
+              className="tap-area absolute -top-[21px] w-9 h-9 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)] flex items-center justify-center text-[var(--text-primary)] cursor-pointer shadow-md"
+            >
+              <ArrowDown className="w-4 h-4" />
+            </button>
+          </div>
 
-      {isConnected && isReadOnly && (
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center gap-2 text-xs text-amber-300">
-          <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400" />
-          <span>Read-only session active. Connect a signing wallet to bridge assets.</span>
+          <TokenBox
+            label="You receive"
+            token={to}
+            chain={destination}
+            onPick={() => setPicking('to')}
+            value={
+              <div
+                aria-live="polite"
+                className={`truncate font-bold tabular-nums ${out ? 'text-[var(--text-primary)]' : 'text-[var(--text-disabled)]'} ${isQuoting && !out ? 'animate-pulse' : ''} text-2xl sm:text-3xl`}
+              >
+                {out ? displayUnits(BigInt(out.amount), to.decimals) : '0'}
+              </div>
+            }
+            note={out ? usd(out.amountUsd) : ' '}
+          />
         </div>
-      )}
 
-      {!isConnected ? (
-        <Button type="button" fullWidth size="lg" onClick={onOpenAuth}>
-          Sign In to Bridge
-        </Button>
-      ) : isReadOnly ? (
-        <Button type="button" variant="secondary" fullWidth size="lg" onClick={onOpenAuth}>
-          Connect Signing Wallet
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Toggle on={useOther} onClick={() => setUseOther((v) => !v)} icon={<UserPlus className="w-3.5 h-3.5" />}>
+            Send to another address
+          </Toggle>
+          {offerTopup && (
+            <Toggle on={topupGas} onClick={() => setTopupGas((v) => !v)} icon={<Fuel className="w-3.5 h-3.5" />}>
+              Add $2 of {destination.native.symbol} for gas
+            </Toggle>
+          )}
+        </div>
+
+        {useOther && (
+          <div className="space-y-1.5">
+            <input
+              type="text"
+              value={other}
+              onChange={(e) => setOther(e.target.value)}
+              placeholder={`0x… wallet on ${destination.name}`}
+              aria-label="Recipient address"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-full h-11 px-3 rounded-xl bg-[var(--bg-input)] border border-[var(--border-app)] text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none focus:border-[var(--border-strong)]"
+            />
+            <p className="text-xs text-[var(--text-tertiary)]">
+              Use a wallet you control on {destination.name}. Exchange deposit addresses may not credit the funds.
+            </p>
+          </div>
+        )}
+
+        {current && out && (
+          <div className="rounded-xl border border-[var(--border-app)]">
+            <button
+              type="button"
+              onClick={() => setShowDetails((v) => !v)}
+              aria-expanded={showDetails}
+              className="w-full min-h-11 px-3 flex items-center justify-between gap-3 text-xs text-[var(--text-secondary)] cursor-pointer"
+            >
+              <span className="truncate">
+                1 {from.symbol} = {Number(current.details.rate).toLocaleString('en-US', { maximumSignificantDigits: 6 })} {to.symbol}
+              </span>
+              <span className="flex items-center gap-2 shrink-0">
+                {duration(current.details.timeEstimate)}
+                <ChevronDown className={`w-4 h-4 transition-transform ${showDetails ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
+            {showDetails && (
+              <div className="px-3 pb-3 space-y-3">
+                <QuoteRows quote={current} to={to} />
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-xs text-[var(--text-tertiary)]">Max slippage</span>
+                  <div className="flex gap-1" role="group" aria-label="Max slippage">
+                    {SLIPPAGE.map((s) => (
+                      <button
+                        key={s.bps}
+                        type="button"
+                        aria-pressed={slippageBps === s.bps}
+                        onClick={() => setSlippageBps(s.bps)}
+                        className={`tap px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${slippageBps === s.bps ? 'bg-[var(--primary)] text-[var(--on-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)]'}`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {(!from.verified || !to.verified) && (
+          <Notice>
+            {(!from.verified ? from : to).symbol} is not a verified token. Check its contract address before you trade it.
+          </Notice>
+        )}
+        {highImpact && (
+          <Notice>
+            You lose {Math.abs(impact).toFixed(1)}% of the value on this trade. Try a smaller amount.
+          </Notice>
+        )}
+        {quoteError && (
+          <div role="alert" className="flex items-center justify-between gap-3 text-xs text-[var(--error)]">
+            <span>{quoteError}</span>
+            <button type="button" onClick={() => setRefresh((n) => n + 1)} className="tap inline-flex items-center gap-1 font-semibold cursor-pointer">
+              <RotateCcw className="w-3.5 h-3.5" /> Retry
+            </button>
+          </div>
+        )}
+        {sendError && sendError !== quoteError && !isReviewing && (
+          <p role="alert" className="text-xs text-[var(--error)]">{sendError}</p>
+        )}
+
+        {!canSign ? (
+          <Button type="button" fullWidth size="lg" onClick={onOpenAuth}>
+            {isConnected ? 'Connect a signing wallet' : 'Connect Wallet'}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            fullWidth
+            size="lg"
+            isLoading={busy}
+            disabled={!!blocker}
+            onClick={() => {
+              setSendError(null);
+              setAcceptedImpact(false);
+              setIsReviewing(true);
+            }}
+          >
+            {busy ? 'Continue in your wallet' : blocker || `Review ${actionLabel}`}
+          </Button>
+        )}
+      </div>
+
+      <RelayTokenPicker
+        isOpen={picking !== null}
+        onClose={() => setPicking(null)}
+        title={picking === 'to' ? 'Token to receive' : 'Token to pay with'}
+        chains={chains}
+        chainId={(picking === 'to' ? to : from).chainId}
+        onSelect={(token) => {
+          if (picking === 'to') setTo(token);
+          else {
+            setFrom(token);
+            if (toUnits(amount, token.decimals) === null) setAmount('');
+          }
+        }}
+      />
+
+      <Modal isOpen={isReviewing && !!current} onClose={() => setIsReviewing(false)} title={`Review ${actionLabel}`} maxWidth="sm">
+        {current && out && quote && (
+          <div className="space-y-4">
+            <ReviewLine label="You pay" amount={`${displayUnits(quote.request.amount, from.decimals)} ${from.symbol}`} token={from} chain={origin} />
+            <ReviewLine label="You receive about" amount={`${displayUnits(BigInt(out.amount), to.decimals)} ${to.symbol}`} token={to} chain={destination} />
+            <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+              <Row label="Recipient">
+                <span className="font-mono">{formatAddress(quote.request.recipient)}</span>
+                {sameAddress(quote.request.recipient, address) && ' (you)'}
+              </Row>
+              <QuoteRows quote={current} to={to} />
+            </div>
+            {highImpact && (
+              <label className="flex items-start gap-2.5 text-xs text-[var(--text-primary)] cursor-pointer">
+                <input type="checkbox" checked={acceptedImpact} onChange={(e) => setAcceptedImpact(e.target.checked)} className="mt-0.5 w-4 h-4 accent-[var(--primary)]" />
+                I understand that I lose {Math.abs(impact).toFixed(1)}% of the value on this trade.
+              </label>
+            )}
+            {sendError && <p role="alert" className="text-xs text-[var(--error)]">{sendError}</p>}
+            <p className="text-xs text-[var(--text-tertiary)]">
+              If the transfer cannot be completed, Relay refunds your wallet on {origin.name}, minus the network fee.
+            </p>
+            <Button type="button" fullWidth size="lg" disabled={highImpact && !acceptedImpact} onClick={confirm}>
+              Confirm in wallet
+            </Button>
+          </div>
+        )}
+      </Modal>
+    </motion.div>
+  );
+};
+
+// ---------------------------------------------------------------- parts
+
+const TokenBox: React.FC<{
+  label: string;
+  token: RelayToken;
+  chain: RelayChain;
+  onPick: () => void;
+  value: React.ReactNode;
+  note: string;
+  aside?: React.ReactNode;
+}> = ({ label, token, chain, onPick, value, note, aside }) => (
+  <div className="p-3.5 rounded-2xl bg-[var(--bg-input)] border border-[var(--border-app)] space-y-1.5">
+    <div className="flex items-center justify-between gap-3 text-xs text-[var(--text-tertiary)]">
+      <span>{label}</span>
+      {aside}
+    </div>
+    <div className="flex items-center gap-3">
+      <div className="flex-1 min-w-0">{value}</div>
+      <button
+        type="button"
+        onClick={onPick}
+        aria-label={`${label}: ${token.symbol} on ${chain.name}. Change token`}
+        className="shrink-0 max-w-[55%] min-h-11 pl-2 pr-2.5 flex items-center gap-2.5 rounded-xl bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] cursor-pointer transition-colors"
+      >
+        <span className="relative shrink-0 flex">
+          <TokenIcon symbol={token.symbol} icon={token.icon} size="md" />
+          <ChainIcon icon={chain.icon} name={chain.name} chainId={chain.id} size="xs" className="!absolute -bottom-0.5 -right-1" />
+        </span>
+        <span className="min-w-0 text-left leading-tight">
+          <span className="block text-sm font-semibold text-[var(--text-primary)] truncate">{token.symbol}</span>
+          <span className="block text-[11px] text-[var(--text-tertiary)] truncate">{chain.name}</span>
+        </span>
+        <ChevronDown className="w-4 h-4 shrink-0 text-[var(--text-tertiary)]" />
+      </button>
+    </div>
+    <div className="text-xs text-[var(--text-tertiary)] tabular-nums min-h-4">{note}</div>
+  </div>
+);
+
+const Toggle: React.FC<{ on: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }> = ({ on, onClick, icon, children }) => (
+  <button
+    type="button"
+    aria-pressed={on}
+    onClick={onClick}
+    className={`tap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition-colors ${
+      on
+        ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/40 text-[var(--text-primary)]'
+        : 'border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+    }`}
+  >
+    {icon}
+    {children}
+  </button>
+);
+
+const Notice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div role="note" className="flex items-start gap-2 p-3 rounded-xl bg-[var(--warning-subtle)] text-xs text-[var(--text-primary)]">
+    <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--warning)]" />
+    <span>{children}</span>
+  </div>
+);
+
+const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
+  <div className="flex items-baseline justify-between gap-4 text-xs">
+    <span className="text-[var(--text-tertiary)]">{label}</span>
+    <span className="text-right text-[var(--text-primary)] tabular-nums">{children}</span>
+  </div>
+);
+
+const QuoteRows: React.FC<{ quote: RelayQuote; to: RelayToken }> = ({ quote, to }) => {
+  const { fees, originGas, details } = quote;
+  const impact = details.totalImpact?.percent;
+  const swapFee = Number(fees.swap?.usd || 0);
+  return (
+    <div className="space-y-2">
+      <Row label="You receive at least">
+        {displayUnits(BigInt(details.currencyOut.minimumAmount), to.decimals)} {to.symbol}
+      </Row>
+      <Row label="Network fee, from your wallet">{usd(originGas?.amountUsd)}</Row>
+      <Row label="Delivery cost">{usd(fees.execution?.usd)}</Row>
+      {swapFee !== 0 && <Row label={swapFee > 0 ? 'Swap gain' : 'Swap cost'}>{usd(swapFee)}</Row>}
+      <Row label="Relay fee">{usd(fees.platform?.usd)}</Row>
+      {impact && <Row label="Total price impact">{Number(impact).toFixed(2)}%</Row>}
+      <Row label="Estimated time">{duration(details.timeEstimate)}</Row>
+    </div>
+  );
+};
+
+const ReviewLine: React.FC<{ label: string; amount: string; token: RelayToken; chain: RelayChain }> = ({ label, amount, token, chain }) => (
+  <div className="flex items-center gap-3">
+    <TokenIcon symbol={token.symbol} icon={token.icon} size="lg" />
+    <div className="min-w-0">
+      <div className="text-xs text-[var(--text-tertiary)]">
+        {label} on {chain.name}
+      </div>
+      <div className="text-lg font-bold text-[var(--text-primary)] tabular-nums break-words">{amount}</div>
+    </div>
+  </div>
+);
+
+const STAGE_TEXT: Record<TradeStage, string> = {
+  switching: 'Checking the price and your network',
+  approving: 'Approve the token in your wallet',
+  'approval-pending': 'Waiting for the approval to confirm',
+  confirming: 'Confirm the transfer in your wallet',
+  checking: 'Checking whether your transfer was sent. Do not send it again yet.',
+  sent: 'Sent. Waiting for the funds to arrive.',
+  refunding: 'The transfer could not be completed. Relay is retrying or refunding it.',
+  success: 'Complete',
+  refunded: 'Refunded to your wallet',
+  failed: 'Failed',
+};
+
+const TradeProgress: React.FC<{ trade: RelayTrade; chains: RelayChain[] }> = ({ trade, chains }) => {
+  const origin = chains.find((c) => c.id === trade.originChainId);
+  const destination = chains.find((c) => c.id === trade.destinationChainId);
+  const settled = isSettled(trade);
+  const link = (href: string, text: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="tap-area inline-flex items-center gap-1 font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+      {text} <ExternalLink className="w-3 h-3" />
+    </a>
+  );
+  return (
+    <div className="saydex-card-elevated rounded-2xl p-4 flex items-start gap-3" role="status">
+      {trade.stage === 'success' ? (
+        <CheckCircle2 className="w-5 h-5 shrink-0 text-[var(--success)]" />
+      ) : settled ? (
+        <XCircle className={`w-5 h-5 shrink-0 ${trade.stage === 'refunded' ? 'text-[var(--warning)]' : 'text-[var(--error)]'}`} />
       ) : (
-        <Button
-          type="submit"
-          fullWidth
-          size="lg"
-          isLoading={stage !== 'idle' && stage !== 'done'}
-          disabled={isSameChain || parsedAmount <= 0 || !isRecipientValid || stage !== 'idle'}
-        >
-          {isSameChain
-            ? 'Select Different Destination Network'
-            : !isRecipientValid
-            ? 'Enter Valid Destination Address'
-            : stage === 'done'
-            ? 'Preview finished'
-            : `Preview bridge of ${parsedAmount > 0 ? parsedAmount : ''} ${activeToken.symbol}`}
-        </Button>
+        <Loader2 className="w-5 h-5 shrink-0 animate-spin text-[var(--primary)]" />
       )}
-    </motion.form>
+      <div className="flex-1 min-w-0 space-y-1 text-xs">
+        <div className="text-sm font-semibold text-[var(--text-primary)] break-words">
+          {trade.in.amount} {trade.in.symbol} on {origin?.name} to {trade.out.symbol} on {destination?.name}
+        </div>
+        <div className="text-[var(--text-secondary)]">{trade.message || STAGE_TEXT[trade.stage]}</div>
+        {trade.requestId && !needsWallet(trade) && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+            {trade.hash && origin?.explorerUrl && link(`${origin.explorerUrl}/tx/${trade.hash}`, 'Your transaction')}
+            {trade.stage === 'success' && trade.destinationHash && trade.destinationHash !== trade.hash && destination?.explorerUrl &&
+              link(`${destination.explorerUrl}/tx/${trade.destinationHash}`, 'Delivery')}
+            {link(`https://relay.link/transaction/${trade.requestId}`, 'Transfer page')}
+          </div>
+        )}
+      </div>
+      {settled && (
+        <button
+          type="button"
+          onClick={() => dismissTrade(trade.id)}
+          aria-label="Dismiss"
+          className="tap -m-1.5 p-2 rounded-lg text-[var(--text-tertiary)] hover:text-[var(--text-primary)] cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+    </div>
   );
 };

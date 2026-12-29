@@ -12,5 +12,12 @@ directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 
+# Quotes per visitor per minute. Relay's own limit covers the whole site.
+# The key is a secret named RELAY_API_KEY: set it in the dashboard, or in .dev.vars for "npm run cf:preview".
+[[ratelimits]]
+name = "QUOTE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
 [observability]
 enabled = true

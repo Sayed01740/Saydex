@@ -86,7 +86,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
     switchChain,
     syncAppWithWalletChain,
   } = useWallet();
-  const { tokens, settings } = useProtocol();
+  const { tokens, settings, addToast } = useProtocol();
 
   const [tokenIn, setTokenIn] = useState<Token>(() => externalTokenIn || tokens[0] || {
     id: 'eth',
@@ -301,7 +301,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
       setIsLimitSuccess(true);
       setTimeout(() => setIsLimitSuccess(false), 3500);
     } catch (err: any) {
-      console.error('Limit order signing cancelled or rejected:', err);
+      addToast({ type: 'error', title: 'Limit order not created', description: err?.message || 'The order was not signed.' });
     } finally {
       setIsSigningLimitOrder(false);
     }

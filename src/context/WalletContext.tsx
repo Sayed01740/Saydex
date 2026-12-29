@@ -197,6 +197,8 @@ interface WalletContextType {
     forceSimulation?: boolean;
   }) => Promise<TransactionSignedEvent>;
   testWalletSignature: () => Promise<{ signature: string; isReal: boolean; signedAt: number }>;
+  /** The connected extension's EIP-1193 provider, or null for watch-only and preview sessions. */
+  getWalletProvider: () => any;
 
   // Custom RPC Provider with Auto-Failover
   rpcProvider: CustomRpcProviderWrapper;
@@ -1279,8 +1281,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     const signer = address || '0x0000000000000000000000000000000000000000';
     walletLogger.info('TRANSACTION_LIFECYCLE', `Requesting personal_sign for message (${message.slice(0, 32)}...) from ${signer.slice(0, 6)}...`);
 
-    if (typeof window !== 'undefined' && (window as any).ethereum && address) {
-      const eth = (window as any).ethereum;
+    const eth = getActiveInjectedProvider(walletProvider);
+    if (eth?.request && address) {
       try {
         const msgHex = `0x${Array.from(new TextEncoder().encode(message))
           .map((b) => b.toString(16).padStart(2, '0'))
@@ -1297,16 +1299,12 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           walletLogger.warn('TRANSACTION_LIFECYCLE', 'Signature request rejected by user in wallet.');
           throw new Error('User rejected the signature request in wallet.');
         }
-        walletLogger.warn('TRANSACTION_LIFECYCLE', `Personal sign failed in extension: ${err.message || err}. Falling back to simulation.`);
+        walletLogger.warn('TRANSACTION_LIFECYCLE', `Personal sign failed in extension: ${err.message || err}`);
+        throw new Error(err.message || 'Your wallet could not sign this message.');
       }
     }
 
-    // Cryptographic simulated signature fallback
-    await new Promise((r) => setTimeout(r, 600));
-    const simSig = `0x${Array.from({ length: 130 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}1b`;
-    const signedAt = Date.now();
-    walletLogger.info('TRANSACTION_LIFECYCLE', `Simulated signature captured: ${simSig.slice(0, 16)}...`);
-    return { signature: simSig, signedAt, signerAddress: signer, isReal: false };
+    throw new Error('Connect a signing wallet to continue.');
   };
 
   /**
@@ -1315,11 +1313,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const signTypedDataV4 = async (
     typedData: any
   ): Promise<{ signature: string; signedAt: number; signerAddress: string; isReal: boolean }> => {
-    const signer = address || '0x0000000000000000000000000000000000000000';
     walletLogger.info('TRANSACTION_LIFECYCLE', `Prompting wallet for EIP-712 Permit2 Typed Data signature (PrimaryType: ${typedData?.primaryType || 'PermitSingle'})...`);
 
-    if (typeof window !== 'undefined' && (window as any).ethereum && address) {
-      const eth = (window as any).ethereum;
+    const eth = getActiveInjectedProvider(walletProvider);
+    if (eth?.request && address) {
       try {
         const payloadString = typeof typedData === 'string' ? typedData : JSON.stringify(typedData);
         const signature: string = await eth.request({
@@ -1334,15 +1331,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           walletLogger.warn('TRANSACTION_LIFECYCLE', 'EIP-712 Permit2 signature rejected by user in wallet.');
           throw new Error('User rejected EIP-712 Permit2 signature in wallet.');
         }
-        walletLogger.warn('TRANSACTION_LIFECYCLE', `eth_signTypedData_v4 failed: ${err.message || err}. Falling back to simulation.`);
+        walletLogger.warn('TRANSACTION_LIFECYCLE', `eth_signTypedData_v4 failed: ${err.message || err}`);
+        throw new Error(err.message || 'Your wallet could not sign this request.');
       }
     }
 
-    await new Promise((r) => setTimeout(r, 700));
-    const simSig = `0x${Array.from({ length: 130 }, () => Math.floor(Math.random() * 16).toString(16)).join('')}1c`;
-    const signedAt = Date.now();
-    walletLogger.info('TRANSACTION_LIFECYCLE', `Simulated EIP-712 signature generated: ${simSig.slice(0, 16)}...`);
-    return { signature: simSig, signedAt, signerAddress: signer, isReal: false };
+    // Never invent a signature: whatever follows would treat it as the user's consent.
+    throw new Error('Connect a signing wallet to continue.');
   };
 
   /**
@@ -1527,29 +1522,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     const timestamp = new Date().toISOString();
     const testMessage = `Welcome to Saydex Protocol!\n\nVerify wallet ownership & session auth:\nAccount: ${address}\nChain ID: ${selectedChain.id} (${selectedChain.name})\nTimestamp: ${timestamp}\nNonce: ${Math.floor(Math.random() * 1000000)}`;
 
-    if (typeof window !== 'undefined' && (window as any).ethereum && address) {
-      const eth = (window as any).ethereum;
-      try {
-        const msgHex = `0x${Array.from(new TextEncoder().encode(testMessage))
-          .map((b) => b.toString(16).padStart(2, '0'))
-          .join('')}`;
-        const signature: string = await eth.request({
-          method: 'personal_sign',
-          params: [msgHex, address],
-        });
-        const signedAt = Date.now();
-        walletLogger.info('TRANSACTION_LIFECYCLE', `Test signature completed via wallet provider: ${signature.slice(0, 16)}...`);
-        return { signature, isReal: true, signedAt };
-      } catch (err: any) {
-        if (err.code === 4001 || err.message?.includes('rejected')) {
-          walletLogger.warn('TRANSACTION_LIFECYCLE', 'Test signature rejected in wallet.');
-          throw new Error('Verification signature rejected in wallet.');
-        }
-      }
-    }
-
-    const simRes = await signMessage(testMessage);
-    return { signature: simRes.signature, isReal: false, signedAt: simRes.signedAt };
+    const { signature, isReal, signedAt } = await signMessage(testMessage);
+    return { signature, isReal, signedAt };
   };
 
   const contextValue = useMemo(
@@ -1666,6 +1640,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       signTypedDataV4,
       sendTransaction,
       testWalletSignature,
+      getWalletProvider: () => (isRealExtensionConnected && !isReadOnly ? getActiveInjectedProvider(walletProvider) : null),
       // Custom RPC Provider with Auto-Failover
       rpcProvider: rpcProviderWrapper,
       activeRpcUrl,

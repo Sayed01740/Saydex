@@ -1,15 +1,22 @@
 /**
- * Runs only for requests that match no built file; Cloudflare serves the files themselves.
+ * Runs only for requests that match no built file (such as /api/*); Cloudflare serves the files themselves.
  */
-interface Env {
+import { handleRelayQuote, type RelayEnv } from './relay';
+
+interface Env extends RelayEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/api/relay/quote') return handleRelayQuote(request, env);
+    if (pathname.startsWith('/api/')) {
+      return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
     // A file from an older build is gone. Answering with index.html would let browsers
     // store the page under the script's name for a year.
-    if (new URL(request.url).pathname.startsWith('/assets/')) {
+    if (pathname.startsWith('/assets/')) {
       return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
     return env.ASSETS.fetch(request);
