@@ -11,6 +11,7 @@ import {
   sanitizeRpcUrlList,
 } from '../utils/balanceFetcher';
 import { walletLogger, WalletTraceLog } from '../utils/walletLogger';
+import { DiscoveredWallet, findDiscoveredWallet, useDiscoveredWallets } from '../utils/walletDiscovery';
 import {
   rpcProviderWrapper,
   CustomRpcProviderWrapper,
@@ -18,7 +19,7 @@ import {
   RpcFailoverEvent,
 } from '../utils/rpcProviderWrapper';
 
-export type WalletProviderType = 'metamask' | 'rabby' | 'coinbase' | 'walletconnect' | 'phantom' | 'ledger' | 'injected';
+export type WalletProviderType = 'metamask' | 'rabby' | 'coinbase' | 'walletconnect' | 'phantom' | 'ledger' | 'injected' | DiscoveredWallet['id'];
 
 /**
  * Universal chain ID parser that handles:
@@ -48,6 +49,10 @@ function parseChainId(rawId: any): number | null {
 function getActiveInjectedProvider(preferredType?: WalletProviderType | null): any {
   if (typeof window === 'undefined') return null;
   const w = window as any;
+
+  // A wallet that announced itself is always the right one, even when several are installed.
+  const discovered = findDiscoveredWallet(preferredType);
+  if (discovered) return discovered.provider;
 
   // 1. Rabby Wallet (often sets window.rabby or w.ethereum.isRabby)
   if (preferredType === 'rabby') {
@@ -96,31 +101,6 @@ function getActiveInjectedProvider(preferredType?: WalletProviderType | null): a
   }
 
   return null;
-}
-
-/**
- * Collect all active Web3 provider objects installed in the browser.
- * Used for universal event listener attachment (chainChanged, accountsChanged).
- */
-function getAllInjectedProviders(): any[] {
-  if (typeof window === 'undefined') return [];
-  const w = window as any;
-  const list: any[] = [];
-
-  if (w.rabby?.request && !list.includes(w.rabby)) list.push(w.rabby);
-  if (w.coinbaseWalletExtension?.request && !list.includes(w.coinbaseWalletExtension)) list.push(w.coinbaseWalletExtension);
-  if (w.phantom?.ethereum?.request && !list.includes(w.phantom.ethereum)) list.push(w.phantom.ethereum);
-
-  if (w.ethereum) {
-    if (Array.isArray(w.ethereum.providers)) {
-      w.ethereum.providers.forEach((p: any) => {
-        if (p?.request && !list.includes(p)) list.push(p);
-      });
-    }
-    if (!list.includes(w.ethereum)) list.push(w.ethereum);
-  }
-
-  return list;
 }
 
 export interface TransactionSignedEvent {
@@ -281,6 +261,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   // Live trace log feed
   const [walletLogs, setWalletLogs] = useState<WalletTraceLog[]>(() => walletLogger.getLogs());
 
+  const discoveredWallets = useDiscoveredWallets();
   const [detectedExtensions, setDetectedExtensions] = useState({
     metamask: false,
     rabby: false,
@@ -548,18 +529,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     const coinbaseEth = (window as any).coinbaseWalletExtension;
 
     const detected = {
-      metamask: Boolean(eth?.isMetaMask && !eth?.isRabby),
-      rabby: Boolean(rabbyEth?.isRabby || eth?.isRabby),
-      coinbase: Boolean(coinbaseEth || eth?.isCoinbaseWallet),
-      phantom: Boolean(phantomEth?.isPhantom || (window as any).phantom?.solana),
+      metamask: Boolean(findDiscoveredWallet('metamask') || (eth?.isMetaMask && !eth?.isRabby)),
+      rabby: Boolean(findDiscoveredWallet('rabby') || rabbyEth?.isRabby || eth?.isRabby),
+      coinbase: Boolean(findDiscoveredWallet('coinbase') || coinbaseEth || eth?.isCoinbaseWallet),
+      phantom: Boolean(findDiscoveredWallet('phantom') || phantomEth?.isPhantom || (window as any).phantom?.solana),
       injected: Boolean(eth || rabbyEth || coinbaseEth),
     };
 
     setDetectedExtensions(detected);
     walletLogger.info('PROVIDER_DISCOVERY', 'Scanned browser environment for Web3 wallet providers:', detected);
 
-    // Prefer the user's previously connected provider or any discovered active provider
-    const activeEth = getActiveInjectedProvider(walletProvider) || eth || rabbyEth;
+    // Only reconnect the wallet the user chose. Another installed wallet must never take its place.
+    const activeEth = walletProvider ? getActiveInjectedProvider(walletProvider) : null;
 
     if (activeEth?.request) {
       activeEth
@@ -615,14 +596,15 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           walletLogger.warn('PROVIDER_DISCOVERY', `eth_accounts check returned: ${err.message || err}`);
         });
     }
-  }, [refreshBalances, walletProvider]);
+  }, [refreshBalances, walletProvider, discoveredWallets]);
 
-  // Universal Multi-Provider event listener (MetaMask, Rabby, Coinbase, Phantom, etc.)
+  // Follow the account and network of the connected wallet only
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const providers = getAllInjectedProviders();
-    if (providers.length === 0) return;
+    const active = walletProvider ? getActiveInjectedProvider(walletProvider) : null;
+    if (!active) return;
+    const providers = [active];
 
     const handleAccountsChanged = (accounts: string[]) => {
       walletLogger.info('ACCOUNT_SELECTION', 'Provider event accountsChanged received:', accounts);
@@ -676,7 +658,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         }
       });
     };
-  }, [refreshBalances, disconnectWallet, walletProvider]);
+  }, [refreshBalances, disconnectWallet, walletProvider, discoveredWallets]);
 
   // Active Window Focus & Visibility Re-Syncing (solves isolated extension popups)
   useEffect(() => {
@@ -770,7 +752,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         sym = tokenOrSymbol.toUpperCase();
         const isNative =
           sym === selectedChain.nativeCurrency.symbol.toUpperCase() ||
-          (sym === 'ETH' && [1, 42161, 8453, 10, 130].includes(targetChainId)) ||
+          (sym === 'ETH' && [1, 42161, 8453, 10, 130, 57073].includes(targetChainId)) ||
           (sym === 'POL' && targetChainId === 137) ||
           (sym === 'BNB' && targetChainId === 56) ||
           (sym === 'AVAX' && targetChainId === 43114) ||
@@ -959,7 +941,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         phantom: 'Phantom',
         injected: 'Web3',
       };
-      const name = providerNames[provider] || provider.toUpperCase();
+      const name = providerNames[provider] || 'wallet';
       const errorMsg = `No ${name} extension found in your browser. Please ensure the extension is installed, enabled, and unlocked.`;
       walletLogger.error('PROVIDER_SELECTION', errorMsg);
       throw new Error(errorMsg);

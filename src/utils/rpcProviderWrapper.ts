@@ -149,6 +149,12 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
     'https://mainnet.unichain.org',
     'https://unichain-rpc.publicnode.com',
   ],
+  // Ink (57073)
+  57073: [
+    'https://rpc-gel.inkonchain.com',
+    'https://rpc-qnd.inkonchain.com',
+    'https://ink-rpc.publicnode.com',
+  ],
   // Unichain Sepolia Testnet (1301)
   1301: [
     'https://sepolia.unichain.org',
@@ -161,7 +167,7 @@ type FailoverListener = (event: RpcFailoverEvent) => void;
 /** A contract refused the call. That is an answer, not a broken node, so there is no point in asking another one. */
 export class ContractRevertError extends Error {}
 const isContractRevert = (error: { code?: number; message?: string }) =>
-  error.code === 3 || /revert|insufficient funds for (gas|transfer)/i.test(error.message || '');
+  error.code === 3 || /revert|OutOfFunds|insufficient funds for (gas|transfer)/i.test(error.message || '');
 
 /**
  * CustomRpcProviderWrapper

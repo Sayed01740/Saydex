@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
+import { swapsThroughRelay } from '../../config/chains';
 import { BrandHero, BrandLogo } from '../common/BrandLogo';
 import {
   BookOpen,
@@ -992,7 +993,7 @@ export const DocsView: React.FC = () => {
                       </h3>
                       <div className="space-y-3">
                         {!uniswap && (
-                          <p className="text-xs text-[var(--text-secondary)]">Saydex cannot swap on this network yet. Choose another one at the top.</p>
+                          <p className="text-xs text-[var(--text-secondary)]">Saydex does not use Uniswap V3 on this network. {swapsThroughRelay(selectedChain.id) ? 'Swaps here go through Relay.' : 'Choose another one at the top.'}</p>
                         )}
                         {(uniswap
                           ? [

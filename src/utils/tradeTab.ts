@@ -17,3 +17,14 @@ export function takePendingTradeTab(): TradeTab | null {
   pending = null;
   return tab;
 }
+
+/** The network the Bridge tab should send to when it opens next. Used once. */
+let bridgeTarget: number | null = null;
+export const setBridgeTarget = (chainId: number) => {
+  bridgeTarget = chainId;
+};
+export function takeBridgeTarget(): number | null {
+  const id = bridgeTarget;
+  bridgeTarget = null;
+  return id;
+}

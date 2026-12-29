@@ -17,6 +17,7 @@ import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { WalletIcon } from '../wallet/WalletIcon';
 import { useWallet, WalletProviderType } from '../../context/WalletContext';
+import { useOtherWallets } from '../../utils/walletDiscovery';
 import { getAllChains } from '../../config/chains';
 import { ChainIcon } from '../common/ChainIcon';
 
@@ -30,7 +31,7 @@ const WALLET_OPTIONS: {
   id: WalletProviderType;
   name: string;
   tag?: string;
-  downloadUrl: string;
+  downloadUrl?: string;
 }[] = [
   { id: 'metamask', name: 'MetaMask', tag: 'Popular', downloadUrl: 'https://metamask.io/download/' },
   { id: 'rabby', name: 'Rabby Wallet', tag: 'DeFi Pro', downloadUrl: 'https://rabby.io/' },
@@ -61,9 +62,13 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<{ message: string; downloadUrl?: string; walletName?: string } | null>(null);
   const [isLoadingWatch, setIsLoadingWatch] = useState(false);
 
+  const otherWallets = useOtherWallets();
+  // Wallets that are really in this browser come first.
+  const walletRows = [...otherWallets.map((w) => ({ ...w, tag: undefined, downloadUrl: undefined })), ...WALLET_OPTIONS];
+
   const chains = getAllChains().slice(0, 6);
 
-  const handleWalletConnect = async (provider: WalletProviderType, name: string, downloadUrl: string) => {
+  const handleWalletConnect = async (provider: WalletProviderType, name: string, downloadUrl?: string) => {
     setErrorMsg(null);
     try {
       await connectWallet(provider);
@@ -189,7 +194,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
             >
               {/* Wallet Extension List */}
               <div className="space-y-2">
-                {WALLET_OPTIONS.map((w) => {
+                {walletRows.map((w) => {
                   const isDetected =
                     w.id === 'metamask'
                       ? detectedExtensions.metamask
@@ -199,7 +204,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                       ? detectedExtensions.coinbase
                       : w.id === 'phantom'
                       ? detectedExtensions.phantom
-                      : false;
+                      : otherWallets.some((o) => o.id === w.id);
 
                   return (
                     <button

@@ -8,6 +8,7 @@ import { Button } from '../common/Button';
 import { TokenIcon } from '../common/TokenIcon';
 import { ChainIcon } from '../common/ChainIcon';
 import { WalletIcon } from './WalletIcon';
+import { findDiscoveredWallet, useOtherWallets } from '../../utils/walletDiscovery';
 import {
   Copy,
   ExternalLink,
@@ -82,6 +83,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
   } = useWallet();
 
   const { setActiveView } = useProtocol();
+  const otherWallets = useOtherWallets();
 
   const [copied, setCopied] = useState(false);
   const [showSwitchList, setShowSwitchList] = useState(false);
@@ -143,6 +145,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
       color: '#8697FF',
       isDetected: detectedExtensions.rabby,
     },
+    ...otherWallets.map((w) => ({ ...w, color: '', isDetected: true })),
     {
       id: 'walletconnect',
       name: 'WalletConnect',
@@ -186,9 +189,9 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
         walletconnect: 'WalletConnect',
       };
       setConnectionError({
-        message: err?.message || `Could not connect to ${names[provider] || provider}.`,
+        message: err?.message || `Could not connect to ${names[provider] || getProviderName(provider)}.`,
         downloadUrl: downloadUrls[provider],
-        walletName: names[provider] || provider,
+        walletName: names[provider] || getProviderName(provider),
       });
     }
   };
@@ -202,7 +205,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
   const getProviderName = (type: WalletProviderType | null) => {
     if (!type) return 'Web3 Wallet';
     const found = walletOptions.find((w) => w.id === type);
-    return found ? found.name : type.toUpperCase();
+    return found?.name || findDiscoveredWallet(type)?.name || 'Wallet';
   };
 
   // Convert tokenBalances map to sorted array of user holdings
@@ -267,7 +270,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                       {profileAlias || ensName || formatAddress(address, 6)}
                     </span>
                     <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/20 uppercase tracking-wider">
-                      {authMode === 'watch' ? 'Watch Mode' : authMode === 'passkey' ? 'Passkey' : walletProvider || 'EVM'}
+                      {authMode === 'watch' ? 'Watch Mode' : authMode === 'passkey' ? 'Passkey' : getProviderName(walletProvider)}
                     </span>
                     {isVerifiedSession && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/25">

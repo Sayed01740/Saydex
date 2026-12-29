@@ -587,6 +587,38 @@ export const worldchain = defineChain({
   testnet: false,
 });
 
+export const ink = defineChain({
+  id: 57073,
+  name: 'Ink',
+  shortName: 'Ink',
+  icon: '/ink_logo.svg',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrl: 'https://rpc-gel.inkonchain.com',
+  rpcUrls: {
+    default: { http: ['https://rpc-gel.inkonchain.com', 'https://rpc-qnd.inkonchain.com', 'https://ink-rpc.publicnode.com'] },
+    public: { http: ['https://rpc-gel.inkonchain.com', 'https://rpc-qnd.inkonchain.com', 'https://ink-rpc.publicnode.com'] },
+  },
+  blockExplorerUrl: 'https://explorer.inkonchain.com',
+  blockExplorers: {
+    default: { name: 'Ink Explorer', url: 'https://explorer.inkonchain.com' },
+  },
+  contracts: {
+    multicall3: {
+      address: '0xca11bde05977b3631167028862be2a173976ca11',
+    },
+  },
+  gasPriceGwei: 0.002,
+  isSupported: true,
+  testnet: false,
+});
+
+/**
+ * Networks where swaps go through Relay instead of Uniswap V3. On Ink the liquidity is in other
+ * exchanges, so the V3 pools alone would pay far too little.
+ */
+const RELAY_SWAP_CHAINS = new Set<number>([ink.id]);
+export const swapsThroughRelay = (chainId: number) => RELAY_SWAP_CHAINS.has(chainId);
+
 export const unichain = defineChain({
   id: 1301,
   name: 'Unichain Sepolia',
@@ -727,6 +759,7 @@ export const ALL_CHAINS: Chain[] = [
   zksync,
   worldchain,
   unichainMainnet,
+  ink,
   arcMainnet,
   sepolia,
   baseSepolia,

@@ -54,6 +54,7 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
   const [failed, setFailed] = useState(false);
   const [unverified, setUnverified] = useState<RelayToken | null>(null);
 
+  const single = chains.length === 1;
   const chain = chains.find((c) => c.id === activeId);
   const byId = useMemo(() => new Map(chains.map((c) => [c.id, c])), [chains]);
 
@@ -152,7 +153,7 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
   if (!chains.length) return null;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="2xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth={single ? 'md' : '2xl'}>
       {unverified ? (
         <div className="max-w-md mx-auto py-2 space-y-4 text-center">
           <AlertTriangle className="w-8 h-8 mx-auto text-[var(--warning)]" />
@@ -184,8 +185,8 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
           </div>
         </div>
       ) : (
-        <div className="sm:grid sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
-          <div className={`${showNetworks ? '' : 'hidden'} sm:block space-y-3`}>
+        <div className={single ? '' : 'sm:grid sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4'}>
+          {!single && <div className={`${showNetworks ? '' : 'hidden'} sm:block space-y-3`}>
             <SearchBox value={networkTerm} onChange={setNetworkTerm} label="Search networks" placeholder="Search networks" />
             <div className="h-[52dvh] sm:h-[45dvh] sm:max-h-96 overflow-y-auto overscroll-contain -mx-1 px-1">
               {!networkTerm.trim() && networkRow(ALL, 'All networks', <AllIcon />)}
@@ -205,10 +206,10 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
                 <p className="py-8 text-center text-sm text-[var(--text-secondary)]">No network matches.</p>
               )}
             </div>
-          </div>
+          </div>}
 
           <div className={`${showNetworks ? 'hidden' : ''} sm:block min-w-0 space-y-3`}>
-            <button
+            {!single && <button
               type="button"
               aria-label={`Network: ${chain?.name || 'All networks'}. Change network`}
               onClick={() => setShowNetworks(true)}
@@ -217,7 +218,7 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
               {chain ? <ChainIcon key={chain.id} icon={chain.icon} name={chain.name} chainId={chain.id} size="md" /> : <AllIcon />}
               <span className="truncate">{chain?.name || 'All networks'}</span>
               <ChevronDown className="w-4 h-4 ml-auto shrink-0 text-[var(--text-tertiary)]" />
-            </button>
+            </button>}
 
             <SearchBox value={term} onChange={setTerm} label="Search tokens" placeholder="Search name or paste address" />
 

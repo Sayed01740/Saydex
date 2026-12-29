@@ -22,6 +22,9 @@ export const Footer: React.FC = () => {
 
         {/* Links & Audits */}
         <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
+          <button onClick={() => setActiveView('ink')} className="tap hover:text-[var(--text-primary)] cursor-pointer font-medium">
+            Saydex on Ink
+          </button>
           <button
             onClick={() => setActiveView('docs')}
             className="tap flex items-center gap-1.5 text-[var(--primary)] hover:underline cursor-pointer font-medium"

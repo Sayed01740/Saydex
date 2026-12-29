@@ -89,13 +89,14 @@ const playAlertChime = () => {
 // Default initial price alerts (Clean slate for users to create their own custom alerts)
 const INITIAL_PRICE_ALERTS: PriceAlert[] = [];
 
-export type ActiveView = 'landing' | 'swap' | 'explore' | 'pools' | 'positions' | 'portfolio' | 'launchpad' | 'analytics' | 'fees' | 'router' | 'design-system' | 'docs';
+export type ActiveView = 'landing' | 'swap' | 'explore' | 'pools' | 'positions' | 'portfolio' | 'launchpad' | 'analytics' | 'fees' | 'router' | 'design-system' | 'docs' | 'ink';
 
 export function getViewFromPath(pathname: string): ActiveView {
   const clean = pathname.toLowerCase().replace(/^\/+|\/+$/g, '').split('/')[0];
   if (!clean || clean === 'landing' || clean === 'home') return 'landing';
   if (clean === 'swap' || clean === 'trade') return 'swap';
   if (clean === 'explore') return 'explore';
+  if (clean === 'ink') return 'ink';
   if (clean === 'pools' || clean === 'pool') return 'pools';
   if (clean === 'positions' || clean === 'position') return 'positions';
   if (clean === 'portfolio' || clean === 'wallet') return 'portfolio';
@@ -115,6 +116,8 @@ export function getPathFromView(view: ActiveView): string {
       return '/trade';
     case 'explore':
       return '/explore';
+    case 'ink':
+      return '/ink';
     case 'pools':
       return '/pools';
     case 'positions':

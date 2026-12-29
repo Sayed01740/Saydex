@@ -22,6 +22,7 @@ const loadPortfolio = () => import('./components/portfolio/PortfolioView');
 const PortfolioView = lazy(() => loadPortfolio().then((m) => ({ default: m.PortfolioView })));
 const loadDocs = () => import('./components/docs/DocsView');
 const DocsView = lazy(() => loadDocs().then((m) => ({ default: m.DocsView })));
+const InkView = lazy(() => import('./components/ink/InkView').then((m) => ({ default: m.InkView })));
 
 const ViewSkeleton = () => (
   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -79,6 +80,8 @@ export default function App() {
         return <PoolsView />;
       case 'portfolio':
         return <PortfolioView />;
+      case 'ink':
+        return <InkView />;
       case 'docs':
         return <DocsView />;
       default:

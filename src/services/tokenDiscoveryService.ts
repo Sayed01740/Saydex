@@ -12,6 +12,7 @@ const DEXSCREENER_CHAINS: Record<string, number> = {
   bsc: 56,
   avalanche: 43114,
   unichain: 130,
+  ink: 57073,
   worldchain: 480,
   zksync: 324,
   celo: 42220,

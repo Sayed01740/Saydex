@@ -3,6 +3,8 @@ import { motion } from 'motion/react';
 import { AlertTriangle, ArrowDown, CheckCircle2, ChevronDown, ExternalLink, Fuel, Loader2, RotateCcw, UserPlus, X, XCircle } from 'lucide-react';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
+import { Token } from '../../types';
+import { takeBridgeTarget } from '../../utils/tradeTab';
 import { ChainIcon } from '../common/ChainIcon';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
@@ -42,7 +44,19 @@ import {
 
 interface BridgeCardProps {
   onOpenAuth: () => void;
+  /** Swaps inside one network, starting with this pair. Give a new `key` to start with another one. */
+  swap?: [Token, Token];
 }
+
+const toRelayToken = ({ chainId, address, symbol, name, decimals, icon, isVerified }: Token): RelayToken => ({
+  chainId,
+  address: address || NATIVE,
+  symbol,
+  name,
+  decimals,
+  icon,
+  verified: isVerified,
+});
 
 const QUOTE_LIFE = 30_000;
 /** Refreshes stop after a while, so a forgotten tab does not use up the shared quote limit. */
@@ -64,7 +78,7 @@ const duration = (seconds: number) => (seconds < 60 ? `~${Math.max(1, Math.ceil(
 const sameAddress = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 const isSameToken = (a: RelayToken, b: RelayToken) => a.chainId === b.chainId && sameAddress(a.address, b.address);
 
-export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
+export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth, swap }) => {
   const { isConnected, isReadOnly, isRealExtensionConnected, selectedChain, address, formatAddress, getWalletProvider, refreshBalances } = useWallet();
   const { addTransaction } = useProtocol();
   const canSign = isConnected && isRealExtensionConnected && !isReadOnly && !!address;
@@ -104,13 +118,25 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
 
   useEffect(() => {
     if (!chains?.length || from) return;
-    const start = chains.find((c) => c.id === selectedChain.id && c.kind === 'evm') || chains[0];
-    const goal = chains.find((c) => c.id === (start.id === 8453 ? 42161 : 8453)) || chains.find((c) => c.id !== start.id) || start;
+    if (swap) {
+      // Relay can pause a network. Never fall back to another one here.
+      if (!chains.some((c) => c.id === swap[0].chainId)) return setChainsFailed(true);
+      setFrom(toRelayToken(swap[0]));
+      setTo(toRelayToken(swap[1]));
+      return;
+    }
+    const wanted = takeBridgeTarget();
+    const target = chains.find((c) => c.id === wanted);
+    const start =
+      chains.find((c) => c.id === selectedChain.id && c.kind === 'evm' && c !== target) ||
+      chains.find((c) => c.id === (target?.id === 8453 ? 42161 : 8453)) ||
+      chains[0];
+    const goal = target || chains.find((c) => c.id === (start.id === 8453 ? 42161 : 8453)) || chains.find((c) => c.id !== start.id) || start;
     setFrom(start.native);
     setTo(goal.native);
   }, [chains, from, selectedChain.id]);
 
-  const payable = useMemo(() => (chains || []).filter((c) => c.kind === 'evm'), [chains]);
+  const payable = useMemo(() => (chains || []).filter((c) => c.kind === 'evm' && (!swap || c.id === swap[0].chainId)), [chains, swap?.[0].chainId]);
   const origin = chains?.find((c) => c.id === from?.chainId);
   const destination = chains?.find((c) => c.id === to?.chainId);
 
@@ -309,7 +335,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
       <div className="saydex-card-elevated rounded-2xl p-5 min-h-72 flex flex-col items-center justify-center gap-3 text-sm text-[var(--text-secondary)]">
         {chainsFailed ? (
           <>
-            <span>The network list could not be loaded.</span>
+            <span>{swap && chains ? 'Swaps on this network are paused right now.' : 'The network list could not be loaded.'}</span>
             <Button variant="secondary" size="sm" onClick={loadChains}>Try again</Button>
           </>
         ) : (
@@ -327,7 +353,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
 
       <div className="saydex-card-elevated rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">Bridge and swap</h2>
+          <h2 className="text-base font-semibold text-[var(--text-primary)]">{swap ? `Swap on ${origin.name}` : 'Bridge and swap'}</h2>
           <a href="https://relay.link" target="_blank" rel="noopener noreferrer" className="tap-area text-xs text-[var(--text-tertiary)] hover:text-[var(--text-primary)]">
             Powered by Relay
           </a>
@@ -519,7 +545,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth }) => {
         isOpen={picking !== null}
         onClose={() => setPicking(null)}
         title={picking === 'to' ? 'Token to receive' : 'Token to pay with'}
-        chains={picking === 'to' ? chains : payable}
+        chains={picking === 'to' && !swap ? chains : payable}
         chainId={(picking === 'to' ? to : from).chainId}
         onSelect={(token) => {
           if (picking === 'to') {

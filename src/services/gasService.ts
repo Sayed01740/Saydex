@@ -123,6 +123,14 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     l1FeeUSD: 0.005,
     defaultNativePrice: 2680,
   },
+  // Ink (57073) - L2
+  57073: {
+    nativeSymbol: 'ETH',
+    fallbackGasPriceGwei: 0.002,
+    typicalGasUnits: 130000,
+    l1FeeUSD: 0.005,
+    defaultNativePrice: 2680,
+  },
   // Unichain Mainnet (130) - L2
   130: {
     nativeSymbol: 'ETH',

@@ -158,7 +158,7 @@ export async function gasReserve(chainId: number, gasUnits: bigint): Promise<big
   const price = await rpcProviderWrapper.getGasPrice(chainId);
   if (price === null) throw new Error('Could not read the network fee. Try again.');
   // Layer 2 networks add a separate charge for posting data, which gasPrice does not include.
-  const postingFee = [10, 8453, 130, 480, 7777777, 91342].includes(chainId) ? 5_000_000_000_000n : 0n;
+  const postingFee = [10, 8453, 130, 480, 57073, 7777777, 91342].includes(chainId) ? 5_000_000_000_000n : 0n;
   return (price * gasUnits * 3n) / 2n + postingFee;
 }
 
@@ -170,7 +170,7 @@ export function explainFailure(error: any): string {
   if (/too little received|insufficient output|price slippage/i.test(text)) return 'The price moved more than your slippage allows. Get a new quote and try again.';
   if (/transaction too old/i.test(text)) return 'The time limit for this transaction ran out. Try again.';
   if (/\bSTF\b|transfer amount exceeds|exceeds balance|exceeds allowance|TRANSFER_FROM_FAILED/i.test(text)) return 'The token could not be moved. Check your balance. Some tokens also block or tax transfers.';
-  if (/insufficient funds/i.test(text)) return 'There is not enough of the network coin in your wallet for this amount and the network fee.';
+  if (/insufficient funds|OutOfFunds/i.test(text)) return 'There is not enough of the network coin in your wallet for this amount and the network fee.';
   if (/revert/i.test(text)) return 'The network says this transaction would fail, so it was not sent.';
   return 'Could not check this transaction with the network, so it was not sent. Try again.';
 }

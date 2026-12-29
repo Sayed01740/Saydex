@@ -284,7 +284,7 @@ export const PoolsView: React.FC = () => {
                       {isLoadingPools ? 'Reading pools from the network' : !hasDeployment ? `Pools are not available on ${selectedChain.name}` : searchQuery ? 'No pool matches your search' : `No pools found on ${selectedChain.name}`}
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
-                      {isLoadingPools ? 'This takes a few seconds.' : hasDeployment ? 'You can create one and set its starting price.' : 'Uniswap V3 is not on this network. Choose another one.'}
+                      {isLoadingPools ? 'This takes a few seconds.' : hasDeployment ? 'You can create one and set its starting price.' : 'Saydex does not work with pools on this network. Choose another one.'}
                     </p>
                   </div>
                   {hasDeployment && !isLoadingPools && <div className="pt-2">

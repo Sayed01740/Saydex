@@ -1,5 +1,6 @@
 import React from 'react';
 import { WalletProviderType } from '../../context/WalletContext';
+import { findDiscoveredWallet } from '../../utils/walletDiscovery';
 
 interface WalletIconProps {
   type: WalletProviderType | string;
@@ -36,8 +37,13 @@ export const WalletIcon: React.FC<WalletIconProps> = ({
   };
 
   const key = (type || 'injected').toLowerCase();
-  const matchedKey = Object.keys(OFFICIAL_WALLET_SVGS).find((k) => key.includes(k)) || 'metamask';
-  const rawSvg = OFFICIAL_WALLET_SVGS[matchedKey];
+  const announced = key.startsWith('rdns:') ? findDiscoveredWallet(type)?.icon : undefined;
+  if (announced) {
+    return <img src={announced} alt="" className={`${sizeClasses[size]} ${className} shrink-0 object-contain rounded-lg`} />;
+  }
+
+  const matchedKey = Object.keys(OFFICIAL_WALLET_SVGS).find((k) => key === k);
+  const rawSvg = matchedKey && OFFICIAL_WALLET_SVGS[matchedKey];
 
   if (rawSvg) {
     return (

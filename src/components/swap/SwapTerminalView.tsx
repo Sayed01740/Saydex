@@ -9,6 +9,7 @@ import { Web3AuthModal } from '../common/lazyModals';
 import { ArrowLeftRight, Send, Layers } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
+import { swapsThroughRelay } from '../../config/chains';
 import { takePendingTradeTab } from '../../utils/tradeTab';
 import { livePriceService } from '../../services/livePriceService';
 import { LimitOrder } from '../../services/limitOrdersService';
@@ -108,6 +109,8 @@ export const SwapTerminalView: React.FC = () => {
     return () => window.removeEventListener('saydex_trade_tab', handler);
   }, []);
 
+  const relaySwap = swapsThroughRelay(selectedChain.id);
+
   const hubTabs = [
     { id: 'swap', label: 'Swap', icon: ArrowLeftRight },
     { id: 'send', label: 'Send', icon: Send },
@@ -122,7 +125,7 @@ export const SwapTerminalView: React.FC = () => {
         <div className="flex flex-col lg:flex-row items-start justify-center gap-6">
           {/* Left: Interactive Price Chart (Collapsible/Responsive) */}
           <AnimatePresence>
-            {isChartOpen && tradeHubMode === 'swap' && (
+            {isChartOpen && tradeHubMode === 'swap' && !relaySwap && (
               <motion.div
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -186,6 +189,16 @@ export const SwapTerminalView: React.FC = () => {
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.15 }}
                 >
+                  {relaySwap ? (
+                    // The pair still belongs to the last network for one render after a switch.
+                    tokenIn.chainId === selectedChain.id && (
+                      <BridgeCard
+                        key={`${tokenIn.chainId}:${tokenIn.address}:${tokenOut.address}`}
+                        swap={[tokenIn, tokenOut]}
+                        onOpenAuth={() => setIsAuthModalOpen(true)}
+                      />
+                    )
+                  ) : (
                   <SwapCard
                     tokenIn={tokenIn}
                     tokenOut={tokenOut}
@@ -197,6 +210,7 @@ export const SwapTerminalView: React.FC = () => {
                     onTokensChanged={(a, b) => setPair([a, b])}
                     onReviewOrder={handleReviewOrder}
                   />
+                  )}
                 </motion.div>
               ) : tradeHubMode === 'send' ? (
                 <SendCard key="hub-send" onOpenAuth={() => setIsAuthModalOpen(true)} />
