@@ -126,6 +126,9 @@ const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toL
 
 let chainsPromise: Promise<RelayChain[]> | null = null;
 
+/** Networks Relay serves that this site cannot use yet, such as Solana and Bitcoin. Filled with the network list. */
+export let otherNetworks: { id: number; name: string; icon: string }[] = [];
+
 /** EVM networks that currently accept deposits. Cached for the visit. */
 export function getRelayChains(): Promise<RelayChain[]> {
   chainsPromise ??= loadChains().catch((error) => {
@@ -140,6 +143,9 @@ async function loadChains(): Promise<RelayChain[]> {
   if (!res.ok) throw new RelayError('SERVICE_UNAVAILABLE', 'The network list could not be loaded.');
   const { chains } = await res.json();
   const known = getAllChains();
+  otherNetworks = (chains as any[])
+    .filter((c) => c.vmType !== 'evm' && !c.disabled)
+    .map((c) => ({ id: c.id, name: c.displayName, icon: c.iconUrl }));
   // Networks the site already knows come first, in the site's order.
   const rank = (id: number) => {
     const i = known.findIndex((c) => c.id === id);
@@ -166,7 +172,9 @@ async function loadChains(): Promise<RelayChain[]> {
           symbol: c.currency.symbol,
           name: c.currency.name,
           decimals: c.currency.decimals,
-          icon: `https://assets.relay.link/icons/currencies/${c.currency.id}.png`,
+          icon:
+            c.featuredTokens?.find((t: any) => t.address === NATIVE)?.metadata?.logoURI ||
+            `https://assets.relay.link/icons/currencies/${c.currency.id}.png`,
           verified: true,
         },
         protocolId: c.protocol.v2.chainId,
@@ -178,26 +186,21 @@ async function loadChains(): Promise<RelayChain[]> {
     .sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name));
 }
 
-/** Popular tokens of a network, or matches for a name, symbol or contract address. */
-export async function searchRelayTokens(chain: RelayChain, term: string, signal?: AbortSignal): Promise<RelayToken[]> {
-  const text = term.trim();
-  const isAddress = /^0x[0-9a-fA-F]{40}$/.test(text);
+/** Relay returns at most this many tokens and has no further pages; the rest are found by searching. */
+const TOKEN_LIMIT = 100;
+
+async function fetchTokens(chains: RelayChain[], filter: object, signal?: AbortSignal): Promise<RelayToken[]> {
   const res = await fetch(`${RELAY_API}/currencies/v2`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal,
-    body: JSON.stringify({
-      chainIds: [chain.id],
-      limit: 40,
-      // Look-alike tokens are common, so an unverified one only appears when its exact address is given.
-      ...(isAddress ? { address: text, useExternalSearch: true } : { verified: true }),
-      ...(isAddress ? {} : text ? { term: text } : { defaultList: true }),
-    }),
+    body: JSON.stringify({ chainIds: chains.map((c) => c.id), limit: TOKEN_LIMIT, ...filter }),
   });
   if (!res.ok) throw new RelayError('SERVICE_UNAVAILABLE', 'The token list could not be loaded.');
-  const list = ((await res.json()) as any[])
-    .filter((t) => t.chainId === chain.id && t.vmType === 'evm')
-    .map((t): RelayToken => ({
+  const ids = new Set(chains.map((c) => c.id));
+  return ((await res.json()) as any[])
+    .filter((t) => ids.has(t.chainId) && t.vmType === 'evm')
+    .map((t) => ({
       chainId: t.chainId,
       address: t.address,
       symbol: t.symbol,
@@ -205,11 +208,26 @@ export async function searchRelayTokens(chain: RelayChain, term: string, signal?
       decimals: t.decimals,
       icon: t.metadata?.logoURI || '',
       verified: !!t.metadata?.verified,
-    }))
-    // The API's own filter lets a few unverified ones through.
-    .filter((t) => isAddress || t.verified);
-  if (text) return list;
-  const native = list.find((t) => t.address === NATIVE) || chain.native;
+    }));
+}
+
+/**
+ * The most used tokens of the given networks, or matches for a name, symbol or contract address.
+ * Look-alike tokens are common, so unverified ones only appear in a search, after the verified ones.
+ */
+export async function searchRelayTokens(chains: RelayChain[], term: string, signal?: AbortSignal): Promise<RelayToken[]> {
+  const text = term.trim();
+  if (/^0x[0-9a-fA-F]{40}$/.test(text)) return fetchTokens(chains, { address: text, useExternalSearch: true }, signal);
+  if (text) {
+    const [verified, any] = await Promise.all([
+      fetchTokens(chains, { term: text, verified: true }, signal),
+      fetchTokens(chains, { term: text }, signal),
+    ]);
+    return [...verified.filter((t) => t.verified), ...any.filter((t) => !t.verified)];
+  }
+  const list = (await fetchTokens(chains, { verified: true }, signal)).filter((t) => t.verified);
+  if (chains.length > 1) return list;
+  const native = list.find((t) => t.address === NATIVE) || chains[0].native;
   return [native, ...list.filter((t) => t.address !== NATIVE)];
 }
 
