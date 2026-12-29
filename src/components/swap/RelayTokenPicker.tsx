@@ -136,11 +136,12 @@ export const RelayTokenPicker: React.FC<RelayTokenPickerProps> = ({ isOpen, onCl
           <span className="block text-sm font-semibold text-[var(--text-primary)] truncate">{t.symbol}</span>
           <span className="block text-xs text-[var(--text-tertiary)] truncate">{chain ? t.name : home?.name}</span>
         </span>
-        <span className="shrink-0 text-right text-[11px]">
-          {t.address !== (home?.native.address || NATIVE) && <span className="block font-mono text-[var(--text-tertiary)]">{shorten(t.address)}</span>}
+        <span className="shrink-0 flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)]">
+          {t.address !== (home?.native.address || NATIVE) && <span className="font-mono">{shorten(t.address)}</span>}
           {!t.verified && (
-            <span className="inline-flex items-center gap-1 font-semibold text-[var(--warning)]">
-              <AlertTriangle className="w-3 h-3" /> Unverified
+            <span title="Unverified token" className="flex text-[var(--warning)]">
+              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="sr-only">Unverified token</span>
             </span>
           )}
         </span>
