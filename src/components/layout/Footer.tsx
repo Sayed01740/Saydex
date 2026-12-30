@@ -1,6 +1,8 @@
 import React from 'react';
-import { ShieldCheck, BookOpen } from 'lucide-react';
+import { ShieldCheck, BookOpen, Mail } from 'lucide-react';
 import { useProtocol } from '../../context/ProtocolContext';
+import { SUPPORT_EMAIL, X_HANDLE, X_URL } from '../../config/links';
+import { XIcon } from '../common/XIcon';
 
 export const Footer: React.FC = () => {
   const { setActiveView } = useProtocol();
@@ -21,7 +23,17 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Links & Audits */}
-        <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
+          <a href={X_URL} target="_blank" rel="noopener noreferrer" className="tap flex items-center gap-1.5 hover:text-[var(--text-primary)] font-medium">
+            <XIcon className="w-3 h-3" />
+            <span>{X_HANDLE}</span>
+          </a>
+          {SUPPORT_EMAIL && (
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="tap flex items-center gap-1.5 hover:text-[var(--text-primary)] font-medium">
+              <Mail className="w-3.5 h-3.5" />
+              <span>{SUPPORT_EMAIL}</span>
+            </a>
+          )}
           <button onClick={() => setActiveView('ink')} className="tap hover:text-[var(--text-primary)] cursor-pointer font-medium">
             Saydex on Ink
           </button>

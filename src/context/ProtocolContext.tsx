@@ -389,6 +389,8 @@ export function ProtocolProvider({ children }: { children: React.ReactNode }) {
       const targetPath = getPathFromView(newView);
       if (window.location.pathname !== targetPath) {
         window.history.pushState({ view: newView }, '', targetPath);
+        // The docs keep their own page in the path, so they need to know when it changes under them.
+        window.dispatchEvent(new Event('saydex_path'));
       }
     }
   }, []);
