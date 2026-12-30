@@ -30,6 +30,16 @@ const config: HardhatUserConfig = {
       chainId: 91342,
       accounts: accounts,
     },
+    inkSepolia: {
+      url: process.env.INK_SEPOLIA_RPC_URL || "https://rpc-gel-sepolia.inkonchain.com",
+      chainId: 763373,
+      accounts: accounts,
+    },
+    inkMainnet: {
+      url: process.env.INK_MAINNET_RPC_URL || "https://rpc-gel.inkonchain.com",
+      chainId: 57073,
+      accounts: accounts,
+    },
     arcMainnet: {
       url: process.env.ARC_MAINNET_RPC_URL || "https://rpc.mainnet.arc.io",
       chainId: 5042,
@@ -44,6 +54,8 @@ const config: HardhatUserConfig = {
   etherscan: {
     apiKey: {
       giwaSepolia: process.env.ETHERSCAN_API_KEY || "giwa",
+      inkSepolia: process.env.INK_EXPLORER_API_KEY || "ink",
+      inkMainnet: process.env.INK_EXPLORER_API_KEY || "ink",
       arcMainnet: process.env.ARC_EXPLORER_API_KEY || "arc",
       arcTestnet: process.env.ARC_EXPLORER_API_KEY || "arc",
     },
@@ -54,6 +66,22 @@ const config: HardhatUserConfig = {
         urls: {
           apiURL: "https://sepolia-explorer.giwa.io/api",
           browserURL: "https://sepolia-explorer.giwa.io",
+        },
+      },
+      {
+        network: "inkSepolia",
+        chainId: 763373,
+        urls: {
+          apiURL: "https://explorer-sepolia.inkonchain.com/api",
+          browserURL: "https://explorer-sepolia.inkonchain.com",
+        },
+      },
+      {
+        network: "inkMainnet",
+        chainId: 57073,
+        urls: {
+          apiURL: "https://explorer.inkonchain.com/api",
+          browserURL: "https://explorer.inkonchain.com",
         },
       },
       {

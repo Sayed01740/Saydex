@@ -16,6 +16,7 @@ const CHAIN_SLUG_TO_ID: Record<string, number> = {
   avalanche: 43114,
   avax: 43114,
   unichain: 1301,
+  ink: 57073,
 };
 
 const CHAIN_ID_TO_NAME: Record<number, string> = {
@@ -27,6 +28,7 @@ const CHAIN_ID_TO_NAME: Record<number, string> = {
   56: 'BNB Chain',
   43114: 'Avalanche',
   1301: 'Unichain',
+  57073: 'Ink',
 };
 
 class TokenDiscoveryService {

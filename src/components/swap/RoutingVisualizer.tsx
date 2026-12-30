@@ -21,7 +21,7 @@ export const RoutingVisualizer: React.FC<RoutingVisualizerProps> = ({ quote }) =
 
   const protocolName = isStableFX
     ? 'Circle StableFX (Native)'
-    : settings.routingProtocol === 'v4'
+    : quote.v4Route || settings.routingProtocol === 'v4'
     ? 'Uniswap V4'
     : 'Uniswap V3';
 

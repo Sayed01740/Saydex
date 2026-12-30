@@ -142,6 +142,15 @@ export interface RouteHop {
   hopSteps?: RouteHopStep[];
 }
 
+export interface V4Route {
+  /** Zero address means native ETH. May differ from the token picked, as ETH and WETH are swapped over. */
+  currencyIn: string;
+  currencyOut: string;
+  pool: { fee: number; tickSpacing: number; hooks: string };
+  amountInRaw: bigint;
+  amountOutRaw: bigint;
+}
+
 export interface SwapQuote {
   tokenIn: Token;
   tokenOut: Token;
@@ -158,6 +167,8 @@ export interface SwapQuote {
   feeTier?: number;
   quoteSource?: 'onchain_quoter' | 'fallback_math';
   gasEstimate?: number;
+  /** Set when the quote came from a Uniswap v4 pool. The swap must use this same pool. */
+  v4Route?: V4Route;
 }
 
 export type TransactionLifecycleStage =

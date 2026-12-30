@@ -26,6 +26,7 @@ const LLAMA_CHAIN_PREFIX: Record<number, string> = {
   421614: 'arbitrum',
   11155420: 'optimism',
   1301: 'unichain',
+  57073: 'ink',
 };
 
 // Coingecko IDs for major native/wrapped coins
@@ -311,7 +312,7 @@ class LivePriceService {
               // Set for wrapped pairs & multi-chain native tokens too
               if (sym === 'ETH') {
                 this.cache.set(`1:WETH`, priceData);
-                const ethChains = [1, 42161, 8453, 10, 81457, 130, 324, 480, 7777777, 11155111, 84532, 421614, 11155420, 1301];
+                const ethChains = [1, 42161, 8453, 10, 81457, 130, 324, 480, 7777777, 11155111, 84532, 421614, 11155420, 1301, 57073];
                 ethChains.forEach((cid) => {
                   this.cache.set(`${cid}:ETH`, priceData);
                   this.cache.set(`${cid}:WETH`, priceData);
@@ -386,7 +387,7 @@ class LivePriceService {
                   this.cache.set(`1:${sym}`, updated);
                   if (sym === 'ETH') {
                     this.cache.set(`1:WETH`, updated);
-                    const ethChains = [1, 42161, 8453, 10, 81457, 130, 324, 480, 7777777, 11155111, 84532, 421614, 11155420, 1301];
+                    const ethChains = [1, 42161, 8453, 10, 81457, 130, 324, 480, 7777777, 11155111, 84532, 421614, 11155420, 1301, 57073];
                     ethChains.forEach((cid) => {
                       this.cache.set(`${cid}:ETH`, updated);
                       this.cache.set(`${cid}:WETH`, updated);

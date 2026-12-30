@@ -131,6 +131,14 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     l1FeeUSD: 0.005,
     defaultNativePrice: 2680,
   },
+  // Ink (57073) - L2 (OP Stack)
+  57073: {
+    nativeSymbol: 'ETH',
+    fallbackGasPriceGwei: 0.001,
+    typicalGasUnits: 250000,
+    l1FeeUSD: 0.001,
+    defaultNativePrice: 1570,
+  },
   // Sepolia Testnet (11155111)
   11155111: {
     nativeSymbol: 'ETH',

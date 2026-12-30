@@ -758,7 +758,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           !tokenOrSymbol.address ||
           tokenOrSymbol.address === '0x0000000000000000000000000000000000000000' ||
           sym === selectedChain.nativeCurrency.symbol.toUpperCase() ||
-          (sym === 'ETH' && [1, 42161, 8453, 10, 130].includes(targetChainId)) ||
+          (sym === 'ETH' && [1, 42161, 8453, 10, 130, 57073].includes(targetChainId)) ||
           (sym === 'POL' && targetChainId === 137) ||
           (sym === 'BNB' && targetChainId === 56) ||
           (sym === 'AVAX' && targetChainId === 43114) ||
@@ -774,7 +774,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         sym = tokenOrSymbol.toUpperCase();
         const isNative =
           sym === selectedChain.nativeCurrency.symbol.toUpperCase() ||
-          (sym === 'ETH' && [1, 42161, 8453, 10, 130].includes(targetChainId)) ||
+          (sym === 'ETH' && [1, 42161, 8453, 10, 130, 57073].includes(targetChainId)) ||
           (sym === 'POL' && targetChainId === 137) ||
           (sym === 'BNB' && targetChainId === 56) ||
           (sym === 'AVAX' && targetChainId === 43114) ||

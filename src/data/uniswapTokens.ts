@@ -1080,6 +1080,92 @@ export const UNISWAP_TOKENS: Token[] = [
     tokenListSource: 'Uniswap Default',
   },
 
+  // Ink (57073)
+  {
+    address: '0x0000000000000000000000000000000000000000',
+    chainId: 57073,
+    symbol: 'ETH',
+    name: 'Ether',
+    decimals: 18,
+    icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png',
+    priceUSD: 0, // Filled by live prices
+    change24h: 0,
+    isVerified: true,
+    isPopular: true,
+    category: 'native',
+    tokenListSource: 'Ink',
+  },
+  {
+    address: '0x4200000000000000000000000000000000000006',
+    chainId: 57073,
+    symbol: 'WETH',
+    name: 'Wrapped Ether (Ink)',
+    decimals: 18,
+    icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png',
+    priceUSD: 0, // Filled by live prices
+    change24h: 0,
+    isVerified: true,
+    isPopular: true,
+    category: 'native',
+    tokenListSource: 'Ink',
+  },
+  {
+    address: '0x2D270e6886d130D724215A266106e6832161EAEd',
+    chainId: 57073,
+    symbol: 'USDC',
+    name: 'USD Coin (Ink)',
+    decimals: 6,
+    icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png',
+    priceUSD: 0, // Filled by live prices
+    change24h: 0,
+    isVerified: true,
+    isPopular: true,
+    category: 'stablecoin',
+    tokenListSource: 'Ink',
+  },
+  {
+    address: '0x0200C29006150606B650577BBE7B6248F58470c1',
+    chainId: 57073,
+    symbol: 'USDT0',
+    name: 'USD₮0 (Ink)',
+    decimals: 6,
+    icon: 'https://coin-images.coingecko.com/coins/images/53705/large/usdt0.jpg',
+    priceUSD: 0, // Filled by live prices
+    change24h: 0,
+    isVerified: true,
+    isPopular: true,
+    category: 'stablecoin',
+    tokenListSource: 'Ink',
+  },
+  {
+    address: '0x73E0C0d45E048D25Fc26Fa3159b0aA04BfA4Db98',
+    chainId: 57073,
+    symbol: 'kBTC',
+    name: 'Kraken Wrapped Bitcoin',
+    decimals: 8,
+    icon: 'https://coin-images.coingecko.com/coins/images/50879/large/kBTC.png',
+    priceUSD: 0, // Filled by live prices
+    change24h: 0,
+    isVerified: true,
+    isPopular: true,
+    category: 'defi',
+    tokenListSource: 'Ink',
+  },
+  {
+    address: '0xe343167631d89B6Ffc58B88d6b7fB0228795491D',
+    chainId: 57073,
+    symbol: 'USDG',
+    name: 'Global Dollar (Ink)',
+    decimals: 6,
+    icon: 'https://coin-images.coingecko.com/coins/images/51281/large/GDN_USDG_Token_200x200.png',
+    priceUSD: 0, // Filled by live prices
+    change24h: 0,
+    isVerified: true,
+    isPopular: true,
+    category: 'stablecoin',
+    tokenListSource: 'Ink',
+  },
+
   // Zora (7777777)
   {
     address: '0x0000000000000000000000000000000000000000',

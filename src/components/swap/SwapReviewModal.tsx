@@ -22,6 +22,7 @@ import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
 import { uniswapV3Service } from '../../services/uniswapV3Service';
 import { universalRouterV4Service, UNIVERSAL_ROUTER_ADDRESSES } from '../../services/universalRouterV4Service';
+import { uniswapV4SwapService } from '../../services/uniswapV4SwapService';
 import { stableFXService } from '../../services/stableFXService';
 import { walletLogger } from '../../utils/walletLogger';
 
@@ -115,7 +116,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
           ? `Unwrap Canonical WETH9 to native ETH (1:1)`
           : isStableFX
           ? `Rate: 1 ${quote.tokenIn.symbol} = ${quote.executionPrice.toFixed(4)} ${quote.tokenOut.symbol} via Circle StableFX (Atomic PvP)`
-          : `Rate: 1 ${quote.tokenIn.symbol} = ${quote.executionPrice.toFixed(4)} ${quote.tokenOut.symbol} via Uniswap V3`,
+          : `Rate: 1 ${quote.tokenIn.symbol} = ${quote.executionPrice.toFixed(4)} ${quote.tokenOut.symbol} via Uniswap ${quote.v4Route ? 'V4' : 'V3'}`,
         explorerUrl: `${selectedChain.blockExplorerUrl}/tx/`,
         isRealWallet: !forceSimulation,
         tokenIn: { symbol: quote.tokenIn.symbol, amount: quote.amountIn, icon: quote.tokenIn.icon },
@@ -175,6 +176,48 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
         } catch (fxErr: any) {
           walletLogger.warn('ROUTING_QUERY', `Circle StableFX routing failed (${fxErr.message}), falling back to Uniswap.`);
         }
+      }
+
+      // 2. Chains that swap through Uniswap v4, using the exact pool that was quoted
+      if (!swapTo && uniswapV4SwapService.isSupported(targetChainId) && !isWrapTx && !isUnwrapTx) {
+        if (!quote.v4Route) {
+          throw new Error('The quote for this pair is no longer available. Close this window and try again.');
+        }
+        const v4Tx = uniswapV4SwapService.buildSwap({
+          chainId: targetChainId,
+          tokenIn: quote.tokenIn,
+          tokenOut: quote.tokenOut,
+          route: quote.v4Route,
+          minAmountOut: uniswapV4SwapService.minimumOut(quote.v4Route.amountOutRaw, settings.slippageTolerance),
+          deadlineMinutes: settings.deadlineMinutes || 20,
+        });
+
+        if (!forceSimulation) {
+          const approvals = await uniswapV4SwapService.getApprovals(
+            targetChainId,
+            address,
+            quote.tokenIn,
+            quote.v4Route.amountInRaw
+          );
+          if (approvals.length > 0) setApprovalStep('approving');
+          for (const { title, ...request } of approvals) {
+            const approval = await sendTransaction({ ...request, chainId: targetChainId, title, forceSimulation });
+            const receipt = await uniswapV3Service.waitForReceipt(targetChainId, approval.hash, 45000);
+            if (!receipt || Number(receipt.status) !== 1) {
+              throw new Error(`${title} was not confirmed on-chain. Please try again.`);
+            }
+          }
+          if (approvals.length > 0) setApprovalStep('approved');
+
+          const check = await uniswapV3Service.simulateSwapTransaction({ ...v4Tx, chainId: targetChainId, from: address });
+          if (!check.success) {
+            throw new Error('This swap would fail right now. The price may have moved, or your balance may not cover the amount and gas. Get a new quote and try again.');
+          }
+        }
+
+        swapTo = v4Tx.to;
+        swapData = v4Tx.data;
+        swapValue = v4Tx.value;
       }
 
       const isV4SupportedOnChain = Boolean(UNIVERSAL_ROUTER_ADDRESSES[targetChainId]);
@@ -494,6 +537,8 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({
                     ? 'Canonical WETH Deposit (1:1)'
                     : (quote.tokenIn.symbol === 'WETH' && (quote.tokenOut.symbol === 'ETH' || !quote.tokenOut.address || quote.tokenOut.address === '0x0000000000000000000000000000000000000000'))
                     ? 'Canonical WETH Withdraw (1:1)'
+                    : quote.v4Route
+                    ? 'Uniswap V4 (Universal Router)'
                     : settings.routingProtocol === 'v4' && Boolean(UNIVERSAL_ROUTER_ADDRESSES[quote.tokenIn.chainId || selectedChain.id])
                     ? 'Uniswap V4 (Universal Router)'
                     : settings.routingProtocol === 'v4'

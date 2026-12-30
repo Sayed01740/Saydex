@@ -152,6 +152,11 @@ export const DEFAULT_NETWORK_RPCS: Record<number, string[]> = {
     'https://mainnet.unichain.org',
     'https://unichain-rpc.publicnode.com',
   ],
+  // Ink (57073)
+  57073: [
+    'https://rpc-gel.inkonchain.com',
+    'https://rpc-qnd.inkonchain.com',
+  ],
   // Unichain Sepolia Testnet (1301)
   1301: [
     'https://sepolia.unichain.org',

@@ -652,6 +652,13 @@ export const DocsView: React.FC = () => {
                           <td className="p-3 text-[var(--text-tertiary)]">https://bsc-dataseed.binance.org</td>
                           <td className="p-3">~3.0s</td>
                         </tr>
+                        <tr>
+                          <td className="p-3 font-semibold font-sans">Ink</td>
+                          <td className="p-3">57073</td>
+                          <td className="p-3">ETH (18 dec)</td>
+                          <td className="p-3 text-[var(--text-tertiary)]">https://rpc-gel.inkonchain.com</td>
+                          <td className="p-3">~1.0s</td>
+                        </tr>
                         <tr className="bg-cyan-500/5">
                           <td className="p-3 font-semibold font-sans text-cyan-400 flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />

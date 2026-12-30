@@ -1,7 +1,7 @@
 import { marketRate } from '../utils/format';
 import { rpcProviderWrapper } from '../utils/rpcProviderWrapper';
 import { getUniswapV3Deployment, UNISWAP_V3_DEPLOYMENTS } from '../config/uniswapV3Contracts';
-import { Token } from '../types';
+import { Token, V4Route } from '../types';
 import { walletLogger } from '../utils/walletLogger';
 import { uniswapApiService } from './uniswapApiService';
 import { getChainById } from '../config/chains';
@@ -32,6 +32,7 @@ export interface OnChainQuoteResult {
   feeTier: number;
   gasEstimate: number;
   source: 'onchain_quoter' | 'fallback_math';
+  v4Route?: V4Route;
 }
 
 export interface PreparedSwapTransaction {

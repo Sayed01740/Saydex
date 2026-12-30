@@ -460,6 +460,31 @@ export const unichainMainnet = defineChain({
   testnet: false,
 });
 
+export const ink = defineChain({
+  id: 57073,
+  name: 'Ink',
+  shortName: 'Ink',
+  icon: 'https://icons.llamao.fi/icons/chains/rsz_ink.jpg',
+  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+  rpcUrl: 'https://rpc-gel.inkonchain.com',
+  rpcUrls: {
+    default: { http: ['https://rpc-gel.inkonchain.com', 'https://rpc-qnd.inkonchain.com'] },
+    public: { http: ['https://rpc-gel.inkonchain.com', 'https://rpc-qnd.inkonchain.com'] },
+  },
+  blockExplorerUrl: 'https://explorer.inkonchain.com',
+  blockExplorers: {
+    default: { name: 'Ink Explorer', url: 'https://explorer.inkonchain.com' },
+  },
+  contracts: {
+    multicall3: {
+      address: '0xca11bde05977b3631167028862be2a173976ca11',
+    },
+  },
+  gasPriceGwei: 0.001,
+  isSupported: true,
+  testnet: false,
+});
+
 export const celo = defineChain({
   id: 42220,
   name: 'Celo Mainnet',
@@ -729,6 +754,7 @@ export const ALL_CHAINS: Chain[] = [
   zksync,
   worldchain,
   unichainMainnet,
+  ink,
   arcMainnet,
   sepolia,
   baseSepolia,

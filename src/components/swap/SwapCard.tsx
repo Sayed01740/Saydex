@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { uniswapV3Service, OnChainQuoteResult } from '../../services/uniswapV3Service';
+import { uniswapV4SwapService, v4FeeLabel } from '../../services/uniswapV4SwapService';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { livePriceService } from '../../services/livePriceService';
 import { LimitOrdersManager } from './LimitOrdersManager';
@@ -216,6 +217,9 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   const quoteKey = [selectedChain.id, tokenIn.symbol, tokenIn.address, tokenOut.symbol, tokenOut.address, amountIn].join('|');
   const [quoteState, setQuoteState] = useState<{ key: string; result: OnChainQuoteResult | null }>({ key: '', result: null });
   const onChainQuoteResult = quoteState.key === quoteKey ? quoteState.result : null;
+  const swapsOnV4 =
+    uniswapV4SwapService.isSupported(selectedChain.id) &&
+    !uniswapV4SwapService.isWrapPair(selectedChain.id, tokenIn, tokenOut);
   const setOnChainQuoteResult = (result: OnChainQuoteResult | null) => setQuoteState({ key: quoteKey, result });
 
   // Trade Modes: Swap vs Gasless Limit vs Buy with Card
@@ -344,6 +348,21 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
     const timer = setTimeout(async () => {
       try {
+        if (swapsOnV4) {
+          const v4Quote = await uniswapV4SwapService.getBestQuote(selectedChain.id, tokenIn, tokenOut, amountIn);
+          if (!isCancelled) {
+            setOnChainQuoteResult(v4Quote && {
+              amountOut: v4Quote.amountOut,
+              amountOutRaw: v4Quote.amountOutRaw,
+              gasEstimate: v4Quote.gasEstimate,
+              feeTier: v4Quote.route.pool.fee,
+              source: 'onchain_quoter',
+              v4Route: v4Quote.route,
+            });
+            setIsQuoting(false);
+          }
+          return;
+        }
         const result = await uniswapV3Service.getOnChainQuote(
           selectedChain.id,
           tokenIn,
@@ -406,6 +425,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
       : (livePriceService.getCachedPrice(tokenOut)?.priceUSD || 0);
     const mathRate = inPrice > 0 && outPrice > 0 ? inPrice / outPrice : 0;
     const mathOut = parsedAmount * mathRate;
+    const v4Route = onChainQuoteResult?.v4Route;
 
     // Check if pair is handled by Circle StableFX
     const isStableFX = stableFXService.isSupported(selectedChain.id, tokenIn, tokenOut);
@@ -413,8 +433,10 @@ export const SwapCard: React.FC<SwapCardProps> = ({
 
     // Use live on-chain quote if available and valid
     const hasOnChain = Boolean(onChainQuoteResult && onChainQuoteResult.amountOut > 0);
-    const calculatedOut = hasOnChain ? onChainQuoteResult!.amountOut : mathOut;
+    const calculatedOut = hasOnChain ? onChainQuoteResult!.amountOut : swapsOnV4 ? 0 : mathOut; // v4 swaps need a real pool
     const rate = parsedAmount > 0 ? calculatedOut / parsedAmount : mathRate;
+    // Shortfall against market prices, which includes the pool fee
+    const v4PriceImpact = mathOut > 0 ? Math.max(0, (1 - calculatedOut / mathOut) * 100) : 0;
 
     const slippageMultiplier = isStableFX ? 1.0 : (100 - settings.slippageTolerance) / 100;
     const minOut = calculatedOut * slippageMultiplier;
@@ -441,12 +463,24 @@ export const SwapCard: React.FC<SwapCardProps> = ({
       amountOut: formatOut(calculatedOut),
       amountOutMin: formatOut(minOut),
       executionPrice: rate,
-      priceImpact: isStableFX ? 0 : (selectedRoute ? selectedRoute.priceImpact : 0.01),
+      priceImpact: isStableFX ? 0 : v4Route ? Number(v4PriceImpact.toFixed(2)) : (selectedRoute ? selectedRoute.priceImpact : 0.01),
       networkFeeUSD: isStableFX ? Math.min(gasData.gasCostUSD, 0.005) : gasData.gasCostUSD,
       feeTier: isStableFX ? 0 : feeTier,
       quoteSource: isStableFX ? 'onchain_quoter' : (onChainQuoteResult?.source || 'fallback_math'),
       gasEstimate: isStableFX ? 65000 : (onChainQuoteResult?.gasEstimate || gasData.estimatedGasUnits),
-      routeHops: isStableFX
+      v4Route,
+      routeHops: v4Route
+        ? [
+            {
+              protocol: 'Uniswap V4',
+              poolAddress: v4Route.pool.hooks,
+              percentage: 100,
+              fromToken: tokenIn.symbol,
+              toToken: tokenOut.symbol,
+              feeTier: v4FeeLabel(v4Route.pool.fee),
+            },
+          ]
+        : isStableFX
         ? [
             {
               protocol: 'Circle StableFX (Native)',
@@ -862,7 +896,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                 <div className="flex items-center justify-between text-[var(--text-secondary)]">
                   <span className="text-[var(--text-tertiary)]">Order Routing</span>
                   <span className="text-[var(--primary)] font-medium">
-                    {settings.routingProtocol === 'v4' ? 'Uniswap V4' : 'Uniswap V3'}
+                    {swapsOnV4 || settings.routingProtocol === 'v4' ? 'Uniswap V4' : 'Uniswap V3'}
                   </span>
                 </div>
               </div>
@@ -896,7 +930,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             variant="primary"
             size="lg"
             fullWidth
-            disabled={!amountIn || parseFloat(amountIn) <= 0 || !limitTargetPrice || !hasMarketRate || isSigningLimitOrder}
+            disabled={!amountIn || parseFloat(amountIn) <= 0 || !limitTargetPrice || !hasMarketRate || isSigningLimitOrder || uniswapV4SwapService.isSupported(selectedChain.id)}
             onClick={handlePlaceLimitOrder}
             className="mt-2"
           >
@@ -911,7 +945,11 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                 <span>Limit Order Placed!</span>
               </>
             ) : (
-              <span>{hasMarketRate ? 'Place Limit Order' : 'No market price for this pair'}</span>
+              <span>{uniswapV4SwapService.isSupported(selectedChain.id)
+                ? `Limit orders are not available on ${selectedChain.shortName}`
+                : hasMarketRate
+                ? 'Place Limit Order'
+                : 'No market price for this pair'}</span>
             )}
           </Button>
         ) : (
