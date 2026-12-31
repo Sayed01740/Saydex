@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "Saydex Core DEX Contracts Deployment on GIWA Sepolia",
   "scripts": {
+    "test": "hardhat test",
+    "deploy:ink": "hardhat run scripts/deploy-ink.ts --network ink",
     "deploy:giwa": "hardhat run scripts/deploy.ts --network giwaSepolia",
     "verify:giwa": "hardhat run scripts/verify.ts --network giwaSepolia",
     "pool:giwa": "hardhat run scripts/initialize-pool.ts --network giwaSepolia"

@@ -10,11 +10,6 @@ const config: HardhatUserConfig = {
   solidity: {
     compilers: [
       {
-        // SaydexRouter
-        version: "0.8.30",
-        settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 } },
-      },
-      {
         version: "0.7.6",
         settings: {
           optimizer: {
@@ -27,9 +22,26 @@ const config: HardhatUserConfig = {
         },
       },
     ],
+    overrides: {
+      "contracts/SaydexRouter.sol": {
+        version: "0.8.30",
+        settings: { evmVersion: "cancun", optimizer: { enabled: true, runs: 200 } },
+      },
+      // The settings Uniswap built the original with. They keep the contract under the size limit.
+      "contracts/pools/SaydexPositionManager.sol": {
+        version: "0.7.6",
+        settings: { evmVersion: "istanbul", optimizer: { enabled: true, runs: 2000 }, metadata: { bytecodeHash: "none" } },
+      },
+    },
   },
   networks: {
-    hardhat: {},
+    // Lets the tests run on a local copy of Ink.
+    hardhat: { chains: { 57073: { hardforkHistory: { cancun: 0 } } } },
+    ink: {
+      url: process.env.INK_RPC_URL || "https://rpc-gel.inkonchain.com",
+      chainId: 57073,
+      accounts: accounts,
+    },
     giwaSepolia: {
       url: process.env.GIWA_RPC_URL || "https://sepolia-rpc.giwa.io",
       chainId: 91342,
