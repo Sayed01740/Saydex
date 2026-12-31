@@ -18,12 +18,14 @@ export interface LiveGasData {
   updatedAt: number;
 }
 
+/** Shown while the price of the network coin is not known. */
+const NO_PRICE = '—';
+
 interface ChainGasProfile {
   nativeSymbol: string;
   fallbackGasPriceGwei: number;
   typicalGasUnits: number;
   l1FeeUSD: number; // L1 calldata fee overhead for L2 rollups (Nitro, OP Stack blobs, etc.)
-  defaultNativePrice: number;
 }
 
 const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
@@ -33,7 +35,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 1.5,
     typicalGasUnits: 130000,
     l1FeeUSD: 0,
-    defaultNativePrice: 2680,
   },
   // Arbitrum One (42161) - L2 (Arbitrum Nitro)
   42161: {
@@ -41,7 +42,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.02,
     typicalGasUnits: 140000,
     l1FeeUSD: 0.015,
-    defaultNativePrice: 2680,
   },
   // Base (8453) - L2 (OP Stack with EIP-4844 blobs)
   8453: {
@@ -49,7 +49,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.006,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // OP Mainnet (10) - L2 (OP Stack)
   10: {
@@ -57,7 +56,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.002,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // Polygon PoS (137) - L1 (POL / MATIC)
   137: {
@@ -65,7 +63,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 35.0,
     typicalGasUnits: 140000,
     l1FeeUSD: 0,
-    defaultNativePrice: 0.38,
   },
   // BNB Smart Chain (56) - L1 (BNB)
   56: {
@@ -73,7 +70,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 1.0,
     typicalGasUnits: 130000,
     l1FeeUSD: 0,
-    defaultNativePrice: 770,
   },
   // Avalanche C-Chain (43114) - L1 (AVAX)
   43114: {
@@ -81,7 +77,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 25.0,
     typicalGasUnits: 130000,
     l1FeeUSD: 0,
-    defaultNativePrice: 11.5,
   },
   // Celo (42220) - L1 (CELO)
   42220: {
@@ -89,7 +84,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 5.0,
     typicalGasUnits: 120000,
     l1FeeUSD: 0,
-    defaultNativePrice: 0.45,
   },
   // Blast (81457) - L2
   81457: {
@@ -97,7 +91,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.01,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // Zora (7777777) - L2
   7777777: {
@@ -105,7 +98,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.005,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // zkSync Era (324) - L2
   324: {
@@ -113,7 +105,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.05,
     typicalGasUnits: 150000,
     l1FeeUSD: 0.01,
-    defaultNativePrice: 2680,
   },
   // World Chain (480) - L2
   480: {
@@ -121,7 +112,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.005,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // Ink (57073) - L2
   57073: {
@@ -129,7 +119,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.002,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // Unichain Mainnet (130) - L2
   130: {
@@ -137,7 +126,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.01,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // Sepolia Testnet (11155111)
   11155111: {
@@ -145,7 +133,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 1.0,
     typicalGasUnits: 130000,
     l1FeeUSD: 0,
-    defaultNativePrice: 2680,
   },
   // Arbitrum Sepolia (421614)
   421614: {
@@ -153,7 +140,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.02,
     typicalGasUnits: 140000,
     l1FeeUSD: 0.005,
-    defaultNativePrice: 2680,
   },
   // Base Sepolia (84532)
   84532: {
@@ -161,7 +147,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.005,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.002,
-    defaultNativePrice: 2680,
   },
   // Optimism Sepolia (11155420)
   11155420: {
@@ -169,7 +154,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.002,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.002,
-    defaultNativePrice: 2680,
   },
   // Unichain Sepolia (1301)
   1301: {
@@ -177,7 +161,6 @@ const CHAIN_GAS_PROFILES: Record<number, ChainGasProfile> = {
     fallbackGasPriceGwei: 0.01,
     typicalGasUnits: 130000,
     l1FeeUSD: 0.002,
-    defaultNativePrice: 2680,
   },
 };
 
@@ -200,7 +183,6 @@ class GasService {
       fallbackGasPriceGwei: chain.gasPriceGwei || (sym === 'BNB' ? 1.0 : sym === 'POL' || sym === 'MATIC' ? 30.0 : sym === 'AVAX' ? 25.0 : sym === 'CELO' ? 5.0 : 0.05),
       typicalGasUnits: 130000,
       l1FeeUSD: chainId > 1000000 ? 0 : 0.005,
-      defaultNativePrice: sym === 'BNB' ? 770 : sym === 'POL' || sym === 'MATIC' ? 0.38 : sym === 'AVAX' ? 11.5 : sym === 'CELO' ? 0.45 : 2680,
     };
   }
 
@@ -222,7 +204,7 @@ class GasService {
       return globalCached.priceUSD;
     }
 
-    return profile.defaultNativePrice;
+    return 0;
   }
 
   /**
@@ -254,7 +236,7 @@ class GasService {
         nativePriceUSD,
         gasCostNative,
         gasCostUSD,
-        formattedUSD: this.formatGasFee(gasCostUSD),
+        formattedUSD: nativePriceUSD > 0 ? this.formatGasFee(gasCostUSD) : NO_PRICE,
       };
     }
 
@@ -273,7 +255,7 @@ class GasService {
       gasCostNative,
       l1FeeUSD: profile.l1FeeUSD,
       gasCostUSD,
-      formattedUSD: this.formatGasFee(gasCostUSD),
+      formattedUSD: nativePriceUSD > 0 ? this.formatGasFee(gasCostUSD) : NO_PRICE,
       isLiveOnChain: false,
       updatedAt: Date.now(),
     };
@@ -299,7 +281,7 @@ class GasService {
         nativePriceUSD,
         gasCostNative,
         gasCostUSD,
-        formattedUSD: this.formatGasFee(gasCostUSD),
+        formattedUSD: nativePriceUSD > 0 ? this.formatGasFee(gasCostUSD) : NO_PRICE,
       };
     }
 
@@ -341,7 +323,7 @@ class GasService {
         gasCostNative,
         l1FeeUSD: profile.l1FeeUSD,
         gasCostUSD,
-        formattedUSD: this.formatGasFee(gasCostUSD),
+        formattedUSD: nativePriceUSD > 0 ? this.formatGasFee(gasCostUSD) : NO_PRICE,
         isLiveOnChain: isLive,
         updatedAt: Date.now(),
       };

@@ -24,13 +24,13 @@ import {
 
 const PAGE_SIZE = 25;
 
-type SortField = 'volume' | 'price' | 'change' | 'tvl';
+type SortField = 'volume' | 'price' | 'change' | 'marketCap';
 
 const SORT_COLUMNS: { field: SortField; label: string }[] = [
   { field: 'price', label: 'Price' },
   { field: 'change', label: '24h change' },
   { field: 'volume', label: '24h volume' },
-  { field: 'tvl', label: 'TVL' },
+  { field: 'marketCap', label: 'Market cap' },
 ];
 
 const ChangePill: React.FC<{ value: number }> = ({ value }) => (
@@ -98,9 +98,9 @@ export const ExploreView: React.FC = () => {
       } else if (sortField === 'change') {
         valA = a.change24h;
         valB = b.change24h;
-      } else if (sortField === 'tvl') {
-        valA = a.tvlUSD || 0;
-        valB = b.tvlUSD || 0;
+      } else if (sortField === 'marketCap') {
+        valA = a.marketCapUSD || 0;
+        valB = b.marketCapUSD || 0;
       }
       return sortAsc ? valA - valB : valB - valA;
     });
@@ -125,7 +125,7 @@ export const ExploreView: React.FC = () => {
       <PageHeader
         title="Explore"
         accent="tokens"
-        description={<>{tokens.length} tokens from the Uniswap token lists. Prices refresh live; volume and TVL are reference figures.</>}
+        description={<>{tokens.length} tokens on Saydex. Prices refresh live. Volume and market cap cover all exchanges, from CoinGecko.</>}
       />
 
       <div className="glow-card bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl overflow-hidden">
@@ -213,7 +213,7 @@ export const ExploreView: React.FC = () => {
                       <span className="font-mono font-semibold text-sm tabular-nums text-[var(--text-primary)]">
                         {formatTokenPrice(tok.priceUSD)}
                       </span>
-                      <ChangePill value={tok.priceUSD > 0 ? tok.change24h : NaN} />
+                      <ChangePill value={tok.priceUSD > 0 && tok.change24h !== 0 ? tok.change24h : NaN} />
                     </span>
                   </button>
                 </li>
@@ -282,12 +282,12 @@ export const ExploreView: React.FC = () => {
                     <td className="py-2.5 px-4 text-right font-mono font-semibold tabular-nums text-[var(--text-primary)]">
                       {formatTokenPrice(tok.priceUSD)}
                     </td>
-                    <td className="py-2.5 px-4 text-right"><ChangePill value={tok.priceUSD > 0 ? tok.change24h : NaN} /></td>
+                    <td className="py-2.5 px-4 text-right"><ChangePill value={tok.priceUSD > 0 && tok.change24h !== 0 ? tok.change24h : NaN} /></td>
                     <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                       {formatCompactUSD(tok.volume24hUSD)}
                     </td>
                     <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[var(--text-secondary)]">
-                      {formatCompactUSD(tok.tvlUSD)}
+                      {formatCompactUSD(tok.marketCapUSD)}
                     </td>
                     <td className="py-2.5 px-4 text-right">
                       <button

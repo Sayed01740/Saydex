@@ -1,0 +1,5 @@
+Contact: https://x.com/SaydexProtocol
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en, bn
+Canonical: https://www.saydex.site/.well-known/security.txt
+Policy: https://github.com/Sayed01740/Saydex/blob/main/SECURITY.md

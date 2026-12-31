@@ -114,7 +114,7 @@ export const HeroSection: React.FC = () => {
             >
               <span className="text-[var(--primary)]">{tokens.length}</span> tokens listed
               <span className="mx-2 text-[var(--text-tertiary)]">•</span>
-              <span className="text-[var(--primary)]">Uniswap</span> V3 pools
+              No account, no deposit
             </motion.p>
 
             <h1 className="landing-display mt-5 text-[clamp(2rem,12vw,2.6rem)] sm:text-6xl lg:text-7xl font-semibold leading-[1.08] text-[var(--text-primary)]">
@@ -331,7 +331,7 @@ export const HeroSection: React.FC = () => {
             index={0}
             progress={stackProgress}
             title="Quotes come from the pool"
-            body="Saydex asks the Uniswap quoter what your trade would return, and shows the rate, fee and minimum you will receive. With no quote and no market price, the swap button stays off."
+            body="Saydex Route asks every pool for your pair what your trade would return, takes the best one, and shows the rate, fee and minimum you will receive. With no quote and no market price, the swap button stays off."
             cta="Get a quote"
             onClick={() => openTrade('swap')}
           >

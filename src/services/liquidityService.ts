@@ -1,4 +1,4 @@
-import { UNISWAP_TOKENS } from '../data/uniswapTokens';
+import { LISTED_TOKENS } from '../data/tokens';
 import { Token } from '../types';
 import {
   MAX_UINT128,
@@ -53,7 +53,7 @@ const metadata = new Map<string, Token>();
 
 /** A token by its address: the built-in list first, then whatever its contract says. */
 export async function tokenByAddress(chainId: number, address: string): Promise<Token | null> {
-  const listed = UNISWAP_TOKENS.find((t) => t.chainId === chainId && !isZeroAddress(t.address) && sameAddress(t.address, address));
+  const listed = LISTED_TOKENS.find((t) => t.chainId === chainId && !isZeroAddress(t.address) && sameAddress(t.address, address));
   if (listed) return listed;
   const key = `${chainId}:${address.toLowerCase()}`;
   const known = metadata.get(key);

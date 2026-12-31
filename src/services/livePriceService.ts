@@ -1,4 +1,5 @@
 import { Token } from '../types';
+import { marketDataService } from './marketDataService';
 
 export interface LivePriceData {
   priceUSD: number;
@@ -47,8 +48,8 @@ const COINGECKO_MAP: Record<string, string> = {
   LDO: 'coingecko:lido-dao',
   ARB: 'coingecko:arbitrum',
   OP: 'coingecko:optimism',
-  POL: 'coingecko:matic-network',
-  MATIC: 'coingecko:matic-network',
+  POL: 'coingecko:polygon-ecosystem-token',
+  MATIC: 'coingecko:polygon-ecosystem-token',
   BNB: 'coingecko:binancecoin',
   WBNB: 'coingecko:binancecoin',
   AVAX: 'coingecko:avalanche-2',
@@ -63,29 +64,7 @@ const COINGECKO_MAP: Record<string, string> = {
   DOGE: 'coingecko:dogecoin',
 };
 
-// Coinbase spot trading pairs for real-time live spot verification
-const COINBASE_SYMBOLS: Record<string, string> = {
-  ETH: 'ETH',
-  WETH: 'ETH',
-  SEP: 'ETH',
-  BTC: 'BTC',
-  WBTC: 'BTC',
-  SOL: 'SOL',
-  UNI: 'UNI',
-  LINK: 'LINK',
-  AAVE: 'AAVE',
-  MKR: 'MKR',
-  CRV: 'CRV',
-  LDO: 'LDO',
-  ARB: 'ARB',
-  OP: 'OP',
-  MATIC: 'MATIC',
-  POL: 'MATIC',
-  AVAX: 'AVAX',
-  DOGE: 'DOGE',
-  SHIB: 'SHIB',
-  CELO: 'CELO',
-};
+const STABLECOINS = ['USDC', 'USDT', 'DAI', 'USDS', 'FDUSD', 'PYUSD', 'USDB', 'CUSD'];
 
 /** DefiLlama id for a token, or null when it has no market to look up. */
 export function getLlamaCoinId(token: Token): string | null {
@@ -145,18 +124,11 @@ class LivePriceService {
   /**
    * Get cached price for a token synchronously across any chain
    */
-  public getCachedPrice(token: { chainId?: number; symbol: string; address?: string }): LivePriceData | null {
+  public getCachedPrice(token: { chainId?: number; symbol: string; address?: string; tokenListSource?: string }): LivePriceData | null {
     if (!token || !token.symbol) return null;
+    // Prices are kept by symbol, and anyone can copy a symbol. An imported token keeps the price it was found with.
+    if (token.tokenListSource === 'Imported') return null;
     const sym = token.symbol.toUpperCase();
-
-    // 1. All pegged stablecoins are pegged at $1.00 USD
-    if (['USDC', 'USDT', 'DAI', 'USDS', 'FDUSD', 'PYUSD', 'USDB', 'CUSD'].includes(sym)) {
-      return {
-        priceUSD: 1.0,
-        change24h: 0.0,
-        lastUpdated: Date.now(),
-      };
-    }
 
     // 2. Direct exact match (chainId:symbol)
     const directKey = this.getTokenKey(token);
@@ -207,6 +179,9 @@ class LivePriceService {
         return v;
       }
     }
+
+    // 10. No market data at all: a dollar stablecoin is taken at its peg.
+    if (STABLECOINS.includes(sym)) return { priceUSD: 1, change24h: 0, lastUpdated: Date.now() };
 
     return null;
   }
@@ -348,101 +323,11 @@ class LivePriceService {
 
       promises.push(...cbPromises);
 
-      // C) CoinGecko 24hr change percentages & market prices
-      promises.push(
-        (async () => {
-          try {
-            const cgRes = await fetch(
-              'https://api.coingecko.com/api/v3/simple/price?ids=ethereum,bitcoin,solana,uniswap,chainlink,binancecoin,avalanche-2,matic-network,arbitrum,optimism,celo,blast,maker,aave&vs_currencies=usd&include_24hr_change=true',
-              { signal: AbortSignal.timeout(3500) }
-            );
-            if (cgRes.ok) {
-              const cg = await cgRes.json();
-              const cgKeyMap: Record<string, string> = {
-                ethereum: 'ETH',
-                bitcoin: 'BTC',
-                solana: 'SOL',
-                uniswap: 'UNI',
-                chainlink: 'LINK',
-                binancecoin: 'BNB',
-                'avalanche-2': 'AVAX',
-                'matic-network': 'POL',
-                arbitrum: 'ARB',
-                optimism: 'OP',
-                celo: 'CELO',
-                blast: 'BLAST',
-                maker: 'MKR',
-                aave: 'AAVE',
-              };
-
-              Object.entries(cg).forEach(([cgId, info]: [string, any]) => {
-                const sym = cgKeyMap[cgId];
-                if (sym && info && typeof info.usd === 'number') {
-                  const currentPriceData = this.cache.get(`1:${sym}`);
-                  const updated: LivePriceData = {
-                    priceUSD: currentPriceData?.priceUSD ?? info.usd,
-                    change24h: typeof info.usd_24h_change === 'number' ? parseFloat(info.usd_24h_change.toFixed(2)) : 0,
-                    lastUpdated: now,
-                  };
-                  this.cache.set(`1:${sym}`, updated);
-                  if (sym === 'ETH') {
-                    this.cache.set(`1:WETH`, updated);
-                    const ethChains = [1, 42161, 8453, 10, 81457, 130, 57073, 324, 480, 7777777, 11155111, 84532, 421614, 11155420, 1301];
-                    ethChains.forEach((cid) => {
-                      this.cache.set(`${cid}:ETH`, updated);
-                      this.cache.set(`${cid}:WETH`, updated);
-                    });
-                  }
-                  if (sym === 'BTC') {
-                    this.cache.set(`1:WBTC`, updated);
-                    [1, 42161, 8453, 10, 137, 56, 43114].forEach((cid) => {
-                      this.cache.set(`${cid}:BTC`, updated);
-                      this.cache.set(`${cid}:WBTC`, updated);
-                    });
-                  }
-                  if (sym === 'BNB') {
-                    this.cache.set(`56:BNB`, updated);
-                    this.cache.set(`56:WBNB`, updated);
-                  }
-                  if (sym === 'AVAX') {
-                    this.cache.set(`43114:AVAX`, updated);
-                    this.cache.set(`43114:WAVAX`, updated);
-                  }
-                  if (sym === 'POL') {
-                    this.cache.set(`137:POL`, updated);
-                    this.cache.set(`137:MATIC`, updated);
-                    this.cache.set(`137:WPOL`, updated);
-                  }
-                  if (sym === 'CELO') {
-                    this.cache.set(`42220:CELO`, updated);
-                  }
-                }
-              });
-            }
-          } catch {}
-        })()
-      );
+      // C) CoinGecko: 24 hour change, volume and market cap
+      promises.push(marketDataService.refresh(tokens));
 
       // Wait for all price sources to settle
       await Promise.allSettled(promises);
-
-      // 3. Stablecoins strictly set to $1.00 USD
-      tokens.forEach((t) => {
-        const sym = t.symbol.toUpperCase();
-        if (['USDC', 'USDT', 'DAI', 'USDS', 'FDUSD', 'PYUSD', 'USDB', 'CUSD'].includes(sym)) {
-          const key = this.getTokenKey(t);
-          this.cache.set(key, {
-            priceUSD: 1.0,
-            change24h: 0.01,
-            lastUpdated: now,
-          });
-          this.cache.set(`1:${sym}`, {
-            priceUSD: 1.0,
-            change24h: 0.01,
-            lastUpdated: now,
-          });
-        }
-      });
 
       this.lastFetchTime = now;
       this.saveToStorage();
@@ -455,19 +340,21 @@ class LivePriceService {
     return this.cache;
   }
 
-  /**
-   * Enriches a token array with latest live prices and returns a new list
-   */
   /** Returns the same array when no price moved, so React has nothing to redraw. */
   public enrichTokensWithLivePrices(tokens: Token[]): Token[] {
     let changed = false;
     const next = tokens.map((token) => {
       const live = this.getCachedPrice(token);
-      if (!live || !(live.priceUSD > 0)) return token;
-      const change24h = live.change24h !== 0 ? live.change24h : token.change24h;
-      if (live.priceUSD === token.priceUSD && change24h === token.change24h) return token;
+      const market = marketDataService.get(token);
+      const update = {
+        priceUSD: live && live.priceUSD > 0 ? live.priceUSD : token.priceUSD,
+        change24h: market?.change24h ?? token.change24h,
+        volume24hUSD: market?.volume24hUSD ?? token.volume24hUSD,
+        marketCapUSD: market?.marketCapUSD ?? token.marketCapUSD,
+      };
+      if ((Object.keys(update) as (keyof typeof update)[]).every((key) => update[key] === token[key])) return token;
       changed = true;
-      return { ...token, priceUSD: live.priceUSD, change24h };
+      return { ...token, ...update };
     });
     return changed ? next : tokens;
   }

@@ -1,8 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Chain, ChainId, Token, PublicClient } from '../types';
-import { SUPPORTED_CHAINS } from '../data/mockData';
 import { ALL_CHAINS, getChainById } from '../config/chains';
-import { UNISWAP_TOKENS } from '../data/uniswapTokens';
+import { LISTED_TOKENS } from '../data/tokens';
 import { livePriceService } from '../services/livePriceService';
 import {
   fetchAllMultiChainBalances,
@@ -152,11 +151,10 @@ interface WalletContextType {
 
   connectWallet: (provider: WalletProviderType, options?: { requestFreshAccounts?: boolean }) => Promise<void>;
   isReadOnly: boolean;
-  authMode: 'wallet' | 'passkey' | 'watch' | null;
+  authMode: 'wallet' | 'watch' | null;
   profileAlias: string | null;
   isVerifiedSession: boolean;
   connectWatchAddress: (address: string) => Promise<void>;
-  connectPasskeyPreview: (alias: string) => void;
   setProfileAlias: (alias: string) => void;
   verifySessionSiwe: () => Promise<boolean>;
   requestFreshAccountSelection: () => Promise<void>;
@@ -210,6 +208,13 @@ const STORAGE_KEY_AUTH_MODE = 'saydex_auth_mode';
 const STORAGE_KEY_PROFILE_ALIAS = 'saydex_profile_alias';
 const STORAGE_KEY_VERIFIED_SESSION = 'saydex_verified_session';
 
+// An earlier version could "sign in" with a random address that nobody holds the key for. Drop any such session.
+if (typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY_AUTH_MODE) === 'passkey') {
+  for (const key of [STORAGE_KEY_CONNECTED, STORAGE_KEY_ADDRESS, STORAGE_KEY_AUTH_MODE, STORAGE_KEY_PROFILE_ALIAS, STORAGE_KEY_VERIFIED_SESSION, 'saydex_passkey_address']) {
+    localStorage.removeItem(key);
+  }
+}
+
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [address, setAddress] = useState<string | null>(() => {
     return localStorage.getItem(STORAGE_KEY_ADDRESS) || null;
@@ -230,7 +235,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       const parsed = parseInt(savedChain, 10);
       return getChainById(parsed);
     }
-    return SUPPORTED_CHAINS[0];
+    return ALL_CHAINS[0];
   });
   const [detectedChainId, setDetectedChainId] = useState<number | null>(null);
   const [ethBalance, setEthBalance] = useState<number>(0);
@@ -238,9 +243,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [isRealExtensionConnected, setIsRealExtensionConnected] = useState<boolean>(() => {
     return localStorage.getItem(STORAGE_KEY_IS_REAL) === 'true';
   });
-  const [authMode, setAuthMode] = useState<'wallet' | 'passkey' | 'watch' | null>(() => {
+  const [authMode, setAuthMode] = useState<'wallet' | 'watch' | null>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_AUTH_MODE);
-    if (saved === 'wallet' || saved === 'passkey' || saved === 'watch') return saved;
+    if (saved === 'wallet' || saved === 'watch') return saved;
     return localStorage.getItem(STORAGE_KEY_CONNECTED) === 'true' ? 'wallet' : null;
   });
   const [profileAlias, setProfileAliasState] = useState<string | null>(() => {
@@ -249,7 +254,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [isVerifiedSession, setIsVerifiedSession] = useState<boolean>(() => {
     return localStorage.getItem(STORAGE_KEY_VERIFIED_SESSION) === 'true';
   });
-  const isReadOnly = authMode === 'watch' || authMode === 'passkey';
+  const isReadOnly = authMode === 'watch';
 
   // Multi-Chain Real-Time Balances State
   const [tokenBalances, setTokenBalances] = useState<Record<string, TokenBalanceResult>>({});
@@ -443,7 +448,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const { tokenBalances: tb, chainSummaries: cs, totalPortfolioUSD: total } =
           await fetchAllMultiChainBalances(
             targetAddress,
-            livePriceService.enrichTokensWithLivePrices(UNISWAP_TOKENS),
+            livePriceService.enrichTokensWithLivePrices(LISTED_TOKENS),
             activeCid,
             isRealRef.current,
             providerCid,
@@ -1108,7 +1113,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     async (targetChainId: number): Promise<boolean> => {
       const targetChain = getChainById(targetChainId);
 
-      // 1. If in simulated demo mode, sync app selectedChain directly
+      // 1. If Without a wallet extension, sync app selectedChain directly
       if (!isRealExtensionConnected) {
         if (selectedChain.id !== targetChainId) {
           setSelectedChain(targetChain);
@@ -1510,31 +1515,6 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         localStorage.removeItem(STORAGE_KEY_PROVIDER);
         localStorage.removeItem(STORAGE_KEY_VERIFIED_SESSION);
         await refreshBalances(true, selectedChain.id, trimmed);
-      },
-      connectPasskeyPreview: (alias: string) => {
-        const cleanAlias = alias.trim() || 'Saydex Passkey';
-        let previewAddr = localStorage.getItem('saydex_passkey_address');
-        if (!previewAddr || !/^0x[a-fA-F0-9]{40}$/.test(previewAddr)) {
-          const hex = Array.from({ length: 40 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-          previewAddr = `0x${hex}`;
-          localStorage.setItem('saydex_passkey_address', previewAddr);
-        }
-        setAddress(previewAddr);
-        setEnsName(null);
-        setWalletProvider(null);
-        setIsConnected(true);
-        setIsRealExtensionConnected(false);
-        setAuthMode('passkey');
-        setIsVerifiedSession(true);
-        setProfileAliasState(cleanAlias);
-        addressRef.current = previewAddr;
-        isRealRef.current = false;
-        localStorage.setItem(STORAGE_KEY_CONNECTED, 'true');
-        localStorage.setItem(STORAGE_KEY_ADDRESS, previewAddr);
-        localStorage.setItem(STORAGE_KEY_AUTH_MODE, 'passkey');
-        localStorage.setItem(STORAGE_KEY_PROFILE_ALIAS, cleanAlias);
-        localStorage.setItem(STORAGE_KEY_VERIFIED_SESSION, 'true');
-        localStorage.removeItem(STORAGE_KEY_PROVIDER);
       },
       setProfileAlias: (alias: string) => {
         const clean = alias.trim();

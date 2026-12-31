@@ -1,25 +1,18 @@
-# Security Policy
+# Security
 
-Saydex Protocol prioritizes the security of its decentralized finance infrastructure and user assets.
+## Report a weakness
 
-## Non-Custodial Architecture
+Please tell us privately, before you publish it. Send a direct message to [@SaydexProtocol](https://x.com/SaydexProtocol) on X.
 
-Saydex Protocol is an interface to decentralized smart contracts:
-- The interface **never** has access to your private keys or seed phrases.
-- The interface **never** holds custody of user assets.
-- All transactions require explicit cryptographic confirmation from your connected Web3 wallet.
-- All smart contract interactions route through audited, verified Uniswap V3 Core and Uniswap V4 Universal Router contracts.
+Do not post the details in a public issue. Include what you found, how to repeat it, and what someone could do with it. Test only with your own wallet and funds.
 
-## Supported Networks & Contract Safety
+## In scope
 
-Users should always verify transaction parameters in their Web3 wallet before signing. Ensure that you are interacting with the official Saydex web application at:
-- **Official Domain:** [https://www.saydex.site](https://www.saydex.site)
+- The website at www.saydex.site and the code in this repository
+- `SaydexRouter` on Ink: `0xecd91d71224b90a6505d98352bbe44e7c6114e41`
 
-## Reporting a Vulnerability
+Uniswap and Relay contracts belong to other teams. Report problems in those to them.
 
-If you discover a security vulnerability, we appreciate your help in disclosing it to us responsibly:
+## What we never do
 
-1. **Do not** open public GitHub issues for security vulnerabilities.
-2. Email your findings with reproduction steps and potential impact to:
-   - **Email:** `security@saydex.site`
-3. We will acknowledge receipt of your vulnerability report within 48 hours and work with you to remediate the issue promptly.
+We never write to you first, and never ask for a seed phrase, a private key or a payment.

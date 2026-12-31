@@ -1,6 +1,6 @@
 import { FeeTier, LiquidityPool, Token } from '../types';
 import { getUniswapV3Deployment } from '../config/uniswapV3Contracts';
-import { UNISWAP_TOKENS } from '../data/uniswapTokens';
+import { LISTED_TOKENS } from '../data/tokens';
 import { getChainById } from '../config/chains';
 import { addressAt, addressWord, formatUnits, isZeroAddress, multicall, sameAddress, word, wordAt } from '../utils/evm';
 import { priceFromSqrt } from '../utils/v3Math';
@@ -39,11 +39,11 @@ class PoolService {
     const cached = this.cache.get(chainId);
     if (!fresh && cached && Date.now() - cached.at < CACHE_MS) return cached.data;
 
-    const tokens = UNISWAP_TOKENS.filter((t) => t.chainId === chainId && !isZeroAddress(t.address));
+    const tokens = LISTED_TOKENS.filter((t) => t.chainId === chainId && !isZeroAddress(t.address));
     if (!tokens.some((t) => sameAddress(t.address, deployment.wethAddress))) {
       const coin = getChainById(chainId).nativeCurrency;
       tokens.push({
-        ...(UNISWAP_TOKENS.find((t) => t.chainId === chainId && isZeroAddress(t.address)) as Token),
+        ...(LISTED_TOKENS.find((t) => t.chainId === chainId && isZeroAddress(t.address)) as Token),
         address: deployment.wethAddress,
         chainId,
         symbol: deployment.nativeErc20 ? coin.symbol : `W${coin.symbol}`,
@@ -80,7 +80,7 @@ class PoolService {
           )
         )
       ).then((parts) => parts.flat()),
-      livePriceService.fetchPrices([...UNISWAP_TOKENS.filter((t) => t.chainId === chainId && isZeroAddress(t.address)), ...tokens]).catch(() => null),
+      livePriceService.fetchPrices([...LISTED_TOKENS.filter((t) => t.chainId === chainId && isZeroAddress(t.address)), ...tokens]).catch(() => null),
     ]);
     const existing = candidates
       .map((c, i) => ({ ...c, address: found[i] ? addressAt(found[i]!, 0) : '' }))
@@ -103,7 +103,7 @@ class PoolService {
     ).flat();
 
     const testnet = Boolean(getChainById(chainId).testnet);
-    const coin = UNISWAP_TOKENS.find((t) => t.chainId === chainId && isZeroAddress(t.address));
+    const coin = LISTED_TOKENS.find((t) => t.chainId === chainId && isZeroAddress(t.address));
     const usd = (token: Token) =>
       livePriceService.getCachedPrice(coin && sameAddress(token.address, deployment.wethAddress) ? coin : token)?.priceUSD || 0;
     const pools = existing

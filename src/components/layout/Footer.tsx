@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
 
           <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
             <ShieldCheck className="w-3.5 h-3.5 text-[var(--primary)]" />
-            <span>Uniswap V3 pools, Relay bridge</span>
+            <a href="/docs/contracts" className="hover:text-[var(--text-primary)] hover:underline">Contracts Saydex uses</a>
           </div>
         </div>
 
@@ -46,7 +46,7 @@ export const Footer: React.FC = () => {
           </button>
           <span className="text-[var(--border-strong)]">•</span>
           <span className="text-xs text-[var(--text-tertiary)]">
-            SAYDEX Protocol v3
+            Saydex Protocol
           </span>
         </div>
       </div>

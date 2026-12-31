@@ -1,5 +1,5 @@
 import { getUniswapV3Deployment, UniswapV3Deployment } from '../config/uniswapV3Contracts';
-import { UNISWAP_TOKENS } from '../data/uniswapTokens';
+import { LISTED_TOKENS } from '../data/tokens';
 import { Token } from '../types';
 import { rpcProviderWrapper } from '../utils/rpcProviderWrapper';
 import {
@@ -88,7 +88,7 @@ export function requireDeployment(chainId: number): UniswapV3Deployment {
 export function resolveToken(deployment: UniswapV3Deployment, token: Token): ResolvedToken {
   if (!isZeroAddress(token.address)) return { address: token.address, decimals: token.decimals, isNative: false };
   if (deployment.nativeErc20) {
-    const listed = UNISWAP_TOKENS.find((t) => t.chainId === deployment.chainId && sameAddress(t.address, deployment.nativeErc20));
+    const listed = LISTED_TOKENS.find((t) => t.chainId === deployment.chainId && sameAddress(t.address, deployment.nativeErc20));
     return { address: deployment.nativeErc20, decimals: listed?.decimals ?? 18, isNative: false };
   }
   return { address: deployment.wethAddress, decimals: 18, isNative: true };
@@ -146,7 +146,7 @@ class UniswapV3Service {
     const middles = [
       deployment.wethAddress,
       deployment.defaultStablecoinAddress,
-      ...UNISWAP_TOKENS.filter((t) => t.chainId === chainId && ['USDC', 'USDT', 'WETH'].includes(t.symbol) && !isZeroAddress(t.address)).map((t) => t.address),
+      ...LISTED_TOKENS.filter((t) => t.chainId === chainId && ['USDC', 'USDT', 'WETH'].includes(t.symbol) && !isZeroAddress(t.address)).map((t) => t.address),
     ]
       .filter((a, i, all) => all.findIndex((b) => sameAddress(a, b)) === i && !sameAddress(a, from.address) && !sameAddress(a, to.address))
       .slice(0, 4);

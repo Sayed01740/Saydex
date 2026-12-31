@@ -46,11 +46,11 @@ const pageFromPath = () => {
 };
 
 const FEATURES: [string, string, string][] = [
-  ['swap', 'Swap', 'Uniswap V3, or Relay on Ink'],
+  ['swap', 'Swap', 'Saydex Route finds the best pool'],
   ['bridge', 'Bridge', 'Relay, including to Solana and Bitcoin'],
   ['send', 'Send', 'Straight from your wallet'],
   ['price-targets', 'Price targets', 'Tells you, does not trade for you'],
-  ['pools', 'Pools', 'Uniswap V3, outside Ink'],
+  ['pools', 'Pools', 'Earn a share of the trading fees'],
 ];
 
 export const DocsView: React.FC = () => {

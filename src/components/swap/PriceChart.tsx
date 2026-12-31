@@ -1,9 +1,8 @@
 import { marketRate } from '../../utils/format';
 import React, { useEffect, useState, useMemo } from 'react';
 import { Token } from '../../types';
-import { useProtocol } from '../../context/ProtocolContext';
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
-import { TrendingUp, TrendingDown, Bell, LineChart } from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
+import { TrendingUp, TrendingDown, LineChart } from 'lucide-react';
 import { fetchPairHistory, HistoryRange, PricePoint } from '../../services/priceHistoryService';
 
 interface PriceChartProps {
@@ -12,13 +11,11 @@ interface PriceChartProps {
   token0?: Token;
   token1?: Token;
   liveRate?: number;
-  onOpenSetAlertModal?: (tokenIn?: Token, tokenOut?: Token) => void;
 }
 
 type Timeframe = HistoryRange;
 
 export const PriceChart: React.FC<PriceChartProps> = (props) => {
-  const { priceAlerts } = useProtocol();
   const [timeframe, setTimeframe] = useState<Timeframe>('1D');
 
   const inTok = props.tokenIn || props.token0;
@@ -32,16 +29,6 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
   const liveTargetPrice = props.liveRate && props.liveRate > 0
     ? props.liveRate
     : marketRate(currentTokenIn, currentTokenOut);
-
-  // Active alerts for this specific pair
-  const pairAlerts = useMemo(() => {
-    return priceAlerts.filter(
-      (a) =>
-        a.status === 'active' &&
-        a.tokenInSymbol.toUpperCase() === currentTokenIn.symbol.toUpperCase() &&
-        a.tokenOutSymbol.toUpperCase() === currentTokenOut.symbol.toUpperCase()
-    );
-  }, [priceAlerts, currentTokenIn.symbol, currentTokenOut.symbol]);
 
   const [history, setHistory] = useState<PricePoint[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'empty'>('loading');
@@ -157,28 +144,6 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
         </div>
       </div>
 
-      {/* Active Target Banner on Chart */}
-      {pairAlerts.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs">
-          <div className="flex items-center gap-1.5 text-[var(--primary)] font-semibold shrink-0">
-            <Bell className="w-3.5 h-3.5" />
-            <span>Active Targets:</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {pairAlerts.map((alt) => (
-              <span
-                key={alt.id}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--bg-surface)] border border-[var(--border-app)] font-mono text-[11px] text-[var(--text-primary)]"
-              >
-                <span>{alt.condition === 'gte' ? '≥' : '≤'}</span>
-                <span className="font-bold">{alt.targetPrice.toLocaleString(undefined, { maximumFractionDigits: 4 })}</span>
-                <span className="text-[var(--text-tertiary)]">{alt.tokenOutSymbol}</span>
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Chart Canvas */}
       <div className="h-64 w-full select-none pt-2">
         {status === 'loading' ? (
@@ -242,22 +207,6 @@ export const PriceChart: React.FC<PriceChartProps> = (props) => {
                   return null;
                 }}
               />
-              {/* Target Price Reference Line */}
-              {pairAlerts.map((alt) => (
-                <ReferenceLine
-                  key={alt.id}
-                  y={alt.targetPrice}
-                  stroke="var(--success)"
-                  strokeDasharray="4 4"
-                  strokeWidth={1.5}
-                  label={{
-                    value: `Target: ${alt.targetPrice}`,
-                    fill: 'var(--success)',
-                    fontSize: 11,
-                    position: 'insideTopRight',
-                  }}
-                />
-              ))}
               <Area
                 type="monotone"
                 dataKey="price"

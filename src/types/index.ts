@@ -75,7 +75,7 @@ export interface Token {
   change24h: number;
   balance?: number;
   volume24hUSD?: number;
-  tvlUSD?: number;
+  marketCapUSD?: number;
   isVerified: boolean;
   isPopular?: boolean;
   category?: 'defi' | 'stablecoin' | 'layer2' | 'lst' | 'ai' | 'meme' | 'native' | 'yield';
@@ -218,43 +218,9 @@ export interface ProtocolTransaction {
   confirmedAt?: number;
 }
 
-export interface LaunchpadProject {
-  id: string;
-  name: string;
-  symbol: string;
-  tagline: string;
-  description: string;
-  logo: string;
-  tokenPriceUSD: number;
-  hardCapUSD: number;
-  raisedUSD: number;
-  participantsCount: number;
-  status: 'upcoming' | 'live' | 'completed';
-  startTime: string;
-  endTime: string;
-  minAllocationUSD: number;
-  maxAllocationUSD: number;
-  liquidityLockedPercent: number;
-  vestingTerms: string;
-  tokenomics: { label: string; percent: number }[];
-}
-
 export interface UserSettings {
   slippageTolerance: number; // e.g. 0.1, 0.5, 1.0, or custom
   customSlippage: string;
   deadlineMinutes: number;
-}
-
-export interface PriceAlert {
-  id: string;
-  tokenInSymbol: string;
-  tokenOutSymbol: string;
-  targetPrice: number; // in tokenOut per tokenIn (e.g. 3600 USDC per ETH)
-  currentPriceAtCreation: number;
-  condition: 'gte' | 'lte'; // 'gte' = rises above or equal, 'lte' = drops below or equal
-  status: 'active' | 'triggered' | 'cancelled';
-  createdAt: number;
-  triggeredAt?: number;
-  note?: string;
 }
 

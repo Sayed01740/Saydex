@@ -15,6 +15,7 @@ import { LimitOrdersManager } from './LimitOrdersManager';
 import { LimitOrder, limitOrdersService } from '../../services/limitOrdersService';
 import { audioFeedback } from '../../utils/audioFeedback';
 import { useExactBalance } from '../../hooks/useExactBalance';
+import { ROUTE_NAME } from '../../config/brand';
 import { useNetworkFee } from '../../hooks/useNetworkFee';
 import { displayUnits, formatUnits, gasReserve, isZeroAddress, parseUnits, sameAddress, sameToken } from '../../utils/evm';
 
@@ -461,7 +462,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                       ? 'Looking for the best price'
                       : current?.status === 'error'
                         ? 'The network did not answer. Trying again'
-                        : 'No Uniswap pool for this pair and amount'}
+                        : 'No pool for this pair and amount'}
                 </span>
                 <span className="flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)] shrink-0">
                   <Fuel className="w-3.5 h-3.5 text-[var(--primary)]" aria-label="Network fee" />
@@ -481,7 +482,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                         ]
                       : []),
                     ['Network fee', `about ${fee.formattedUSD}`],
-                    ['Through', quote.kind === 'swap' ? `Uniswap V3, ${quote.route.fees.length === 1 ? '1 pool' : `${quote.route.fees.length} pools`}` : 'Wrapped coin contract, 1 to 1'],
+                    ['Route', quote.kind === 'swap' ? `${ROUTE_NAME}, ${quote.route.fees.length === 1 ? '1 pool' : `${quote.route.fees.length} pools`}` : 'Wrapped coin contract, 1 to 1'],
                   ].map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between gap-3">
                       <span className="text-[var(--text-tertiary)]">{label}</span>

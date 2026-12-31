@@ -6,6 +6,7 @@ import { Button } from '../common/Button';
 import { TokenIcon } from '../common/TokenIcon';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
+import { ROUTE_NAME, poolContractsName } from '../../config/brand';
 import { getChainById } from '../../config/chains';
 import { OnChainQuote, PriceMovedError, SwapOutcome, minimumOut, resolveToken, requireDeployment, uniswapV3Service } from '../../services/uniswapV3Service';
 import { tokenByAddress } from '../../services/liquidityService';
@@ -143,7 +144,7 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({ quote: firstQu
   };
   const busyText: Partial<Record<Step, string>> = {
     checking: 'Checking your balance and the current price, and testing the transaction.',
-    approving: `Your wallet will ask to let Uniswap use ${amountIn} ${tokenIn.symbol}. That is this amount only, not an unlimited approval.`,
+    approving: `Your wallet will ask to let the swap contract use ${amountIn} ${tokenIn.symbol}. That is this amount only, not an unlimited approval.`,
     confirming: `You pay ${amountIn} ${tokenIn.symbol} and get at least ${displayUnits(minOut, decimalsOut)} ${tokenOut.symbol}.`,
     pending: `Sent on ${chain.name}. You can close this window, the swap goes on without it.`,
   };
@@ -203,13 +204,13 @@ export const SwapReviewModal: React.FC<SwapReviewModalProps> = ({ quote: firstQu
                     {impact === null ? 'Unknown' : impact < 0.01 ? 'Under 0.01%' : `${impact.toFixed(2)}%`}
                   </span>
                 </Row>
-                <Row label="Route">{routeNames || `${tokenIn.symbol} → ${tokenOut.symbol}`}</Row>
+                <Row label={ROUTE_NAME}>{routeNames || `${tokenIn.symbol} → ${tokenOut.symbol}`}</Row>
                 <Row label="Pool fee">{quote.route.fees.map((f) => `${f / 10_000}%`).join(' + ')}</Row>
               </>
             )}
             <Row label="Network fee">about {networkFeeText}</Row>
             <Row label="Network">{chain.name}</Row>
-            <Row label="Through">{quote.kind === 'swap' ? 'Uniswap V3' : `${deployment.chainName} wrapped coin, 1 to 1`}</Row>
+            <Row label={quote.kind === 'swap' ? 'Pool contracts' : 'Through'}>{quote.kind === 'swap' ? poolContractsName(chain.id) : `${deployment.chainName} wrapped coin, 1 to 1`}</Row>
           </div>
 
           {mustAccept && (
