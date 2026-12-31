@@ -107,6 +107,6 @@ test('both hosts send the same security policy, and the page needs no inline scr
   const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
   const other = vercel.headers[0].headers.find((h: { key: string }) => h.key === 'Content-Security-Policy');
   assert.equal(other.value, policy);
-  assert.match(policy, /script-src 'self';/);
+  assert.match(policy, /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
   assert.doesNotMatch(readFileSync('index.html', 'utf8'), /<script(?![^>]*\bsrc=)/);
 });
