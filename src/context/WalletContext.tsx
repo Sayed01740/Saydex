@@ -1454,7 +1454,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
    */
   const testWalletSignature = async (): Promise<{ signature: string; isReal: boolean; signedAt: number }> => {
     const timestamp = new Date().toISOString();
-    const testMessage = `Welcome to Saydex Protocol!\n\nVerify wallet ownership & session auth:\nAccount: ${address}\nChain ID: ${selectedChain.id} (${selectedChain.name})\nTimestamp: ${timestamp}\nNonce: ${Math.floor(Math.random() * 1000000)}`;
+    const testMessage = `Welcome to Saydex Protocol!\n\nVerify wallet ownership & session auth:\nAccount: ${address}\nChain ID: ${selectedChain.id} (${selectedChain.name})\nTimestamp: ${timestamp}\nNonce: ${crypto.getRandomValues(new Uint32Array(4)).join('')}`;
 
     const { signature, isReal, signedAt } = await signMessage(testMessage);
     return { signature, isReal, signedAt };

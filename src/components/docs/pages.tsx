@@ -480,6 +480,17 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
                 <><B>Mistakes.</B> A transfer to a wrong address cannot be undone.</>,
               ]}
             />
+            <H>Quantum computers</H>
+            <P>No quantum computer today is known to break wallet keys, but a large enough one could. This is where things stand.</P>
+            <List
+              items={[
+                <><B>Your connection to Saydex.</B> It uses post-quantum encryption when your browser supports it, so traffic recorded today cannot be opened later. Keep your browser up to date.</>,
+                <><B>Our router.</B> SaydexRouter has no owner and no admin key, so there is no such key to break.</>,
+                <><B>Your wallet.</B> Ethereum and similar networks still sign with ECDSA, which is not quantum-safe. No website can change that. Ethereum is working on new signatures.</>,
+                <><B>What you can do.</B> An address shows its public key after its first transaction. Keep long-term savings in an address that has never sent or signed anything, and follow your wallet maker for upgrades.</>,
+                <><B>Scams.</B> Nobody needs your seed phrase to make your wallet "quantum-safe". Anyone who asks for it is stealing.</>,
+              ]}
+            />
             <H>Avoid fake sites</H>
             <List
               items={[

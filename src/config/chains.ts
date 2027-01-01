@@ -403,18 +403,19 @@ export const bsc = defineChain({
   shortName: 'BNB Chain',
   icon: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/binance/info/logo.png',
   nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
-  rpcUrl: 'https://bsc-dataseed.binance.org',
+  // First choice: it has post-quantum key exchange, the two Binance nodes do not.
+  rpcUrl: 'https://bsc-rpc.publicnode.com',
   rpcUrls: {
     default: {
       http: [
-        'https://bsc-dataseed.binance.org',
         'https://bsc-rpc.publicnode.com',
+        'https://bsc-dataseed.binance.org',
         'https://bsc-dataseed1.bnbchain.org',
       ],
     },
     public: {
       http: [
-        'https://bsc-dataseed.binance.org',
+        'https://bsc-rpc.publicnode.com',
       ],
     },
   },

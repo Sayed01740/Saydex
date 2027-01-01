@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { hasOwnPools, poolContractsName } from '../src/config/brand';
+import { bsc } from '../src/config/chains';
 import { LISTED_TOKENS } from '../src/data/tokens';
 import { livePriceService } from '../src/services/livePriceService';
 import { marketDataService } from '../src/services/marketDataService';
@@ -109,4 +110,11 @@ test('both hosts send the same security policy, and the page needs no inline scr
   assert.equal(other.value, policy);
   assert.match(policy, /script-src 'self' https:\/\/static\.cloudflareinsights\.com;/);
   assert.doesNotMatch(readFileSync('index.html', 'utf8'), /<script(?![^>]*\bsrc=)/);
+});
+
+test('BNB Chain asks the node with post-quantum key exchange first', () => {
+  const [first] = bsc.rpcUrls!.default.http;
+  assert.equal(first, 'https://bsc-rpc.publicnode.com');
+  assert.equal(bsc.rpcUrl, first);
+  assert.equal(bsc.rpcUrls!.public!.http[0], first);
 });
