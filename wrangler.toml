@@ -19,8 +19,8 @@ name = "QUOTE_LIMIT"
 namespace_id = "1001"
 simple = { limit = 20, period = 60 }
 
-# Branch previews ("wrangler preview") do not inherit the limit above. Their own id keeps test
-# traffic out of the live count. They have no RELAY_API_KEY, so bridge quotes are off there.
+# Branch previews ("wrangler preview") do not inherit the limit above. their own id keeps test
+# traffic out of the live count.
 [[previews.ratelimits]]
 name = "QUOTE_LIMIT"
 namespace_id = "1002"
