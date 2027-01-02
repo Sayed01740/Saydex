@@ -10,6 +10,12 @@ export const NATIVE = '0x0000000000000000000000000000000000000000';
 /** Stands in for the visitor in price previews. A quote made for it can never be sent. */
 export const PREVIEW_USER = '0x000000000000000000000000000000000000dEaD';
 
+/**
+ * Networks whose coin is also an ERC-20 that Relay collects instead. It is asked for as NATIVE, but the
+ * quote names this contract and needs an approval.
+ */
+const COIN_TOKEN: Record<number, string> = { 42220: '0x471ece3750da237f93b8e339c536989b8978a438' };
+
 /** Networks this site can send to but not from: they need a different kind of wallet. */
 const RECEIVE_ONLY: Record<number, Exclude<AddressKind, 'evm'>> = { 792703809: 'svm', 8253038: 'bvm' };
 /** Stand in for a recipient in price previews on those networks. A transfer to them is refused. */
@@ -418,7 +424,9 @@ export function assertQuoteMatches(quote: RelayQuote, q: QuoteRequest, origin: R
   const sameThere = sameOn(destination);
   need(origin.kind === 'evm', 'it pays from an unsupported network');
   need(sameThere(recipient, q.recipient), 'the recipient does not match');
-  need(currencyIn.currency.chainId === origin.id && same(currencyIn.currency.address, q.from.address), 'the token you pay does not match');
+  const coinToken = q.from.address === NATIVE ? COIN_TOKEN[origin.id] : undefined;
+  const paid = same(currencyIn.currency.address, coinToken) ? coinToken! : q.from.address;
+  need(currencyIn.currency.chainId === origin.id && same(currencyIn.currency.address, paid), 'the token you pay does not match');
   need(BigInt(currencyIn.amount) <= q.amount, 'the amount you pay does not match');
   need(currencyOut.currency.chainId === destination.id && sameThere(currencyOut.currency.address, q.to.address), 'the token you receive does not match');
 
@@ -450,7 +458,7 @@ export function assertQuoteMatches(quote: RelayQuote, q: QuoteRequest, origin: R
   const steps = quote.steps.filter((s) => s.status !== 'complete');
   need(steps.length > 0 && steps[steps.length - 1].id !== 'approve', 'there is nothing to send');
   need(steps.filter((s) => s.id !== 'approve').length === 1, 'it has unexpected steps');
-  const payingNative = q.from.address === NATIVE;
+  const payingNative = paid === NATIVE;
 
   for (const step of steps) {
     const tx = step.data;
@@ -461,7 +469,7 @@ export function assertQuoteMatches(quote: RelayQuote, q: QuoteRequest, origin: R
     const value = BigInt(tx.value || '0');
 
     if (step.id === 'approve') {
-      need(same(to, q.from.address) && data.startsWith(APPROVE) && data.length === 138 && value === 0n, 'the approval is not for your token');
+      need(same(to, paid) && data.startsWith(APPROVE) && data.length === 138 && value === 0n, 'the approval is not for your token');
       const { spender, amount } = decodeApprove(data);
       need(origin.spenders.includes(spender), 'the approval is for an unknown contract');
       need(amount <= q.amount, 'the approval is larger than your amount');
@@ -471,7 +479,7 @@ export function assertQuoteMatches(quote: RelayQuote, q: QuoteRequest, origin: R
     need(payingNative ? value === q.amount : value === 0n, 'the amount leaving your wallet does not match');
     const wraps = origin.id === destination.id && payingNative && same(to, q.to.address) && data.startsWith('0xd0e30db0');
     const unwraps =
-      origin.id === destination.id && q.to.address === NATIVE && same(to, q.from.address) &&
+      origin.id === destination.id && q.to.address === NATIVE && same(to, paid) &&
       data.startsWith('0x2e1a7d4d') && BigInt(`0x${data.slice(10, 74)}`) <= q.amount;
     if (wraps || unwraps) {
       need(same(q.recipient, q.user), 'wrapping cannot pay another address');
@@ -487,7 +495,7 @@ export function assertQuoteMatches(quote: RelayQuote, q: QuoteRequest, origin: R
         need(args.length === 128 && at(1) === id, 'the deposit is not for this order');
       } else {
         need(
-          args.length === 256 && at(1) === word(q.from.address) && BigInt(`0x${at(2)}`) <= q.amount && at(3) === id,
+          args.length === 256 && at(1) === word(paid) && BigInt(`0x${at(2)}`) <= q.amount && at(3) === id,
           'the deposit is not for this order'
         );
       }

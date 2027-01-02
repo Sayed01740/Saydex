@@ -1,30 +1,62 @@
 import { PageHeader } from '../common/PageHeader';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useWallet } from '../../context/WalletContext';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { LiquidityPool } from '../../types';
 import { formatCompactUSD, formatRate } from '../../utils/format';
+import { isAddress } from '../../utils/evm';
+import { readPoolLink } from '../../utils/poolLink';
+import { ALL_CHAINS } from '../../config/chains';
+import { poolService } from '../../services/poolService';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
 import { AddLiquidityModal } from './AddLiquidityModal';
 import { PositionsView } from '../positions/PositionsView';
-import { Plus, Search, RotateCw, Droplets, Sparkles, Layers, WalletCards } from 'lucide-react';
+import { Plus, Search, RotateCw, Droplets, Sparkles, Layers, WalletCards, AlertTriangle } from 'lucide-react';
 
 const formatApr = (apr?: number) => (apr ? `${apr < 10 ? apr.toFixed(2) : apr.toFixed(1)}%` : '—');
 
 export const PoolsView: React.FC = () => {
   const { pools, isLoadingPools, poolsError, refreshPools, userPositions, activeView } = useProtocol();
-  const { selectedChain } = useWallet();
+  const { selectedChain, switchChain } = useWallet();
   const [activeSubTab, setActiveSubTab] = useState<'pools' | 'positions'>(activeView === 'positions' ? 'positions' : 'pools');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [link] = useState(() => readPoolLink(window.location.search));
+  const [searchQuery, setSearchQuery] = useState(link?.address || '');
   const [selectedPoolForDeposit, setSelectedPoolForDeposit] = useState<LiquidityPool | null>(null);
   const [isDepositModalOpen, setIsDepositModalOpen] = useState(false);
 
   const hasDeployment = Boolean(getUniswapV3Deployment(selectedChain.id));
-  const filteredPools = pools.filter(
-    (p) => p.chainId === selectedChain.id && `${p.token0.symbol}/${p.token1.symbol}`.toLowerCase().includes(searchQuery.toLowerCase().trim())
-  );
+  // A pool link names its network. Open it once, then leave the choice to the person.
+  useEffect(() => {
+    if (link && link.chainId !== selectedChain.id && ALL_CHAINS.some((c) => c.id === link.chainId)) void switchChain(link.chainId);
+  }, []);
+
+  // An address is looked up on the network itself, so pools that are not in the list can be found too.
+  const typedAddress = searchQuery.trim();
+  const lookupKey = isAddress(typedAddress) && hasDeployment ? `${selectedChain.id}:${typedAddress.toLowerCase()}` : '';
+  const [lookup, setLookup] = useState<{ key: string; pools: LiquidityPool[]; failed?: boolean } | null>(null);
+  useEffect(() => {
+    if (!lookupKey) return;
+    let current = true;
+    poolService.findByAddress(selectedChain.id, typedAddress).then(
+      (found) => current && setLookup({ key: lookupKey, pools: found }),
+      () => current && setLookup({ key: lookupKey, pools: [], failed: true })
+    );
+    return () => {
+      current = false;
+    };
+  }, [lookupKey]);
+  const found = lookup?.key === lookupKey ? lookup : null;
+  const isLookingUp = Boolean(lookupKey && !found);
+
+  const filteredPools = lookupKey
+    ? found?.pools || []
+    : pools.filter(
+        (p) => p.chainId === selectedChain.id && `${p.token0.symbol}/${p.token1.symbol}`.toLowerCase().includes(searchQuery.toLowerCase().trim())
+      );
+  const isReading = isLookingUp || (!lookupKey && isLoadingPools);
+  const hasUnlisted = Boolean(lookupKey) && filteredPools.some((p) => !p.token0.isVerified || !p.token1.isVerified);
   const totalPoolsTvl = filteredPools.reduce((acc, p) => acc + (p.tvlUSD || 0), 0);
   const total24hFees = filteredPools.reduce((acc, p) => acc + p.fees24hUSD, 0);
   const topAprPool = filteredPools.length > 0
@@ -153,7 +185,7 @@ export const PoolsView: React.FC = () => {
                 <input
                   type="text"
                   aria-label="Search pools"
-                  placeholder="Search pools, e.g. ETH/USDC"
+                  placeholder="Pair, token or pool address"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-9 pr-3 min-h-[40px] rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--primary)] transition"
@@ -161,9 +193,16 @@ export const PoolsView: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3 text-xs text-[var(--text-tertiary)] font-mono">
-                <span>{filteredPools.length} pools between listed tokens on {selectedChain.name}</span>
+                <span>{lookupKey ? `${filteredPools.length} found by address on ${selectedChain.name}` : `${filteredPools.length} pools on ${selectedChain.name}`}</span>
               </div>
             </div>
+
+            {hasUnlisted && (
+              <p role="alert" className="flex items-start gap-2 px-4 py-3 border-b border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
+                <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--warning)]" />
+                <span>This pool has a token that Saydex does not list. Anyone can create a token with a familiar name. Check its address before you deposit.</span>
+              </p>
+            )}
 
             {/* Table Desktop / Card Mobile */}
             <div className="overflow-x-auto">
@@ -184,6 +223,7 @@ export const PoolsView: React.FC = () => {
                         <span className="flex-1 min-w-0">
                           <span className="block font-semibold text-sm text-[var(--text-primary)] truncate">
                             {pool.token0.symbol} / {pool.token1.symbol}
+                            {pool.saved && <span className="ml-1.5 text-xs text-[var(--primary)]">Yours</span>}
                           </span>
                           <span className="block text-xs text-[var(--text-tertiary)]">
                             {pool.feePercent}% fee, {formatCompactUSD(pool.tvlUSD)} TVL
@@ -225,6 +265,7 @@ export const PoolsView: React.FC = () => {
                             <div>
                               <div className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
                                 <span>{pool.token0.symbol} / {pool.token1.symbol}</span>
+                                {pool.saved && <span className="px-1.5 py-0.5 rounded-md bg-[var(--primary-subtle)] text-[var(--primary)] text-[11px] font-semibold">Yours</span>}
                               </div>
                               <div className="text-[11px] text-[var(--text-tertiary)] font-mono">
                                 1 {pool.token0.symbol} ≈ {formatRate(pool.currentPrice)} {pool.token1.symbol}
@@ -281,13 +322,13 @@ export const PoolsView: React.FC = () => {
                   </div>
                   <div className="space-y-1">
                     <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                      {isLoadingPools ? 'Reading pools from the network' : !hasDeployment ? `Pools are not available on ${selectedChain.name}` : searchQuery ? 'No pool matches your search' : `No pools found on ${selectedChain.name}`}
+                      {isReading ? 'Reading pools from the network' : !hasDeployment ? `Pools are not available on ${selectedChain.name}` : found?.failed ? 'The network did not answer' : lookupKey ? `No pool at this address on ${selectedChain.name}` : searchQuery ? 'No pool matches your search' : `No pools found on ${selectedChain.name}`}
                     </h3>
                     <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
-                      {isLoadingPools ? 'This takes a few seconds.' : hasDeployment ? 'You can create one and set its starting price.' : 'Saydex does not work with pools on this network. Choose another one.'}
+                      {isReading ? 'This takes a few seconds.' : found?.failed ? 'Check your connection, then search again.' : hasDeployment ? 'You can create one and set its starting price.' : 'Saydex does not work with pools on this network. Choose another one.'}
                     </p>
                   </div>
-                  {hasDeployment && !isLoadingPools && <div className="pt-2">
+                  {hasDeployment && !isReading && <div className="pt-2">
                     <Button
                       variant="primary"
                       size="sm"

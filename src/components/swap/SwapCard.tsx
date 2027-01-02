@@ -17,6 +17,13 @@ import { audioFeedback } from '../../utils/audioFeedback';
 import { useExactBalance } from '../../hooks/useExactBalance';
 import { ROUTE_NAME } from '../../config/brand';
 import { useNetworkFee } from '../../hooks/useNetworkFee';
+import { RelaySwapQuote, useRelaySwapQuote } from '../../hooks/useRelaySwapQuote';
+import { useRelayTrades } from '../../hooks/useRelayTrades';
+import { RelayChain, getRelayChains } from '../../services/relayService';
+import { getTrades } from '../../services/relayTrades';
+import { pickOffer } from '../../utils/bestSwap';
+import { TradeProgress } from './BridgeCard';
+import { RelaySwapReview } from './RelaySwapReview';
 import { displayUnits, formatUnits, gasReserve, isZeroAddress, parseUnits, sameAddress, sameToken } from '../../utils/evm';
 
 interface SwapCardProps {
@@ -52,7 +59,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   onRateChanged,
   onReviewOrder,
 }) => {
-  const { isConnected, isReadOnly, address, selectedChain, isChainMismatch, detectedChainId, switchChain } = useWallet();
+  const { isConnected, isReadOnly, isRealExtensionConnected, address, selectedChain, isChainMismatch, detectedChainId, switchChain } = useWallet();
   const { settings, addToast, tradeToken } = useProtocol();
   const chainId = selectedChain.id;
   const deployment = getUniswapV3Deployment(chainId);
@@ -63,6 +70,13 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   const [isWalletModalOpen, setIsWalletModalOpen] = useState(false);
   const [flipTurns, setFlipTurns] = useState(0);
   const [reviewQuote, setReviewQuote] = useState<OnChainQuote | null>(null);
+  const [relayReview, setRelayReview] = useState<RelaySwapQuote | null>(null);
+  const [relayError, setRelayError] = useState('');
+  const { trades, busy: relayBusy } = useRelayTrades();
+  const [relayChains, setRelayChains] = useState<RelayChain[]>([]);
+  useEffect(() => {
+    if (trades.length) void getRelayChains().then(setRelayChains, () => undefined);
+  }, [trades.length > 0]);
 
   const decimalsIn = deployment ? resolveToken(deployment, tokenIn).decimals : tokenIn.decimals;
   const decimalsOut = deployment ? resolveToken(deployment, tokenOut).decimals : tokenOut.decimals;
@@ -74,8 +88,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   const quoteKey = [chainId, tokenIn.address, tokenIn.chainId, tokenOut.address, tokenOut.chainId, amountIn].join('|');
   const [quoteState, setQuoteState] = useState<QuoteState | null>(null);
   const current = quoteState?.key === quoteKey ? quoteState : null;
-  const quote = current?.quote ?? null;
-  const isQuoting = Boolean(deployment) && hasAmount && !current;
+  const uniswapQuote = current?.quote ?? null;
 
   useEffect(() => {
     if (!deployment || !hasAmount) return;
@@ -98,17 +111,62 @@ export const SwapCard: React.FC<SwapCardProps> = ({
     };
   }, [quoteKey]);
 
-  const amountOutText = quote ? displayUnits(quote.amountOut, decimalsOut) : '';
-  const amountOutNumber = quote ? Number(formatUnits(quote.amountOut, decimalsOut)) : 0;
-  const rate = quote && amountNumber > 0 ? amountOutNumber / amountNumber : 0;
+  const uniswapFee = useNetworkFee(chainId, uniswapQuote?.gasUnits || 180_000);
+
+  // ---- Relay's price for the same swap. Wrapping is always 1 to 1, so there is nothing to compare.
+  const isWrap = Boolean(deployment) && sameAddress(resolveToken(deployment!, tokenIn).address, resolveToken(deployment!, tokenOut).address);
+  const { quote: relayQuote, isLoading: isRelayLoading } = useRelaySwapQuote({
+    enabled:
+      Boolean(deployment) && hasAmount && !isWrap && !selectedChain.testnet &&
+      tokenIn.chainId === chainId && tokenOut.chainId === chainId &&
+      (!isConnected || (isRealExtensionConnected && !isReadOnly)),
+    paused: relayBusy || reviewQuote !== null || relayReview !== null,
+    tokenIn,
+    tokenOut,
+    amountText: amountIn,
+    user: isConnected ? address || undefined : undefined,
+    slippagePercent: settings.slippageTolerance,
+  });
+  const relayOut = relayQuote?.data.details.currencyOut;
+  const relayOutNumber = relayOut ? Number(formatUnits(BigInt(relayOut.amount), relayQuote!.request.to.decimals)) : 0;
+  const uniswapOutNumber = uniswapQuote ? Number(formatUnits(uniswapQuote.amountOut, decimalsOut)) : 0;
+  const relayGas = relayQuote?.data.originGas;
+  // When Relay does not say what the network fee is, count the same as for Uniswap, so it gets no head start.
+  const relayGasUsd = relayGas?.amountUsd ? Number(relayGas.amountUsd) : uniswapFee.gasCostUSD;
+  const outPrice = relayOutNumber > 0 && Number(relayOut?.amountUsd) > 0 ? Number(relayOut!.amountUsd) / relayOutNumber : tokenOut.priceUSD || 0;
+  const offers = pickOffer(
+    uniswapQuote && { out: uniswapOutNumber, gasUsd: uniswapFee.gasCostUSD },
+    relayQuote && { out: relayOutNumber, gasUsd: relayGasUsd },
+    outPrice
+  );
+  const viaRelay = offers.best === 'relay' ? relayQuote : null;
+  const quote = viaRelay ? null : uniswapQuote;
+  const hasPrice = Boolean(quote || viaRelay);
+  // Without a Uniswap price, wait for Relay before saying there is no route.
+  const isQuoting = Boolean(deployment) && hasAmount && !hasPrice && (!current || isRelayLoading);
+  const relayLoss = viaRelay && viaRelay.data.details.totalImpact?.percent ? Math.max(0, -Number(viaRelay.data.details.totalImpact.percent)) : null;
+
+  const amountOutNumber = viaRelay ? relayOutNumber : uniswapOutNumber;
+  const amountOutText = viaRelay
+    ? displayUnits(BigInt(relayOut!.amount), viaRelay.request.to.decimals)
+    : quote
+      ? displayUnits(quote.amountOut, decimalsOut)
+      : '';
+  const rate = hasPrice && amountNumber > 0 ? amountOutNumber / amountNumber : 0;
   useEffect(() => onRateChanged?.(rate || undefined), [rate]);
 
-  const fee = useNetworkFee(chainId, quote?.gasUnits || 180_000);
+  const relayFeeText = relayGas?.amountUsd ? (relayGasUsd < 0.01 ? '<$0.01' : `$${relayGasUsd.toFixed(2)}`) : 'unknown';
+  const feeText = viaRelay ? relayFeeText : uniswapFee.formattedUSD;
 
   // ---- Balances
   const inBalance = useExactBalance(chainId, isConnected ? tokenIn : undefined, address);
   const outBalance = useExactBalance(chainId, isConnected ? tokenOut : undefined, address);
   const isInsufficient = inBalance.balance !== null && amount !== null && amount > inBalance.balance;
+  const lacksGas =
+    viaRelay !== null && isZeroAddress(tokenIn.address) && decimalsIn === 18 &&
+    inBalance.balance !== null && amount !== null && amount + BigInt(relayGas?.amount || 0) > inBalance.balance;
+  // Both prices are needed to pick the better one. Relay gets a few seconds at most.
+  const isComparing = hasPrice && isRelayLoading;
 
   const handleAmountChange = (value: string) => {
     const clean = value.replace(',', '.');
@@ -224,6 +282,40 @@ export const SwapCard: React.FC<SwapCardProps> = ({
     void outBalance.refresh();
   };
 
+  // A price target counts as done once the Relay trade it started has gone through.
+  const [relayOrder, setRelayOrder] = useState<{ tradeId: string; orderId: string } | null>(null);
+  useEffect(() => {
+    const trade = relayOrder && trades.find((t) => t.id === relayOrder.tradeId);
+    if (!trade || trade.stage !== 'success' || !trade.hash) return;
+    limitOrdersService.markFilled(relayOrder.orderId, trade.hash);
+    setRelayOrder(null);
+  }, [trades, relayOrder]);
+  const settledTrades = trades.filter((t) => t.stage === 'success' || t.stage === 'refunded').length;
+  useEffect(() => {
+    if (!settledTrades) return;
+    void inBalance.refresh();
+    void outBalance.refresh();
+  }, [settledTrades]);
+
+  const handleRelaySent = ({ request }: RelaySwapQuote) => {
+    const o = fillingOrder;
+    const trade = getTrades()[0];
+    if (
+      o && trade &&
+      o.chainId === request.from.chainId &&
+      sameAddress(o.tokenIn.address, request.from.address) &&
+      sameAddress(o.tokenOut.address, request.to.address) &&
+      parseUnits(o.amountIn, request.from.decimals) === request.amount
+    ) {
+      setRelayOrder({ tradeId: trade.id, orderId: o.id });
+    }
+    setFillingOrder(null);
+    onAmountInChanged('');
+  };
+  useEffect(() => {
+    if (amountIn) setRelayError('');
+  }, [quoteKey]);
+
   const verb = quote?.kind === 'wrap' ? 'Wrap' : quote?.kind === 'unwrap' ? 'Unwrap' : 'Swap';
   const impact = quote?.priceImpact ?? null;
   const highImpact = quote?.kind === 'swap' && impact !== null && impact >= 3;
@@ -244,6 +336,11 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   return (
     <>
       <div className="relative w-full max-w-[30rem] mx-auto">
+        {trades.length > 0 && relayChains.length > 0 && (
+          <div className="space-y-3 mb-3">
+            {trades.map((trade) => <TradeProgress key={trade.id} trade={trade} chains={relayChains} />)}
+          </div>
+        )}
         <div className="glow-card relative w-full bg-[var(--bg-surface)] border border-[var(--border-app)] rounded-2xl p-4 sm:p-5 shadow-2xl">
           <div className="flex items-center justify-between mb-3 px-1">
             <div className="flex items-center gap-1">
@@ -368,7 +465,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               <div className={`w-full min-w-0 min-h-10 ${amountSize(amountOutText)} font-medium tracking-tight text-[var(--text-primary)] select-all truncate flex items-center gap-2 tabular-nums`}>
                 {isQuoting ? (
                   <div className="h-9 w-44 max-w-full rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-subtle)] shimmer-wave" />
-                ) : quote ? (
+                ) : hasPrice ? (
                   amountOutText
                 ) : hasAmount ? (
                   '—'
@@ -379,7 +476,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               <TokenButton token={tokenOut} side="out" />
             </div>
             <div className="mt-2 text-xs text-[var(--text-tertiary)] tabular-nums">
-              {selectedChain.testnet ? 'Test token, no real value' : quote ? formatUsdValue(amountOutNumber, tokenOut.priceUSD) : '\u00a0'}
+              {selectedChain.testnet ? 'Test token, no real value' : hasPrice ? formatUsdValue(amountOutNumber, tokenOut.priceUSD) : '\u00a0'}
             </div>
           </div>
 
@@ -456,39 +553,75 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                 className="tap w-full flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] py-1 transition-colors cursor-pointer select-none"
               >
                 <span className="text-[12px] tabular-nums text-left min-w-0">
-                  {quote
+                  {hasPrice
                     ? `1 ${tokenIn.symbol} = ${formatRate(rate)} ${tokenOut.symbol}`
                     : isQuoting
                       ? 'Looking for the best price'
                       : current?.status === 'error'
                         ? 'The network did not answer. Trying again'
-                        : 'No pool for this pair and amount'}
+                        : 'No route for this pair and amount'}
                 </span>
                 <span className="flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)] shrink-0">
                   <Fuel className="w-3.5 h-3.5 text-[var(--primary)]" aria-label="Network fee" />
-                  <span className="tabular-nums">{fee.formattedUSD}</span>
+                  <span className="tabular-nums">{feeText}</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${showDetails ? 'rotate-180' : ''}`} />
                 </span>
               </button>
 
-              {showDetails && quote && (
+              {showDetails && hasPrice && (
                 <div className="mt-2 p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2 text-xs animate-in fade-in duration-150">
-                  {[
-                    ...(quote.kind === 'swap'
-                      ? [
-                          ['Price impact', impact === null ? 'Unknown' : impact < 0.01 ? 'Under 0.01%' : `${impact.toFixed(2)}%`],
-                          ['Slippage limit', `${settings.slippageTolerance}%`],
-                          ['Pool fee', quote.route.fees.map((f) => `${f / 10_000}%`).join(' + ')],
-                        ]
-                      : []),
-                    ['Network fee', `about ${fee.formattedUSD}`],
-                    ['Route', quote.kind === 'swap' ? `${ROUTE_NAME}, ${quote.route.fees.length === 1 ? '1 pool' : `${quote.route.fees.length} pools`}` : 'Wrapped coin contract, 1 to 1'],
-                  ].map(([label, value]) => (
+                  {(quote
+                    ? [
+                        ...(quote.kind === 'swap'
+                          ? [
+                              ['Price impact', impact === null ? 'Unknown' : impact < 0.01 ? 'Under 0.01%' : `${impact.toFixed(2)}%`],
+                              ['Slippage limit', `${settings.slippageTolerance}%`],
+                              ['Pool fee', quote.route.fees.map((f) => `${f / 10_000}%`).join(' + ')],
+                            ]
+                          : []),
+                        ['Network fee', `about ${feeText}`],
+                        ['Route', quote.kind === 'swap' ? `${ROUTE_NAME}, ${quote.route.fees.length === 1 ? '1 pool' : `${quote.route.fees.length} pools`}` : 'Wrapped coin contract, 1 to 1'],
+                      ]
+                    : [
+                        ['Cost with all fees', relayLoss === null ? 'Unknown' : relayLoss < 0.01 ? 'Under 0.01%' : `${relayLoss.toFixed(2)}%`],
+                        ['Slippage limit', `${settings.slippageTolerance}%`],
+                        ['Network fee', `about ${feeText}`],
+                        ['Route', 'Relay'],
+                      ]
+                  ).map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between gap-3">
                       <span className="text-[var(--text-tertiary)]">{label}</span>
                       <span className="tabular-nums text-[var(--text-primary)] font-medium text-right">{value}</span>
                     </div>
                   ))}
+                  {!isWrap && !selectedChain.testnet && (
+                    <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                      <span className="block text-[var(--text-tertiary)]">{outPrice > 0 ? 'You keep, after the network fee' : 'You receive, before the network fee'}</span>
+                      {(
+                        [
+                          ['uniswap', ROUTE_NAME, offers.uniswapNet, !current],
+                          ['relay', 'Relay', offers.relayNet, isRelayLoading],
+                        ] as [string, string, number | null, boolean][]
+                      ).map(([id, name, net, loading]) => (
+                        <div key={id} className="flex items-center justify-between gap-3">
+                          <span className="text-[var(--text-primary)]">
+                            {name}
+                            {offers.best === id && <span className="ml-1.5 text-[11px] font-semibold text-[var(--success)]">Chosen</span>}
+                          </span>
+                          <span className="tabular-nums text-[var(--text-primary)] font-medium text-right">
+                            {net === null ? (loading ? 'Checking' : 'No price') : net <= 0 ? 'Less than the fee' : `${net.toLocaleString('en-US', { maximumSignificantDigits: 7 })} ${tokenOut.symbol}`}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {relayLoss !== null && relayLoss >= 5 && (
+                <div role="alert" className="mt-2 p-2.5 rounded-xl bg-[var(--error-subtle)] border border-[var(--error)]/40 flex items-start gap-2 text-xs text-[var(--text-primary)]">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--error)]" />
+                  <span>This is the best price found, but you lose about {relayLoss.toFixed(1)}% of the value, fees included.</span>
                 </div>
               )}
 
@@ -500,6 +633,8 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               )}
             </div>
           )}
+
+          {relayError && <p role="alert" className="mt-2 px-1 text-xs text-[var(--error)]">{relayError}</p>}
 
           {!deployment ? (
             <div className="mt-3 space-y-2">
@@ -525,21 +660,31 @@ export const SwapCard: React.FC<SwapCardProps> = ({
               variant={isInsufficient ? 'secondary' : 'primary'}
               size="lg"
               fullWidth
-              disabled={!quote || isInsufficient}
-              onClick={() => quote && setReviewQuote(quote)}
+              disabled={!hasPrice || isInsufficient || lacksGas || relayBusy || isComparing}
+              onClick={() => {
+                setRelayError('');
+                if (viaRelay) setRelayReview(viaRelay);
+                else if (quote) setReviewQuote(quote);
+              }}
               className="mt-2"
             >
               {!hasAmount
                 ? 'Enter an amount'
                 : isInsufficient
                   ? `Not enough ${tokenIn.symbol}`
-                  : quote
-                    ? verb
-                    : isQuoting
-                      ? 'Getting a price'
-                      : current?.status === 'error'
-                        ? 'Trying again'
-                        : 'No route for this pair'}
+                  : lacksGas
+                    ? `Not enough ${tokenIn.symbol} for the network fee`
+                    : relayBusy
+                      ? 'Finish the swap in your wallet'
+                      : isComparing
+                        ? 'Comparing prices'
+                        : hasPrice
+                          ? verb
+                          : isQuoting
+                            ? 'Getting a price'
+                            : current?.status === 'error'
+                              ? 'Trying again'
+                              : 'No route for this pair'}
             </Button>
           )}
         </div>
@@ -562,9 +707,18 @@ export const SwapCard: React.FC<SwapCardProps> = ({
         <SwapReviewModal
           isOpen
           quote={reviewQuote}
-          networkFeeText={fee.formattedUSD}
+          networkFeeText={uniswapFee.formattedUSD}
           onClose={() => setReviewQuote(null)}
           onSwapCompleted={(hash: string) => handleSwapCompleted(reviewQuote, hash)}
+        />
+      )}
+      {relayReview && (
+        <RelaySwapReview
+          quote={relayReview}
+          networkFeeText={relayFeeText}
+          onClose={() => setRelayReview(null)}
+          onSent={() => handleRelaySent(relayReview)}
+          onError={setRelayError}
         />
       )}
       <WalletModal isOpen={isWalletModalOpen} onClose={() => setIsWalletModalOpen(false)} />

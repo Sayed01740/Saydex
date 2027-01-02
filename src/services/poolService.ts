@@ -2,9 +2,10 @@ import { FeeTier, LiquidityPool, Token } from '../types';
 import { getUniswapV3Deployment } from '../config/uniswapV3Contracts';
 import { LISTED_TOKENS } from '../data/tokens';
 import { getChainById } from '../config/chains';
-import { addressAt, addressWord, formatUnits, isZeroAddress, multicall, sameAddress, word, wordAt } from '../utils/evm';
+import { addressAt, addressWord, formatUnits, isAddress, isZeroAddress, multicall, sameAddress, word, wordAt } from '../utils/evm';
 import { priceFromSqrt } from '../utils/v3Math';
 import { livePriceService } from './livePriceService';
+import { tokenByAddress } from './liquidityService';
 
 /** GeckoTerminal's name for each network. It only supplies 24 hour volume. */
 const GECKOTERMINAL_NETWORKS: Record<number, string> = {
@@ -18,19 +19,108 @@ const GECKOTERMINAL_NETWORKS: Record<number, string> = {
   42220: 'celo',
   130: 'unichain',
   480: 'world-chain',
+  57073: 'ink',
+  5042: 'arc',
 };
 
-const FEE_TIERS: FeeTier[] = [100, 500, 3000, 10000];
+export const FEE_TIERS: FeeTier[] = [100, 500, 3000, 10000];
 const CACHE_MS = 60_000;
 /** Below this a pool is too small to be useful, so it is left out on real networks. */
 const MIN_TVL_USD = 1_000;
 const MAX_POOLS = 30;
+
+const SAVED_KEY = 'saydex_saved_pools_v1';
+const MAX_SAVED = 50;
+
+interface PoolRef {
+  token0: Token;
+  token1: Token;
+  fee: FeeTier;
+  address: string;
+}
 
 const inBatches = <T,>(items: T[], size: number) =>
   Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
 
 class PoolService {
   private cache: Map<number, { data: LiquidityPool[]; at: number }> = new Map();
+  private tiers: Map<number, FeeTier[]> = new Map();
+
+  /** The fees this network's factory really accepts. Some never switched on 0.01%, and a pool with it would fail. */
+  async feeTiers(chainId: number): Promise<FeeTier[]> {
+    const known = this.tiers.get(chainId);
+    if (known) return known;
+    const deployment = getUniswapV3Deployment(chainId);
+    if (!deployment) return [];
+    const spacing = await multicall(chainId, FEE_TIERS.map((fee) => ({ to: deployment.factory, data: `0x22afcccb${word(fee)}` })));
+    const open = FEE_TIERS.filter((_, i) => spacing[i] && wordAt(spacing[i]!, 0) !== 0n);
+    if (!open.length) throw new Error('The network did not answer.');
+    this.tiers.set(chainId, open);
+    return open;
+  }
+
+  private savedPools(): { chainId: number; address: string }[] {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '[]');
+      return Array.isArray(saved) ? saved.filter((p) => isAddress(p?.address) && typeof p.chainId === 'number') : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /** Keeps a pool in this browser's list, so that a new and still small one does not disappear. */
+  savePool(chainId: number, address: string) {
+    const others = this.savedPools().filter((p) => p.chainId !== chainId || !sameAddress(p.address, address));
+    try {
+      localStorage.setItem(SAVED_KEY, JSON.stringify([{ chainId, address }, ...others].slice(0, MAX_SAVED)));
+    } catch {
+      // Private windows can refuse storage. The pool itself is on the network either way.
+    }
+    this.cache.delete(chainId);
+  }
+
+  /** Tokens, fee and address of pools, checked with the factory so that a copied contract is not taken for a pool. */
+  private async identify(chainId: number, addresses: string[]): Promise<PoolRef[]> {
+    const deployment = getUniswapV3Deployment(chainId);
+    if (!deployment || !addresses.length) return [];
+    const raw = await multicall(chainId, addresses.flatMap((to) => ['0x0dfe1681', '0xd21220a7', '0xddca3f43'].map((data) => ({ to, data }))));
+    const claimed = addresses.flatMap((address, i) => {
+      const [a, b, fee] = raw.slice(i * 3, i * 3 + 3);
+      if (![a, b, fee].every((r) => r?.length === 66)) return [];
+      return [{ address, a: addressAt(a!, 0), b: addressAt(b!, 0), fee: Number(wordAt(fee!, 0)) as FeeTier }];
+    }).filter((p) => FEE_TIERS.includes(p.fee));
+    const official = await multicall(
+      chainId,
+      claimed.map((p) => ({ to: deployment.factory, data: `0x1698ee82${addressWord(p.a)}${addressWord(p.b)}${word(p.fee)}` }))
+    );
+    const refs = await Promise.all(
+      claimed
+        .filter((p, i) => official[i] && sameAddress(addressAt(official[i]!, 0), p.address))
+        .map(async (p): Promise<PoolRef | null> => {
+          const [token0, token1] = await Promise.all([tokenByAddress(chainId, p.a), tokenByAddress(chainId, p.b)]);
+          return token0 && token1 ? { address: p.address, fee: p.fee, token0, token1 } : null;
+        })
+    );
+    return refs.filter((p): p is PoolRef => p !== null);
+  }
+
+  /** The pool at an address, or every pool of the token at that address with this network's main tokens. */
+  async findByAddress(chainId: number, address: string): Promise<LiquidityPool[]> {
+    const deployment = getUniswapV3Deployment(chainId);
+    if (!deployment || !isAddress(address)) return [];
+    const exact = await this.identify(chainId, [address]);
+    if (exact.length) return this.readPools(chainId, exact, true);
+
+    const dollars = LISTED_TOKENS.filter((t) => t.chainId === chainId && ['USDC', 'USDT', 'USDT0'].includes(t.symbol)).map((t) => t.address);
+    const bases = [...new Set([deployment.wethAddress, deployment.defaultStablecoinAddress, ...dollars].map((a) => a.toLowerCase()))]
+      .filter((a) => !isZeroAddress(a) && !sameAddress(a, address));
+    const found = await multicall(
+      chainId,
+      bases.flatMap((base) => FEE_TIERS.map((fee) => ({ to: deployment.factory, data: `0x1698ee82${addressWord(address)}${addressWord(base)}${word(fee)}` })))
+    );
+    const pools = found.flatMap((r) => (r && wordAt(r, 0) !== 0n ? [addressAt(r, 0)] : []));
+    return this.readPools(chainId, await this.identify(chainId, pools), true);
+  }
 
   /** Uniswap V3 pools between the listed tokens, read from the network. Throws when it cannot be read. */
   async getPools(chainId: number, fresh = false): Promise<LiquidityPool[]> {
@@ -86,6 +176,24 @@ class PoolService {
       .map((c, i) => ({ ...c, address: found[i] ? addressAt(found[i]!, 0) : '' }))
       .filter((c) => c.address && !isZeroAddress(c.address));
 
+    const savedHere = this.savedPools().filter((p) => p.chainId === chainId).map((p) => p.address);
+    const isSaved = (address: string) => savedHere.some((a) => sameAddress(a, address));
+    const [listed, saved] = await Promise.all([
+      this.readPools(chainId, existing.filter((p) => !isSaved(p.address)), false),
+      // A problem with one saved pool must not hide all the others.
+      this.identify(chainId, savedHere).then((refs) => this.readPools(chainId, refs, true)).catch(() => [] as LiquidityPool[]),
+    ]);
+    const data = [...saved.map((p) => ({ ...p, saved: true })), ...listed];
+    this.cache.set(chainId, { data, at: Date.now() });
+    return data;
+  }
+
+  /** Price, size and volume of known pools. `keepAll` also returns pools that are tiny or cannot trade right now. */
+  private async readPools(chainId: number, existing: PoolRef[], keepAll: boolean): Promise<LiquidityPool[]> {
+    const deployment = getUniswapV3Deployment(chainId);
+    if (!deployment || !existing.length) return [];
+    if (keepAll) await livePriceService.fetchPrices(existing.flatMap((p) => [p.token0, p.token1])).catch(() => null);
+
     const state = (
       await Promise.all(
         inBatches(existing, 100).map((batch) =>
@@ -111,7 +219,7 @@ class PoolService {
         const [slot, active, held0, held1] = state.slice(i * 4, i * 4 + 4);
         const sqrtPrice = slot ? wordAt(slot, 0) : 0n;
         // Without liquidity at today's price the pool cannot trade, and its price means nothing.
-        if (!sqrtPrice || !active || wordAt(active, 0) === 0n || !held0 || !held1) return [];
+        if (!sqrtPrice || !active || !held0 || !held1 || (!keepAll && wordAt(active, 0) === 0n)) return [];
         const price = priceFromSqrt(sqrtPrice, p.token0.decimals, p.token1.decimals);
         const amount0 = Number(formatUnits(wordAt(held0, 0), p.token0.decimals));
         const amount1 = Number(formatUnits(wordAt(held1, 0), p.token1.decimals));
@@ -138,18 +246,16 @@ class PoolService {
           },
         ];
       })
-      .filter((p) => testnet || p.tvlUSD === 0 || p.tvlUSD >= MIN_TVL_USD)
+      .filter((p) => keepAll || testnet || p.tvlUSD === 0 || p.tvlUSD >= MIN_TVL_USD)
       .sort((a, b) => b.tvlUSD - a.tvlUSD)
-      .slice(0, MAX_POOLS);
+      .slice(0, keepAll ? MAX_SAVED : MAX_POOLS);
 
     const volumes = await this.volumes(chainId, pools.map((p) => p.id));
-    const data = pools.map((p) => {
+    return pools.map((p) => {
       const volume24hUSD = volumes.get(p.id.toLowerCase()) || 0;
       const fees24hUSD = (volume24hUSD * p.feeTier) / 1_000_000;
       return { ...p, volume24hUSD, fees24hUSD, apr: p.tvlUSD > 0 ? (fees24hUSD * 365 * 100) / p.tvlUSD : 0 };
     });
-    this.cache.set(chainId, { data, at: Date.now() });
-    return data;
   }
 
   /** Missing entries mean "unknown", and the page then shows a dash. */

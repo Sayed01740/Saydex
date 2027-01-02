@@ -1,12 +1,12 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertTriangle, ArrowDown, CheckCircle2, ChevronDown, ExternalLink, Fuel, Loader2, RotateCcw, UserPlus, X, XCircle } from 'lucide-react';
 import { useWallet } from '../../context/WalletContext';
-import { useProtocol } from '../../context/ProtocolContext';
 import { Token } from '../../types';
 import { takeBridgeTarget } from '../../utils/tradeTab';
 import { SAYDEX_ROUTERS } from '../../config/saydexRouter';
 import { throughSaydexRouter } from '../../services/saydexRouter';
+import { useRelayTrades } from '../../hooks/useRelayTrades';
 import { ChainIcon } from '../common/ChainIcon';
 import { TokenIcon } from '../common/TokenIcon';
 import { Button } from '../common/Button';
@@ -32,15 +32,11 @@ import {
 } from '../../services/relayService';
 import {
   dismissTrade,
-  getTrades,
   isSettled,
   needsWallet,
   PriceMovedError,
   RelayTrade,
-  resumeTrades,
-  setTradeSettledHandler,
   startTrade,
-  subscribeTrades,
   TradeStage,
 } from '../../services/relayTrades';
 
@@ -81,8 +77,7 @@ const sameAddress = (a?: string | null, b?: string | null) => !!a && !!b && a.to
 const isSameToken = (a: RelayToken, b: RelayToken) => a.chainId === b.chainId && sameAddress(a.address, b.address);
 
 export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth, swap }) => {
-  const { isConnected, isReadOnly, isRealExtensionConnected, selectedChain, address, formatAddress, getWalletProvider, refreshBalances } = useWallet();
-  const { addTransaction } = useProtocol();
+  const { isConnected, isReadOnly, isRealExtensionConnected, selectedChain, address, formatAddress, getWalletProvider } = useWallet();
   const canSign = isConnected && isRealExtensionConnected && !isReadOnly && !!address;
 
   const [chains, setChains] = useState<RelayChain[] | null>(null);
@@ -108,8 +103,7 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth, swap }) => {
   const [checkedAddress, setCheckedAddress] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
 
-  const trades = useSyncExternalStore(subscribeTrades, getTrades);
-  const busy = trades.some(needsWallet);
+  const { trades, busy } = useRelayTrades();
 
   // ---- networks and default tokens
   const loadChains = useCallback(() => {
@@ -238,32 +232,6 @@ export const BridgeCard: React.FC<BridgeCardProps> = ({ onOpenAuth, swap }) => {
   const out = current?.details.currencyOut;
   const impact = current?.details.totalImpact?.percent ? Number(current.details.totalImpact.percent) : 0;
   const highImpact = impact <= -5;
-
-  // ---- history
-  useEffect(() => {
-    setTradeSettledHandler((trade, chain) => {
-      const ok = trade.stage === 'success';
-      addTransaction({
-        hash: trade.hash || trade.destinationHash || trade.requestId || '',
-        type: trade.originChainId === trade.destinationChainId ? 'swap' : 'bridge',
-        title: ok
-          ? `Received ${trade.out.amount} ${trade.out.symbol}`
-          : trade.stage === 'refunded'
-            ? `Refunded ${trade.in.symbol}`
-            : `Transfer of ${trade.in.symbol} failed`,
-        description: `${trade.in.amount} ${trade.in.symbol} to ${trade.out.symbol} through Relay`,
-        status: ok ? 'confirmed' : 'failed',
-        tokenIn: trade.in,
-        tokenOut: trade.out,
-        explorerUrl: trade.hash && chain?.explorerUrl ? `${chain.explorerUrl}/tx/${trade.hash}` : `https://relay.link/transaction/${trade.requestId}`,
-        gasCostUSD: 0,
-        chainId: trade.originChainId,
-        userAddress: trade.user,
-      });
-      void refreshBalances(true);
-    });
-    resumeTrades();
-  });
 
   // ---- actions
   const flip = () => {
@@ -726,7 +694,7 @@ const STAGE_TEXT: Record<TradeStage, string> = {
   failed: 'Failed',
 };
 
-const TradeProgress: React.FC<{ trade: RelayTrade; chains: RelayChain[] }> = ({ trade, chains }) => {
+export const TradeProgress: React.FC<{ trade: RelayTrade; chains: RelayChain[] }> = ({ trade, chains }) => {
   const origin = chains.find((c) => c.id === trade.originChainId);
   const destination = chains.find((c) => c.id === trade.destinationChainId);
   const settled = isSettled(trade);
