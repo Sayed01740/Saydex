@@ -15,6 +15,7 @@ import { LimitOrdersManager } from './LimitOrdersManager';
 import { LimitOrder, limitOrdersService } from '../../services/limitOrdersService';
 import { audioFeedback } from '../../utils/audioFeedback';
 import { useExactBalance } from '../../hooks/useExactBalance';
+import { ROUTE_NAME } from '../../config/brand';
 import { useNetworkFee } from '../../hooks/useNetworkFee';
 import { RelaySwapQuote, useRelaySwapQuote } from '../../hooks/useRelaySwapQuote';
 import { useRelayTrades } from '../../hooks/useRelayTrades';
@@ -579,13 +580,13 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                             ]
                           : []),
                         ['Network fee', `about ${feeText}`],
-                        ['Through', quote.kind === 'swap' ? `Uniswap V3, ${quote.route.fees.length === 1 ? '1 pool' : `${quote.route.fees.length} pools`}` : 'Wrapped coin contract, 1 to 1'],
+                        ['Route', quote.kind === 'swap' ? `${ROUTE_NAME}, ${quote.route.fees.length === 1 ? '1 pool' : `${quote.route.fees.length} pools`}` : 'Wrapped coin contract, 1 to 1'],
                       ]
                     : [
                         ['Cost with all fees', relayLoss === null ? 'Unknown' : relayLoss < 0.01 ? 'Under 0.01%' : `${relayLoss.toFixed(2)}%`],
                         ['Slippage limit', `${settings.slippageTolerance}%`],
                         ['Network fee', `about ${feeText}`],
-                        ['Through', 'Relay'],
+                        ['Route', 'Relay'],
                       ]
                   ).map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between gap-3">
@@ -598,7 +599,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                       <span className="block text-[var(--text-tertiary)]">{outPrice > 0 ? 'You keep, after the network fee' : 'You receive, before the network fee'}</span>
                       {(
                         [
-                          ['uniswap', 'Uniswap V3', offers.uniswapNet, !current],
+                          ['uniswap', ROUTE_NAME, offers.uniswapNet, !current],
                           ['relay', 'Relay', offers.relayNet, isRelayLoading],
                         ] as [string, string, number | null, boolean][]
                       ).map(([id, name, net, loading]) => (

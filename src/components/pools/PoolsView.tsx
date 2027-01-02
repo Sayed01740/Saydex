@@ -102,7 +102,7 @@ export const PoolsView: React.FC = () => {
         }
       />
 
-      {/* Uniswap-Style Sub-Navigation Tabs */}
+      {/* Pools or your positions */}
       <div className="flex items-center gap-1.5 p-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-app)] w-fit">
         <button
           onClick={() => setActiveSubTab('pools')}

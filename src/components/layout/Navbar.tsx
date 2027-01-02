@@ -26,7 +26,6 @@ import {
   Menu,
   X,
   Eye,
-  Fingerprint,
   Search,
   Loader2,
 } from 'lucide-react';
@@ -316,8 +315,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                 <span className="max-sm:hidden shrink-0">
                 {authMode === 'watch' ? (
                   <Eye className="w-3.5 h-3.5 text-[var(--info)] shrink-0" />
-                ) : authMode === 'passkey' ? (
-                  <Fingerprint className="w-3.5 h-3.5 text-[var(--primary)] shrink-0" />
                 ) : (
                   <WalletIcon type={walletProvider || 'injected'} size="sm" className="rounded-md" />
                 )}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ALL_CHAINS, ink, swapsThroughRelay } from '../../config/chains';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
+import { poolContractsName } from '../../config/brand';
 import { ROUTER_TARGETS, SAYDEX_ROUTERS } from '../../config/saydexRouter';
 import { SUPPORT_EMAIL, X_HANDLE, X_URL } from '../../config/links';
 import { ActiveView } from '../../context/ProtocolContext';
@@ -16,7 +17,7 @@ export interface DocPage {
   body: React.ReactNode;
 }
 
-const swapsBy = (id: number) => (swapsThroughRelay(id) ? 'Relay' : getUniswapV3Deployment(id) ? 'Uniswap V3' : 'Not available');
+const swapsBy = (id: number) => (swapsThroughRelay(id) ? 'Relay' : getUniswapV3Deployment(id) ? poolContractsName(id) : 'Not available');
 
 const networkRows = (testnet: boolean) =>
   ALL_CHAINS.filter((c) => !!c.testnet === testnet).map((c) => [
@@ -30,7 +31,7 @@ const networkRows = (testnet: boolean) =>
 
 const inkRouter = SAYDEX_ROUTERS[ink.id];
 
-const UniswapAddresses: React.FC = () => {
+const PoolAddresses: React.FC = () => {
   const [id, setId] = React.useState(1);
   const chain = ALL_CHAINS.find((c) => c.id === id)!;
   const d = getUniswapV3Deployment(id)!;
@@ -130,10 +131,10 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
           <>
             <P>Choose the network at the top of the page. If your wallet does not know it yet, Saydex asks the wallet to add it.</P>
             <H>Main networks</H>
-            <Table head={['Network', 'Chain ID', 'Fee coin', 'Swaps', 'Pools', 'Explorer']} rows={networkRows(false)} />
+            <Table head={['Network', 'Chain ID', 'Fee coin', 'Swap contracts', 'Pools', 'Explorer']} rows={networkRows(false)} />
             <H>Test networks</H>
             <P>Tokens on these networks have no value. Pools are small, so prices can be far from the market.</P>
-            <Table head={['Network', 'Chain ID', 'Fee coin', 'Swaps', 'Pools', 'Explorer']} rows={networkRows(true)} />
+            <Table head={['Network', 'Chain ID', 'Fee coin', 'Swap contracts', 'Pools', 'Explorer']} rows={networkRows(true)} />
             <H>Networks for the bridge</H>
             <P>
               The <Doc to="bridge">bridge</Doc> has a longer list than this page, because it covers the networks Relay supports. You see the current list when you choose a token there.
@@ -156,10 +157,10 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             <P>A swap trades one token for another on one network. To end up on a different network, use the <Doc to="bridge">bridge</Doc>.</P>
             <H>How the price is found</H>
             <P>
-              Saydex asks Uniswap V3 what each of its pools for your pair would pay, and also tries routes with one token in between. It keeps the one that pays the most. A trade is not split over several Uniswap routes.
+              <B>Saydex Route</B> is our own price search. It asks each pool for your pair what it would pay, and also tries routes with one token in between. It takes the one that pays the most. The pools it trades in are listed under <Doc to="contracts">Contracts</Doc>. A trade is not split over several routes.
             </P>
             <P>
-              On the main networks Saydex also asks Relay for a price and compares the two after the network fee. Relay is chosen when it leaves you with at least 0.05% more. Open the details under the price to see both. If Relay does not answer or does not serve the network, the swap uses Uniswap V3.
+              On the main networks Saydex also asks Relay for a price and compares it with Saydex Route after the network fee. Relay is chosen when it leaves you with at least 0.05% more. Open the details under the price to see both. If Relay does not answer or does not serve the network, the swap uses Saydex Route.
             </P>
             <P>On Ink the price comes from Relay alone, because the Uniswap V3 pools there are very small. See <Doc to="ink">Saydex on Ink</Doc>.</P>
             <P>Only these sources are compared, so another app may sometimes find a better price.</P>
@@ -325,11 +326,11 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
       {
         id: 'pools',
         title: 'Pools',
-        summary: 'Provide liquidity to Uniswap V3 and earn trading fees.',
+        summary: 'Provide liquidity and earn trading fees.',
         open: { label: 'Open pools', view: 'pools' },
         body: (
           <>
-            <P>A pool holds two tokens that others trade against. If you add tokens, you earn a share of the fees. These are Uniswap V3's own pools. Saydex has no pools of its own on the main networks.</P>
+            <P>A pool holds two tokens that others trade against. If you add tokens, you earn a share of the fees. On the main networks these pools are Uniswap V3 contracts, so your deposit also earns from trades made in other apps. Saydex Pools, our own, run on GIWA Sepolia, a test network.</P>
             <H>Add liquidity</H>
             <Steps
               items={[
@@ -416,9 +417,9 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
                 <Address name="SaydexRouter" note="Passes swaps on Ink and bridges out of Ink to Relay." address={inkRouter} explorer={ink.blockExplorerUrl} />
               </div>
             )}
-            <H>Uniswap V3</H>
-            <P>Addresses differ from network to network, so choose yours. On GIWA Sepolia, a test network, these are our own copies of Uniswap's contracts.</P>
-            <UniswapAddresses />
+            <H>Pools and swaps</H>
+            <P>Addresses differ from network to network, so choose yours. These are Uniswap V3 contracts, except on GIWA Sepolia, a test network. There they are Saydex Pools, which we deployed ourselves from the same open source code.</P>
+            <PoolAddresses />
             <H>Relay on Ink</H>
             <P>
               The three contracts SaydexRouter may call. For other networks see <Ext href="https://docs.relay.link">Relay's documentation</Ext>.
@@ -444,7 +445,8 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
               rows={[
                 ['Saydex website', 'Reads prices and balances, prepares and tests transactions'],
                 ['Your wallet', 'Holds your keys and signs. Nothing moves without it'],
-                ['Uniswap V3', 'Carries out swaps and holds the pools'],
+                ['Saydex Route', 'Our price search. It compares the pools and picks the best path'],
+                ['Pool contracts', 'Carry out swaps and hold the pools. Uniswap V3 on the main networks'],
                 ['Relay', 'Carries out bridge transfers, swaps on Ink, and other swaps when its price is better'],
                 ['SaydexRouter', 'Passes trades that start on Ink on to Relay'],
               ]}
@@ -487,6 +489,17 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
                 <><B>Bots.</B> Transactions are public before they are confirmed, so a bot can trade around yours. Low slippage leaves it less to take.</>,
                 <><B>Other services.</B> Uniswap, Relay, the networks and your wallet can have faults that Saydex cannot fix.</>,
                 <><B>Mistakes.</B> A transfer to a wrong address cannot be undone.</>,
+              ]}
+            />
+            <H>Quantum computers</H>
+            <P>No quantum computer today is known to break wallet keys, but a large enough one could. This is where things stand.</P>
+            <List
+              items={[
+                <><B>Your connection to Saydex.</B> It uses post-quantum encryption when your browser supports it, so traffic recorded today cannot be opened later. Keep your browser up to date.</>,
+                <><B>Our router.</B> SaydexRouter has no owner and no admin key, so there is no such key to break.</>,
+                <><B>Your wallet.</B> Ethereum and similar networks still sign with ECDSA, which is not quantum-safe. No website can change that. Ethereum is working on new signatures.</>,
+                <><B>What you can do.</B> An address shows its public key after its first transaction. Keep long-term savings in an address that has never sent or signed anything, and follow your wallet maker for upgrades.</>,
+                <><B>Scams.</B> Nobody needs your seed phrase to make your wallet "quantum-safe". Anyone who asks for it is stealing.</>,
               ]}
             />
             <H>Avoid fake sites</H>

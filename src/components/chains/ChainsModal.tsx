@@ -559,7 +559,7 @@ export const ChainsModal: React.FC<ChainsModalProps> = ({ isOpen, onClose }) => 
           </div>
         </div>
       ) : (
-        /* Custom Chain Creation Form (Uniswap & Viem Standard) */
+        /* Custom Chain Creation Form */
         <form onSubmit={handleAddCustomChain} className="space-y-4">
           {/* Quick Presets Bar */}
           <div className="p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-2">

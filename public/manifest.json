@@ -1,7 +1,7 @@
 {
   "name": "Saydex Protocol",
   "short_name": "Saydex",
-  "description": "Next-generation decentralized exchange, concentrated liquidity routing, and DeFi terminal.",
+  "description": "Swap, bridge and send from your own wallet. Saydex never holds your funds.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#040404",

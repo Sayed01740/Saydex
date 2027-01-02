@@ -147,11 +147,6 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
     },
     ...otherWallets.map((w) => ({ ...w, color: '', isDetected: true })),
     {
-      id: 'walletconnect',
-      name: 'WalletConnect',
-      color: '#3B99FC',
-    },
-    {
       id: 'ledger',
       name: 'Ledger',
       color: '#22c55e',
@@ -270,7 +265,7 @@ export const WalletModal: React.FC<WalletModalProps> = ({ isOpen, onClose }) => 
                       {profileAlias || ensName || formatAddress(address, 6)}
                     </span>
                     <span className="px-2 py-0.5 text-[11px] font-medium rounded-full bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/20 uppercase tracking-wider">
-                      {authMode === 'watch' ? 'Watch Mode' : authMode === 'passkey' ? 'Passkey' : getProviderName(walletProvider)}
+                      {authMode === 'watch' ? 'Watch Mode' : getProviderName(walletProvider)}
                     </span>
                     {isVerifiedSession && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/25">

@@ -43,7 +43,7 @@ export const PositionsView: React.FC<{ onNewPosition: () => void }> = ({ onNewPo
   if (!isConnected) {
     return (
       <>
-        <EmptyState icon={<Wallet className="w-7 h-7" />} title="Connect a wallet" text={`Your Uniswap V3 positions on ${selectedChain.name} appear here.`}>
+        <EmptyState icon={<Wallet className="w-7 h-7" />} title="Connect a wallet" text={`Your positions on ${selectedChain.name} appear here.`}>
           <Button variant="primary" size="md" onClick={() => setIsWalletOpen(true)}>Connect Wallet</Button>
         </EmptyState>
         <WalletModal isOpen={isWalletOpen} onClose={() => setIsWalletOpen(false)} />

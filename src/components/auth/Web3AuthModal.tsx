@@ -2,29 +2,22 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ShieldCheck,
-  Fingerprint,
   Eye,
-  Sparkles,
   ExternalLink,
   AlertCircle,
   CheckCircle2,
   ArrowRight,
   Wallet,
-  UserPlus,
-  KeyRound,
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { WalletIcon } from '../wallet/WalletIcon';
 import { useWallet, WalletProviderType } from '../../context/WalletContext';
 import { useOtherWallets } from '../../utils/walletDiscovery';
-import { getAllChains } from '../../config/chains';
-import { ChainIcon } from '../common/ChainIcon';
 
 interface Web3AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
-  initialTab?: 'signin' | 'signup';
 }
 
 const WALLET_OPTIONS: {
@@ -37,36 +30,27 @@ const WALLET_OPTIONS: {
   { id: 'rabby', name: 'Rabby Wallet', tag: 'DeFi Pro', downloadUrl: 'https://rabby.io/' },
   { id: 'coinbase', name: 'Coinbase Wallet', downloadUrl: 'https://www.coinbase.com/wallet' },
   { id: 'phantom', name: 'Phantom', downloadUrl: 'https://phantom.app/' },
-  { id: 'walletconnect', name: 'WalletConnect', tag: 'Mobile', downloadUrl: 'https://walletconnect.com/' },
 ];
 
 export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
   isOpen,
   onClose,
-  initialTab = 'signin',
 }) => {
   const {
     connectWallet,
     connectWatchAddress,
-    connectPasskeyPreview,
     isConnecting,
     detectedExtensions,
-    selectedChain,
-    switchChain,
   } = useWallet();
 
-  const [tab, setTab] = useState<'signin' | 'signup'>(initialTab);
   const [showWatchInput, setShowWatchInput] = useState(false);
   const [watchInput, setWatchInput] = useState('');
-  const [aliasInput, setAliasInput] = useState('');
   const [errorMsg, setErrorMsg] = useState<{ message: string; downloadUrl?: string; walletName?: string } | null>(null);
   const [isLoadingWatch, setIsLoadingWatch] = useState(false);
 
   const otherWallets = useOtherWallets();
   // Wallets that are really in this browser come first.
   const walletRows = [...otherWallets.map((w) => ({ ...w, tag: undefined, downloadUrl: undefined })), ...WALLET_OPTIONS];
-
-  const chains = getAllChains().slice(0, 6);
 
   const handleWalletConnect = async (provider: WalletProviderType, name: string, downloadUrl?: string) => {
     setErrorMsg(null);
@@ -101,12 +85,6 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
     }
   };
 
-  const handlePasskeyConnect = () => {
-    setErrorMsg(null);
-    connectPasskeyPreview(aliasInput || 'Saydex Trader');
-    onClose();
-  };
-
   return (
     <Modal
       isOpen={isOpen}
@@ -117,44 +95,12 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
           <div className="w-7 h-7 rounded-lg bg-[var(--primary-subtle)] border border-[var(--primary)]/30 flex items-center justify-center text-[var(--primary)]">
             <ShieldCheck className="w-4 h-4" />
           </div>
-          <span>Saydex Web3 Access</span>
+          <span>Connect to Saydex</span>
         </div>
       }
-      subtitle="Self-custodial sign-in, passkey preview, or read-only portfolio watch"
+      subtitle="Use your own wallet, or look at any address without signing"
     >
       <div className="space-y-4">
-        {/* Animated Segmented Tabs */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)]">
-          {(['signin', 'signup'] as const).map((item) => {
-            const active = tab === item;
-            return (
-              <button
-                key={item}
-                type="button"
-                onClick={() => {
-                  setTab(item);
-                  setErrorMsg(null);
-                }}
-                className={`tap relative py-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-                  active ? 'text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="auth-modal-tab-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-lg bg-[var(--bg-surface-elevated)] border border-[var(--border-strong)] shadow-xs"
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  {item === 'signin' ? <KeyRound className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
-                  {item === 'signin' ? 'Sign In' : 'Create Account'}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
         {/* Inline Error / Install Alert */}
         <AnimatePresence>
           {errorMsg && (
@@ -182,16 +128,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
           )}
         </AnimatePresence>
 
-        <AnimatePresence mode="wait">
-          {tab === 'signin' ? (
-            <motion.div
-              key="signin-tab"
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-3"
-            >
+        <div className="space-y-3">
               {/* Wallet Extension List */}
               <div className="space-y-2">
                 {walletRows.map((w) => {
@@ -249,30 +186,19 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                 </div>
                 <div className="relative flex justify-center">
                   <span className="px-2.5 bg-[var(--bg-surface)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-tertiary)]">
-                    Or Quick Access
+                    Or only look
                   </span>
                 </div>
               </div>
 
-              {/* Passkey Preview + Watch Address */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handlePasskeyConnect}
-                  className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[var(--primary-subtle)] hover:bg-[var(--primary)]/20 border border-[var(--primary)]/30 text-xs font-semibold text-[var(--primary)] transition cursor-pointer spring-tactile"
-                >
-                  <Fingerprint className="w-4 h-4" />
-                  Passkey Preview
-                </button>
-                <button
+              <button
                   type="button"
                   onClick={() => setShowWatchInput((v) => !v)}
-                  className="flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer spring-tactile"
+                  className="w-full flex items-center justify-center gap-2 p-2.5 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-app)] text-xs font-semibold text-[var(--text-primary)] transition cursor-pointer spring-tactile"
                 >
                   <Eye className="w-4 h-4 text-[var(--info)]" />
                   Watch Address
                 </button>
-              </div>
 
               <AnimatePresence>
                 {showWatchInput && (
@@ -298,71 +224,10 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                   </motion.form>
                 )}
               </AnimatePresence>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="signup-tab"
-              initial={{ opacity: 0, x: 8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -8 }}
-              transition={{ duration: 0.15 }}
-              className="space-y-4"
-            >
-              <div className="p-3.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-app)] space-y-3">
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                    Profile Alias (Saved Locally)
-                  </label>
-                  <input
-                    type="text"
-                    value={aliasInput}
-                    onChange={(e) => setAliasInput(e.target.value)}
-                    placeholder="e.g. sayed.eth or Desk Alpha"
-                    className="w-full px-3 py-2 rounded-xl bg-[var(--bg-input)] border border-[var(--border-app)] focus:border-[var(--primary)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                    Default Network
-                  </label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {chains.map((chain) => {
-                      const active = selectedChain.id === chain.id;
-                      return (
-                        <button
-                          key={chain.id}
-                          type="button"
-                          onClick={() => switchChain(chain.id)}
-                          className={`tap flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium border transition cursor-pointer ${
-                            active
-                              ? 'bg-[var(--primary-subtle)] border-[var(--primary)]/50 text-[var(--primary)]'
-                              : 'bg-[var(--bg-surface)] border-[var(--border-app)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                          }`}
-                        >
-                          <ChainIcon chain={chain} size="sm" />
-                          <span className="truncate">{chain.shortName}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <Button
-                  type="button"
-                  fullWidth
-                  onClick={handlePasskeyConnect}
-                  className="mt-1"
-                >
-                  <Sparkles className="w-4 h-4 mr-1.5" />
-                  Create Local Passkey Session
-                </Button>
-              </div>
-
               <div className="p-3 rounded-xl bg-[var(--bg-subtle)]/60 border border-[var(--border-subtle)] space-y-2">
                 <div className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5">
                   <Wallet className="w-3.5 h-3.5 text-[var(--primary)]" />
-                  New to Web3? Get a Self-Custody Wallet
+                  No wallet yet? Get one here
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {WALLET_OPTIONS.slice(0, 3).map((w) => (
@@ -378,9 +243,7 @@ export const Web3AuthModal: React.FC<Web3AuthModalProps> = ({
                   ))}
                 </div>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        </div>
       </div>
     </Modal>
   );

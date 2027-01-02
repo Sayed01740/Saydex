@@ -21,7 +21,6 @@ import {
   ArrowLeftRight,
   Send,
   Eye,
-  Fingerprint,
 } from 'lucide-react';
 import { ALL_CHAINS } from '../../config/chains';
 import { WalletModal, Web3AuthModal } from '../common/lazyModals';
@@ -174,11 +173,6 @@ export const PortfolioView: React.FC = () => {
                 <Eye className="w-3 h-3" /> Watch Mode
               </span>
             )}
-            {isConnected && authMode === 'passkey' && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--primary-subtle)] text-[var(--primary)] border border-[var(--primary)]/30">
-                <Fingerprint className="w-3 h-3" /> {profileAlias || 'Passkey'}
-              </span>
-            )}
             {isConnected && isVerifiedSession && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--success-subtle)] text-[var(--success)] border border-[var(--success)]/30">
                 <ShieldCheck className="w-3 h-3" /> Verified
@@ -237,7 +231,7 @@ export const PortfolioView: React.FC = () => {
         </div>
       )}
 
-      {/* Disconnected State (Uniswap-style) */}
+      {/* Disconnected State */}
       {!isConnected ? (
         <div className="space-y-6">
           <div className="glow-card p-8 sm:p-12 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-app)] shadow-sm text-center flex flex-col items-center justify-center space-y-5">
@@ -286,7 +280,7 @@ export const PortfolioView: React.FC = () => {
                 Every network in one place
               </h3>
               <p className="text-xs text-[var(--text-tertiary)] leading-relaxed">
-                Aggregates your holdings across Ethereum, Arbitrum, Optimism, Polygon, and Base in a single unified terminal.
+                See your holdings on Ethereum, Arbitrum, Optimism, Polygon and Base together.
               </p>
             </div>
 
@@ -295,10 +289,10 @@ export const PortfolioView: React.FC = () => {
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                Non-Custodial & Private
+                You stay in control
               </h3>
               <p className="text-xs text-[var(--text-tertiary)] leading-relaxed">
-                Disconnect anytime with EIP-2255 permission revocation. Zero persistent tracking or server-side wallet custody.
+                Disconnect whenever you like. Saydex has no account for you and never holds your funds.
               </p>
             </div>
           </div>

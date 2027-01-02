@@ -28,7 +28,6 @@ export const ChainsModal = lazyModal(() => import('../chains/ChainsModal').then(
 export const SwapSettingsModal = lazyModal(() => import('../swap/SwapSettingsModal').then((m) => m.SwapSettingsModal));
 export const SwapReviewModal = lazyModal(() => import('../swap/SwapReviewModal').then((m) => m.SwapReviewModal));
 export const TokenSelectorModal = lazyModal(() => import('../swap/TokenSelectorModal').then((m) => m.TokenSelectorModal));
-export const FiatOnRampModal = lazyModal(() => import('./FiatOnRampModal').then((m) => m.FiatOnRampModal));
 export const CommandPaletteModal = lazyModal(() => import('./CommandPaletteModal').then((m) => m.CommandPaletteModal));
 
 /** Fetch the dialogs people open most once the page has settled. */

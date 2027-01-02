@@ -4,6 +4,7 @@ import { FeeTier, LiquidityPool, Token } from '../../types';
 import { useWallet } from '../../context/WalletContext';
 import { useProtocol } from '../../context/ProtocolContext';
 import { useExactBalance } from '../../hooks/useExactBalance';
+import { poolContractsName } from '../../config/brand';
 import { useNetworkFee } from '../../hooks/useNetworkFee';
 import { PoolState, liquidityService } from '../../services/liquidityService';
 import { FEE_TIERS, poolService } from '../../services/poolService';
@@ -351,7 +352,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
 
   const busyText: Partial<Record<Stage, string>> = {
     checking: 'Checking your balance and testing the deposit.',
-    approving: 'Your wallet will ask to let Uniswap use this exact amount, not more.',
+    approving: 'Your wallet will ask to let the pool contract use this exact amount, not more.',
     confirming: isNew ? 'Confirm in your wallet. This creates the pool and adds your deposit in one transaction.' : 'Confirm the deposit in your wallet.',
     pending: `Sent. Waiting for ${selectedChain.name}. You can close this window.`,
   };
@@ -363,7 +364,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
         isOpen={isOpen && selecting === null && !isWalletOpen}
         onClose={onClose}
         title={stage === 'done' ? 'Position opened' : isNew ? 'Create a pool' : 'Add liquidity'}
-        subtitle={`Uniswap V3 on ${selectedChain.name}`}
+        subtitle={`On ${selectedChain.name}. Pool contracts: ${poolContractsName(selectedChain.id)}`}
         maxWidth="lg"
         showCloseButton={!locked}
       >
@@ -537,7 +538,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
             {stage === 'done' ? <CheckCircle2 className="w-12 h-12 mx-auto text-[var(--success)]" /> : <Clock className="w-12 h-12 mx-auto text-[var(--warning)]" />}
             <p className="text-sm text-[var(--text-secondary)] max-w-sm mx-auto">
               {stage === 'done'
-                ? `Your position${result?.tokenId ? ` #${result.tokenId}` : ''} is open. Uniswap holds it for you as an NFT in your wallet. You can withdraw whenever you like.`
+                ? `Your position${result?.tokenId ? ` #${result.tokenId}` : ''} is open. It is an NFT in your wallet. You can withdraw whenever you like.`
                 : 'The network has not confirmed this yet. It can still go through, so do not send it again.'}
             </p>
             {result && (
