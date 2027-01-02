@@ -11,6 +11,7 @@ import {
   ArrowRight,
   TrendingUp,
   Layers,
+  Trophy,
   Wallet,
   Settings,
   Sun,
@@ -56,6 +57,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     { id: 'nav-explore', type: 'nav', title: 'Explore Market', subtitle: 'Live token prices and trending pairs', icon: <TrendingUp className="w-4 h-4 text-cyan-400" />, action: () => { setActiveView('explore'); onClose(); } },
     { id: 'nav-pools', type: 'nav', title: 'Liquidity Pools', subtitle: 'Concentrated liquidity positions & fees', icon: <Layers className="w-4 h-4 text-indigo-400" />, action: () => { setActiveView('pools'); onClose(); } },
     { id: 'nav-portfolio', type: 'nav', title: 'Portfolio Terminal', subtitle: 'On-chain balances and activity', icon: <Wallet className="w-4 h-4 text-purple-400" />, action: () => { setActiveView('portfolio'); onClose(); } },
+    { id: 'nav-points', type: 'nav', title: 'Points', subtitle: 'Your points, history and the top 100', icon: <Trophy className="w-4 h-4 text-[var(--primary)]" />, action: () => { setActiveView('points'); onClose(); } },
   ];
 
   const actionItems = [

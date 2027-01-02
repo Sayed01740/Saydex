@@ -11,7 +11,7 @@ import { marketDataService } from '../src/services/marketDataService';
 import { minimumOut } from '../src/services/uniswapV3Service';
 import type { Token } from '../src/types';
 import { parseUnits, formatUnits } from '../src/utils/evm';
-import { handlePointsTrade, scoreTrade, type PointsEnv, type RelayRequest } from '../worker/points';
+import { handlePointsTop, handlePointsTrade, handlePointsWallet, saveRows, scoreTrade, type PointsEnv, type RelayRequest } from '../worker/points';
 import { buildQuoteBody } from '../worker/relay';
 
 const listed = (symbol: string, chainId = 1) => LISTED_TOKENS.find((t) => t.symbol === symbol && t.chainId === chainId)!;
@@ -170,15 +170,21 @@ test('points follow the dollars Relay reports, and only for our finished trades'
   assert.deepEqual(earned(relayTrade({ data: { route, referrer: 'another.site' } })), []);
 });
 
-test('a trade is counted once, and the first-bridge bonus once per wallet', async () => {
+/** An empty points database: just enough of Cloudflare's D1 to run the real SQL. */
+function pointsDatabase() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync('worker/migrations/0001_points.sql', 'utf8'));
-  // Just enough of Cloudflare's D1 to run the real SQL.
   const prepare = (sql: string, values: any[] = []): any => ({
     bind: (...v: unknown[]) => prepare(sql, v),
     run: () => sqlite.prepare(sql).run(...values),
+    all: async () => ({ results: sqlite.prepare(sql).all(...values).map((r) => ({ ...r })) }),
   });
   const env: PointsEnv = { RELAY_API_KEY: 'test', DB: { prepare, batch: async (all: any[]) => all.map((s) => s.run()) } };
+  return { sqlite, env };
+}
+
+test('a trade is counted once, and the first-bridge bonus once per wallet', async () => {
+  const { sqlite, env } = pointsDatabase();
 
   const trades = [relayTrade(), relayTrade({ id: `0x${'a2'.repeat(32)}` }), relayTrade({ id: `0x${'a3'.repeat(32)}`, status: 'pending' })];
   const real = globalThis.fetch;
@@ -204,4 +210,37 @@ test('a trade is counted once, and the first-bridge bonus once per wallet', asyn
   }
   const rows = sqlite.prepare('SELECT wallet, COUNT(*) AS n, SUM(points) AS points FROM points GROUP BY wallet').all();
   assert.deepEqual(rows.map((r) => ({ ...r })), [{ wallet: `0x${'bb'.repeat(20)}`, n: 3, points: 760 * 2 + 100 }]);
+});
+
+test('the points page gets totals, ranks and history, and only shortened addresses', async () => {
+  const { env } = pointsDatabase();
+  const wallet = (n: number) => `0x${n.toString(16).padStart(40, '0')}`;
+  // Wallet n has n points, except that 119 ties with 120. Wallet 500 traded too little for a point.
+  const rows = Array.from({ length: 120 }, (_, i) => ({ id: `t${i + 1}`, wallet: wallet(i + 1), reason: 'swap' as const, usd: 1, points: i + 1, at: i }));
+  rows[118].points = 120;
+  rows.push({ id: 'dust', wallet: wallet(500), reason: 'swap', usd: 0.1, points: 0, at: 1 });
+  for (let i = 0; i < 60; i++) rows.push({ id: `more${i}`, wallet: wallet(1), reason: 'swap', usd: 0.5, points: 1, at: 1000 + i });
+  await saveRows(env.DB!, rows);
+
+  const site = 'https://www.saydex.site';
+  const { top } = await (await handlePointsTop(new Request(`${site}/api/points/top`), env)).json();
+  assert.equal(top.length, 100);
+  assert.deepEqual(top.slice(0, 3), [
+    { rank: 1, wallet: '0x0000…0077', points: 120 },
+    { rank: 1, wallet: '0x0000…0078', points: 120 },
+    { rank: 3, wallet: '0x0000…0076', points: 118 },
+  ]);
+
+  const ask = async (w: unknown, origin = site) => {
+    const res = await handlePointsWallet(new Request(`${site}/api/points/wallet`, { method: 'POST', headers: { Origin: origin }, body: JSON.stringify({ wallet: w }) }), env);
+    return { status: res.status, body: await res.json() };
+  };
+  const first = (await ask(wallet(1))).body;
+  assert.deepEqual([first.points, first.entries, first.history.length, first.history[0].id], [61, 61, 50, 'more59']);
+  assert.equal(first.rank, top.find((t: { points: number }) => t.points === 61).rank);
+  assert.equal((await ask(wallet(119).toUpperCase().replace('0X', '0x'))).body.rank, 1);
+  assert.deepEqual((await ask(wallet(999))).body, { wallet: '0x0000…03e7', points: 0, rank: null, entries: 0, history: [] });
+  assert.equal((await ask(wallet(500))).body.rank, null);
+  assert.equal((await ask('0x1')).status, 400);
+  assert.equal((await ask(wallet(1), 'https://evil.example')).status, 403);
 });

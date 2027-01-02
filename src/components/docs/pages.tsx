@@ -3,6 +3,7 @@ import { ALL_CHAINS, ink, swapsThroughRelay } from '../../config/chains';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { poolContractsName } from '../../config/brand';
 import { ROUTER_TARGETS, SAYDEX_ROUTERS } from '../../config/saydexRouter';
+import { POINTS } from '../../config/points';
 import { BRIDGE_FEE_TEXT } from '../../config/fees';
 import { SUPPORT_EMAIL, X_HANDLE, X_URL } from '../../config/links';
 import { ActiveView } from '../../context/ProtocolContext';
@@ -375,6 +376,31 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
           </>
         ),
       },
+      {
+        id: 'points',
+        title: 'Points',
+        summary: 'What earns points and when they arrive.',
+        open: { label: 'Open points', view: 'points' },
+        body: (
+          <>
+            <P>Points show how much you have used Saydex. They are not money or a token, cannot be sold or moved, and promise no reward.</P>
+            <H>What earns points</H>
+            <Table
+              head={['Action', 'Points']}
+              rows={[
+                ['Bridge', `${POINTS.bridge} for each $1`],
+                ['Swap through Relay', `${POINTS.swap} for each $1`],
+                [`First bridge of $${POINTS.firstBridgeUsd} or more`, `${POINTS.firstBridge}, once per wallet`],
+                ['Swap through Saydex Route', 'None for now'],
+                ['Wrapping a coin, sending, pools', 'None'],
+              ]}
+            />
+            <P>The dollar amount comes from Relay. Of what you sent and what arrived, the smaller one counts, and points are rounded down. A trade that failed or was refunded earns nothing.</P>
+            <H>When they arrive</H>
+            <P>Usually within a few minutes of the trade finishing, while Saydex is open. If you close it sooner, come back within 7 days in the same browser and the trade is counted then. Trades made before points began on 2 January 2027 are not counted.</P>
+          </>
+        ),
+      },
     ],
   },
   {
@@ -464,7 +490,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             />
             <H>What is stored</H>
             <P>Your settings, price targets and transfers in progress are saved in your browser. Quotes from Relay, for bridging and for swaps, are requested through our server, which passes your address and the trade details to Relay.</P>
-            <P>When a trade through Relay goes through, our server saves your public wallet address, the amount in dollars and the date, to count points. It saves no name, email or IP address with them.</P>
+            <P>When a trade through Relay goes through, our server saves your public wallet address, the amount in dollars and the date, to count points. It saves no name, email or IP address with them. The top 100 on the Points page shows wallets with a shortened address, and anyone who enters a wallet's full address can see its points.</P>
           </>
         ),
       },

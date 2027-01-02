@@ -20,6 +20,8 @@ const loadPools = () => import('./components/pools/PoolsView');
 const PoolsView = lazy(() => loadPools().then((m) => ({ default: m.PoolsView })));
 const loadPortfolio = () => import('./components/portfolio/PortfolioView');
 const PortfolioView = lazy(() => loadPortfolio().then((m) => ({ default: m.PortfolioView })));
+const loadPoints = () => import('./components/points/PointsView');
+const PointsView = lazy(() => loadPoints().then((m) => ({ default: m.PointsView })));
 const loadDocs = () => import('./components/docs/DocsView');
 const DocsView = lazy(() => loadDocs().then((m) => ({ default: m.DocsView })));
 const InkView = lazy(() => import('./components/ink/InkView').then((m) => ({ default: m.InkView })));
@@ -50,7 +52,7 @@ export default function App() {
       preloadCommonModals();
       // Then the other pages, one at a time, so a tap on the menu opens at once.
       if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-      for (const load of [loadExplore, loadPools, loadPortfolio, loadDocs]) {
+      for (const load of [loadExplore, loadPools, loadPortfolio, loadPoints, loadDocs]) {
         await new Promise((resolve) => window.setTimeout(resolve, 400));
         if (stopped) return;
         await load().catch(() => {});
@@ -80,6 +82,8 @@ export default function App() {
         return <PoolsView />;
       case 'portfolio':
         return <PortfolioView />;
+      case 'points':
+        return <PointsView />;
       case 'ink':
         return <InkView />;
       case 'docs':
