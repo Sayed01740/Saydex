@@ -7,6 +7,7 @@ import { getTopWallets, getWalletPoints, type PointsEntry, type TopWallet, type 
 import { Button } from '../common/Button';
 import { Web3AuthModal } from '../common/lazyModals';
 import { PageHeader } from '../common/PageHeader';
+import { InvitePanel } from './InvitePanel';
 
 const count = (n: number) => n.toLocaleString();
 const dollars = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -16,6 +17,7 @@ const REASON: Record<PointsEntry['reason'], string> = {
   bridge: 'Bridge',
   swap: 'Swap through Relay',
   'first-bridge': 'First bridge bonus',
+  referral: "Friend's trade",
 };
 
 const RULES = [
@@ -63,7 +65,7 @@ const History: React.FC<{ mine: WalletPoints }> = ({ mine }) => {
               <div className="text-sm font-medium text-[var(--text-primary)]">{REASON[entry.reason]}</div>
               <div className="text-xs text-[var(--text-tertiary)] tabular-nums">
                 {day(entry.at)}
-                {entry.reason !== 'first-bridge' && (
+                {(entry.reason === 'bridge' || entry.reason === 'swap') && (
                   <>
                     {' · '}
                     {dollars(entry.usd)}
@@ -200,9 +202,14 @@ export const PointsView: React.FC = () => {
                 )}
               </Panel>
               {typeof mine === 'object' && (
-                <Panel title="History">
-                  <History mine={mine} />
-                </Panel>
+                <>
+                  <Panel title="Invite friends">
+                    <InvitePanel key={wallet} wallet={wallet} invite={mine.invite} />
+                  </Panel>
+                  <Panel title="History">
+                    <History mine={mine} />
+                  </Panel>
+                </>
               )}
             </>
           )}

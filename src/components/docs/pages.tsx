@@ -4,7 +4,7 @@ import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { poolContractsName } from '../../config/brand';
 import { ROUTER_TARGETS, SAYDEX_ROUTERS } from '../../config/saydexRouter';
 import { POINTS } from '../../config/points';
-import { BRIDGE_FEE_TEXT } from '../../config/fees';
+import { BRIDGE_FEE_BPS, BRIDGE_FEE_TEXT, REFERRAL_FEE_BPS } from '../../config/fees';
 import { SUPPORT_EMAIL, X_HANDLE, X_URL } from '../../config/links';
 import { ActiveView } from '../../context/ProtocolContext';
 import { TradeTab } from '../../utils/tradeTab';
@@ -391,11 +391,26 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
                 ['Bridge', `${POINTS.bridge} for each $1`],
                 ['Swap through Relay', `${POINTS.swap} for each $1`],
                 [`First bridge of $${POINTS.firstBridgeUsd} or more`, `${POINTS.firstBridge}, once per wallet`],
+                ["A friend's trade through your link", `${POINTS.referralPercent}% of the points it earns`],
                 ['Swap through Saydex Route', 'None for now'],
                 ['Wrapping a coin, sending, pools', 'None'],
               ]}
             />
             <P>The dollar amount comes from Relay. Of what you sent and what arrived, the smaller one counts, and points are rounded down. A trade that failed or was refunded earns nothing.</P>
+            <H>Invite friends</H>
+            <Steps
+              items={[
+                <>Open <B>Points</B> with your wallet connected and choose <B>Get my link</B>.</>,
+                'Share the link. The first invite link a person opens stays in that browser.',
+                'When they bridge or swap through Relay, you get points. They keep all of theirs.',
+              ]}
+            />
+            {BRIDGE_FEE_TEXT && (
+              <P>
+                You also get {(REFERRAL_FEE_BPS / BRIDGE_FEE_BPS) * 100}% of the Saydex fee on their bridges: $0.20 for each $1,000. Relay keeps it for you in USDC, and you withdraw it at <Ext href="https://relay.link/claim-app-fees">relay.link</Ext> with the same wallet. Relay takes the network fee out of the amount, so let it add up first.
+              </P>
+            )}
+            <P>Your own trades do not count through your own link. If someone clears their browser or moves to another device, they need to open the link again.</P>
             <H>When they arrive</H>
             <P>Usually within a few minutes of the trade finishing, while Saydex is open. If you close it sooner, come back within 7 days in the same browser and the trade is counted then. Trades made before points began on 2 January 2027 are not counted.</P>
           </>
@@ -412,7 +427,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
         summary: 'Everything a trade can cost you.',
         body: (
           <>
-            <P>{BRIDGE_FEE_TEXT ? `Saydex adds ${BRIDGE_FEE_TEXT} to transfers between networks and nothing to anything else. The review lists it as the Saydex fee.` : 'Saydex adds no fee of its own.'} The rest of what you pay goes to the network, to pool owners and, for bridging and swaps through Relay, to Relay.</P>
+            <P>{BRIDGE_FEE_TEXT ? `Saydex adds ${BRIDGE_FEE_TEXT} to transfers between networks and nothing to anything else. The review lists it as the Saydex fee. If you came through a friend's invite link, ${(REFERRAL_FEE_BPS / BRIDGE_FEE_BPS) * 100}% of that fee goes to them. You pay the same either way.` : 'Saydex adds no fee of its own.'} The rest of what you pay goes to the network, to pool owners and, for bridging and swaps through Relay, to Relay.</P>
             <H>Costs by action</H>
             <Table
               head={['Action', 'Network fee', 'Other costs']}
@@ -490,7 +505,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             />
             <H>What is stored</H>
             <P>Your settings, price targets and transfers in progress are saved in your browser. Quotes from Relay, for bridging and for swaps, are requested through our server, which passes your address and the trade details to Relay.</P>
-            <P>When a trade through Relay goes through, our server saves your public wallet address, the amount in dollars and the date, to count points. It saves no name, email or IP address with them. The top 100 on the Points page shows wallets with a shortened address, and anyone who enters a wallet's full address can see its points.</P>
+            <P>When a trade through Relay goes through, our server saves your public wallet address, the amount in dollars and the date, to count points. If you make an invite link, it also saves which wallet the link belongs to. When you trade after opening a friend's link, the link's code and your friend's wallet go to Relay with the trade, and your friend sees that someone they invited traded, when, and the points it brought them. Our server saves no name, email or IP address with any of this. The top 100 on the Points page shows wallets with a shortened address, and anyone who enters a wallet's full address can see its points.</P>
           </>
         ),
       },
