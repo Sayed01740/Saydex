@@ -97,6 +97,8 @@ export interface LiquidityPool {
   fees24hUSD: number;
   apr: number;
   currentPrice: number;
+  /** Created in this browser. Such a pool stays in the list however small it is. */
+  saved?: boolean;
 }
 
 export interface UserPosition {

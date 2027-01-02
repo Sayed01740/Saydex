@@ -6,6 +6,7 @@ import { useProtocol } from '../../context/ProtocolContext';
 import { useExactBalance } from '../../hooks/useExactBalance';
 import { useNetworkFee } from '../../hooks/useNetworkFee';
 import { PoolState, liquidityService } from '../../services/liquidityService';
+import { FEE_TIERS, poolService } from '../../services/poolService';
 import { requireDeployment, resolveToken } from '../../services/uniswapV3Service';
 import { SendTransaction, displayUnits, formatUnits, isZeroAddress, parseUnits, sameAddress, sameToken } from '../../utils/evm';
 import {
@@ -22,6 +23,7 @@ import {
   tickAtSqrtRatio,
 } from '../../utils/v3Math';
 import { formatRate, marketRate } from '../../utils/format';
+import { poolLink } from '../../utils/poolLink';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TokenIcon } from '../common/TokenIcon';
@@ -63,6 +65,15 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
     return [plain(preset.token0), plain(preset.token1)];
   });
   const [fee, setFee] = useState<FeeTier>(preset?.feeTier || 3000);
+  const [openFees, setOpenFees] = useState<FeeTier[]>(FEE_TIERS);
+  useEffect(() => {
+    let current = true;
+    // When this cannot be read all four stay on offer: the deposit is tested before it is sent anyway.
+    poolService.feeTiers(chainId).then((fees) => current && setOpenFees(fees), () => undefined);
+    return () => {
+      current = false;
+    };
+  }, [chainId]);
   const [selecting, setSelecting] = useState<'a' | 'b' | null>(null);
   const [isWalletOpen, setIsWalletOpen] = useState(false);
   const [startPrice, setStartPrice] = useState('');
@@ -72,7 +83,8 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
   const [typed, setTyped] = useState<{ side: 'a' | 'b'; text: string }>({ side: 'a', text: '' });
   const [stage, setStage] = useState<Stage>('form');
   const [error, setError] = useState('');
-  const [result, setResult] = useState<{ hash: string; tokenId: string | null } | null>(null);
+  const [result, setResult] = useState<{ hash: string; tokenId: string | null; pool: string | null } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const a = tokenA && resolveToken(deployment, tokenA);
   const b = tokenB && resolveToken(deployment, tokenB);
@@ -224,7 +236,12 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
           setStage(next);
         },
       });
-      setResult({ hash: done.hash, tokenId: done.tokenId });
+      // A new pool has an address only once the network has confirmed it.
+      const pool = done.receipt
+        ? await liquidityService.readPool(chainId, a!.address, b!.address, fee).then((state) => state.address, () => null)
+        : null;
+      if (isNew && pool) poolService.savePool(chainId, pool);
+      setResult({ hash: done.hash, tokenId: done.tokenId, pool });
       setStage(done.receipt ? 'done' : 'waiting');
       void refreshBalances(true, chainId);
       void refreshPositions();
@@ -363,7 +380,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
             <div className="space-y-2">
               <span className={label}>Fee you earn on each swap</span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {FEES.map((f) => (
+                {FEES.filter((f) => openFees.includes(f.fee)).map((f) => (
                   <button key={f.fee} type="button" aria-pressed={fee === f.fee} onClick={() => setFee(f.fee)} className={chip(fee === f.fee)}>
                     <span className="block text-sm">{f.fee / 10_000}%</span>
                     <span className="block font-normal text-[11px] text-[var(--text-tertiary)]">{f.text}</span>
@@ -527,6 +544,21 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
               <a href={`${selectedChain.blockExplorerUrl}/tx/${result.hash}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm text-[var(--primary)] hover:underline">
                 View on explorer <ExternalLink className="w-3.5 h-3.5" />
               </a>
+            )}
+            {result?.pool && (
+              <Button
+                variant="secondary"
+                size="md"
+                fullWidth
+                onClick={() =>
+                  void navigator.clipboard.writeText(poolLink(chainId, result.pool!)).then(
+                    () => setCopied(true),
+                    () => addToast({ type: 'info', title: 'Could not copy the link', description: poolLink(chainId, result.pool!) })
+                  )
+                }
+              >
+                {copied ? 'Link copied' : 'Copy a link to this pool'}
+              </Button>
             )}
             <Button variant="primary" size="md" fullWidth onClick={onClose}>Close</Button>
           </div>
