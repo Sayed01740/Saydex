@@ -26,5 +26,12 @@ name = "QUOTE_LIMIT"
 namespace_id = "1002"
 simple = { limit = 20, period = 60 }
 
+# Points earned through Relay. Tables are in worker/migrations. Branch previews have no database and count nothing.
+[[d1_databases]]
+binding = "DB"
+database_name = "saydex-points"
+database_id = "f7694082-f413-49cd-bfa4-829a139b5d75"
+migrations_dir = "worker/migrations"
+
 [observability]
 enabled = true

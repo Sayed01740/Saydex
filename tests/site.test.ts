@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { hasOwnPools, poolContractsName } from '../src/config/brand';
 import { bsc } from '../src/config/chains';
@@ -10,6 +11,7 @@ import { marketDataService } from '../src/services/marketDataService';
 import { minimumOut } from '../src/services/uniswapV3Service';
 import type { Token } from '../src/types';
 import { parseUnits, formatUnits } from '../src/utils/evm';
+import { handlePointsTrade, scoreTrade, type PointsEnv, type RelayRequest } from '../worker/points';
 import { buildQuoteBody } from '../worker/relay';
 
 const listed = (symbol: string, chainId = 1) => LISTED_TOKENS.find((t) => t.symbol === symbol && t.chainId === chainId)!;
@@ -132,4 +134,74 @@ test('BNB Chain asks the node with post-quantum key exchange first', () => {
   assert.equal(first, 'https://bsc-rpc.publicnode.com');
   assert.equal(bsc.rpcUrl, first);
   assert.equal(bsc.rpcUrls!.public!.http[0], first);
+});
+
+/** A finished Relay trade, in the shape of the example in Relay's guide to GET /requests/v3. */
+function relayTrade(change: Partial<RelayRequest> = {}, sold = '76.19', received = '76.00', to = 8453): RelayRequest {
+  const side = (chainId: number, amountUsd: string) => ({ currency: { chainId }, amountUsd });
+  return {
+    id: `0x${'a1'.repeat(32)}`,
+    status: 'success',
+    user: `0x${'Bb'.repeat(20)}`,
+    requestType: to === 10 ? 'Same-chain Swap' : 'Bridge',
+    createdAt: '2027-01-02T10:00:00.000Z',
+    data: {
+      referrer: 'saydex.site',
+      route: { actual: { origin: { inputCurrency: side(10, sold) }, destination: { outputCurrency: side(to, received) } } },
+    },
+    ...change,
+  };
+}
+
+test('points follow the dollars Relay reports, and only for our finished trades', () => {
+  const earned = (t: RelayRequest) => scoreTrade(t)?.map((r) => [r.reason, r.points]);
+  assert.deepEqual(earned(relayTrade()), [['bridge', 760], ['first-bridge', 100]]);
+  assert.deepEqual(earned(relayTrade({}, '9.99', '9.98')), [['bridge', 99]]);
+  assert.deepEqual(earned(relayTrade({}, '50', '49.9', 10)), [['swap', 99]]);
+  // An inflated price on either side earns nothing extra.
+  assert.deepEqual(earned(relayTrade({}, '5', '900000')), [['bridge', 50]]);
+  assert.deepEqual(earned(relayTrade({}, '900000', '5')), [['bridge', 50]]);
+
+  assert.deepEqual(earned(relayTrade({ requestType: 'Wrap' }, '50', '50', 10)), []);
+  assert.deepEqual(earned(relayTrade({ status: 'refund' })), []);
+  assert.equal(scoreTrade(relayTrade({ status: 'pending' })), null);
+  const { route } = relayTrade().data!;
+  assert.deepEqual(earned(relayTrade({ data: { route } })), []);
+  assert.deepEqual(earned(relayTrade({ data: { route, referrer: 'another.site' } })), []);
+});
+
+test('a trade is counted once, and the first-bridge bonus once per wallet', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(readFileSync('worker/migrations/0001_points.sql', 'utf8'));
+  // Just enough of Cloudflare's D1 to run the real SQL.
+  const prepare = (sql: string, values: any[] = []): any => ({
+    bind: (...v: unknown[]) => prepare(sql, v),
+    run: () => sqlite.prepare(sql).run(...values),
+  });
+  const env: PointsEnv = { RELAY_API_KEY: 'test', DB: { prepare, batch: async (all: any[]) => all.map((s) => s.run()) } };
+
+  const trades = [relayTrade(), relayTrade({ id: `0x${'a2'.repeat(32)}` }), relayTrade({ id: `0x${'a3'.repeat(32)}`, status: 'pending' })];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string) => {
+    const id = new URL(url).searchParams.get('id');
+    return Response.json({ requests: trades.filter((t) => t.id === id) });
+  }) as typeof fetch;
+  const send = async (requestId: unknown, origin = 'https://www.saydex.site') => {
+    const body = JSON.stringify({ requestId, usd: 1e9, wallet: 'someone else' });
+    const res = await handlePointsTrade(new Request('https://www.saydex.site/api/points/trade', { method: 'POST', headers: { Origin: origin }, body }), env);
+    return [res.status, (await res.json()).state];
+  };
+  try {
+    assert.deepEqual(await send(trades[0].id), [200, 'counted']);
+    assert.deepEqual(await send(trades[0].id), [200, 'counted']);
+    assert.deepEqual(await send(trades[1].id), [200, 'counted']);
+    assert.deepEqual(await send(trades[2].id), [202, 'pending']);
+    assert.deepEqual(await send(`0x${'ff'.repeat(32)}`), [202, 'pending']);
+    assert.deepEqual(await send("' OR 1=1"), [400, 'refused']);
+    assert.deepEqual(await send(trades[0].id, 'https://evil.example'), [403, 'refused']);
+  } finally {
+    globalThis.fetch = real;
+  }
+  const rows = sqlite.prepare('SELECT wallet, COUNT(*) AS n, SUM(points) AS points FROM points GROUP BY wallet').all();
+  assert.deepEqual(rows.map((r) => ({ ...r })), [{ wallet: `0x${'bb'.repeat(20)}`, n: 3, points: 760 * 2 + 100 }]);
 });

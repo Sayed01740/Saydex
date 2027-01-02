@@ -464,6 +464,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             />
             <H>What is stored</H>
             <P>Your settings, price targets and transfers in progress are saved in your browser. Quotes from Relay, for bridging and for swaps, are requested through our server, which passes your address and the trade details to Relay.</P>
+            <P>When a trade through Relay goes through, our server saves your public wallet address, the amount in dollars and the date, to count points. It saves no name, email or IP address with them.</P>
           </>
         ),
       },
