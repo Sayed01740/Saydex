@@ -266,8 +266,10 @@ export async function startTrade(
   const approve = async (quote: RelayQuote) => {
     const steps = quote.steps.filter((s) => s.id === 'approve' && s.status !== 'complete');
     if (!steps.length) return false;
-    const { spender } = decodeApprove(steps[steps.length - 1].data.data!);
-    if ((await getAllowance(origin, q.from.address, q.user, spender)) >= q.amount) return false;
+    // The approval names the token, which is a contract even for a coin like CELO.
+    const { to: token, data } = steps[steps.length - 1].data;
+    const { spender } = decodeApprove(data!);
+    if ((await getAllowance(origin, token, q.user, spender)) >= q.amount) return false;
     for (const step of steps) {
       update(id, { stage: 'approving' });
       const hash = await sendStep(provider, step, origin, q.user);
