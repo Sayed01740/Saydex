@@ -14,6 +14,15 @@ const HASH = /^0x[0-9a-f]{64}$/;
 /** PoolCreated(address indexed token0, address indexed token1, uint24 indexed fee, int24 tickSpacing, address pool) */
 const POOL_CREATED = '0x783cca1c0412dd0d695e784568c96da2e9c22ff989357a2e8b1d9b2b4e6b7118';
 
+/** More nodes for the server. Some of the usual ones turn away requests that come from Cloudflare. */
+const MORE_NODES: Record<number, string[]> = {
+  10: ['https://optimism.drpc.org'],
+  42161: ['https://arbitrum.drpc.org'],
+  5042: ['https://arc.drpc.org', 'https://arc-rpc.publicnode.com', 'https://rpc.blockdaemon.mainnet.arc.io'],
+};
+const nodesOf = (chainId: number) =>
+  [...getChainRpcUrls(chainId).filter((u) => u.startsWith('https:')).slice(0, 3), ...(MORE_NODES[chainId] || [])];
+
 export interface Receipt {
   status?: string;
   logs?: { address: string; topics: string[]; data: string }[];
@@ -41,7 +50,8 @@ async function rpc<T>(url: string, method: string, params: unknown[]): Promise<T
 /** The transaction and its receipt, or null while the network does not have both. Throws when no node answers. */
 async function readTransaction(chainId: number, hash: string): Promise<{ receipt: Receipt; input: string } | null> {
   let answered = false;
-  for (const url of getChainRpcUrls(chainId).filter((u) => u.startsWith('https:')).slice(0, 3)) {
+  const failed: string[] = [];
+  for (const url of nodesOf(chainId)) {
     try {
       const [receipt, tx] = await Promise.all([
         rpc<Receipt>(url, 'eth_getTransactionReceipt', [hash]),
@@ -49,11 +59,12 @@ async function readTransaction(chainId: number, hash: string): Promise<{ receipt
       ]);
       if (receipt && tx) return { receipt, input: tx.input };
       answered = true;
-    } catch {
+    } catch (error) {
       // Another node may answer.
+      failed.push(`${new URL(url).host}: ${(error as Error).message}`);
     }
   }
-  if (!answered) throw new Error(`No node answered on network ${chainId}`);
+  if (!answered) throw new Error(`No node answered on network ${chainId}. ${failed.join('; ')}`);
   return null;
 }
 
