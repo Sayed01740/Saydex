@@ -50,13 +50,17 @@ export const PoolsView: React.FC = () => {
   const found = lookup?.key === lookupKey ? lookup : null;
   const isLookingUp = Boolean(lookupKey && !found);
 
+  const [onlyCommunity, setOnlyCommunity] = useState(false);
+  const communityCount = pools.filter((p) => p.chainId === selectedChain.id && p.community).length;
+  const isCommunityView = onlyCommunity && communityCount > 0 && !lookupKey;
   const filteredPools = lookupKey
     ? found?.pools || []
     : pools.filter(
-        (p) => p.chainId === selectedChain.id && `${p.token0.symbol}/${p.token1.symbol}`.toLowerCase().includes(searchQuery.toLowerCase().trim())
+        (p) => p.chainId === selectedChain.id && (!isCommunityView || p.community) && `${p.token0.symbol}/${p.token1.symbol}`.toLowerCase().includes(searchQuery.toLowerCase().trim())
       );
   const isReading = isLookingUp || (!lookupKey && isLoadingPools);
-  const hasUnlisted = Boolean(lookupKey) && filteredPools.some((p) => !p.token0.isVerified || !p.token1.isVerified);
+  const isUnlisted = (p: LiquidityPool) => !p.token0.isVerified || !p.token1.isVerified;
+  const hasUnlisted = filteredPools.some((p) => !p.saved && isUnlisted(p));
   const totalPoolsTvl = filteredPools.reduce((acc, p) => acc + (p.tvlUSD || 0), 0);
   const total24hFees = filteredPools.reduce((acc, p) => acc + p.fees24hUSD, 0);
   const topAprPool = filteredPools.length > 0
@@ -193,6 +197,20 @@ export const PoolsView: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3 text-xs text-[var(--text-tertiary)] font-mono">
+                {communityCount > 0 && !lookupKey && (
+                  <button
+                    type="button"
+                    aria-pressed={onlyCommunity}
+                    onClick={() => setOnlyCommunity(!onlyCommunity)}
+                    className={`tap px-3 min-h-[32px] rounded-full border font-sans font-semibold transition cursor-pointer ${
+                      onlyCommunity
+                        ? 'bg-[var(--primary-subtle)] text-[var(--primary)] border-[var(--primary)]/30'
+                        : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-app)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    Community ({communityCount})
+                  </button>
+                )}
                 <span>{lookupKey ? `${filteredPools.length} found by address on ${selectedChain.name}` : `${filteredPools.length} pools on ${selectedChain.name}`}</span>
               </div>
             </div>
@@ -200,7 +218,7 @@ export const PoolsView: React.FC = () => {
             {hasUnlisted && (
               <p role="alert" className="flex items-start gap-2 px-4 py-3 border-b border-[var(--border-subtle)] text-xs text-[var(--text-primary)]">
                 <AlertTriangle className="w-4 h-4 shrink-0 text-[var(--warning)]" />
-                <span>This pool has a token that Saydex does not list. Anyone can create a token with a familiar name. Check its address before you deposit.</span>
+                <span>{lookupKey && filteredPools.length === 1 ? 'This pool has' : 'Some of these pools have'} a token that Saydex does not list. Anyone can create a token with a familiar name. Check its address before you deposit.</span>
               </p>
             )}
 
@@ -224,9 +242,11 @@ export const PoolsView: React.FC = () => {
                           <span className="block font-semibold text-sm text-[var(--text-primary)] truncate">
                             {pool.token0.symbol} / {pool.token1.symbol}
                             {pool.saved && <span className="ml-1.5 text-xs text-[var(--primary)]">Yours</span>}
+                            {pool.community && <span className="ml-1.5 text-xs font-normal text-[var(--text-tertiary)]">Community</span>}
                           </span>
                           <span className="block text-xs text-[var(--text-tertiary)]">
                             {pool.feePercent}% fee, {formatCompactUSD(pool.tvlUSD)} TVL
+                            {isUnlisted(pool) && <span className="block text-[var(--warning)]">Unlisted token</span>}
                           </span>
                         </span>
                         <span className="shrink-0 text-right">
@@ -266,6 +286,8 @@ export const PoolsView: React.FC = () => {
                               <div className="font-bold text-sm text-[var(--text-primary)] flex items-center gap-1.5">
                                 <span>{pool.token0.symbol} / {pool.token1.symbol}</span>
                                 {pool.saved && <span className="px-1.5 py-0.5 rounded-md bg-[var(--primary-subtle)] text-[var(--primary)] text-[11px] font-semibold">Yours</span>}
+                                {pool.community && <span className="px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] text-[11px] font-semibold">Community</span>}
+                                {isUnlisted(pool) && <span className="text-[var(--warning)] text-[11px] font-semibold">Unlisted token</span>}
                               </div>
                               <div className="text-[11px] text-[var(--text-tertiary)] font-mono">
                                 1 {pool.token0.symbol} ≈ {formatRate(pool.currentPrice)} {pool.token1.symbol}

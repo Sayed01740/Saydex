@@ -99,6 +99,8 @@ export interface LiquidityPool {
   currentPrice: number;
   /** Created in this browser. Such a pool stays in the list however small it is. */
   saved?: boolean;
+  /** Made by someone through Saydex and taken from the public list. */
+  community?: boolean;
 }
 
 export interface UserPosition {

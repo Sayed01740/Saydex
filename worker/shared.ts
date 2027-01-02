@@ -13,7 +13,7 @@ export interface ApiEnv {
   /** Cloudflare secret. Never commit it. */
   RELAY_API_KEY?: string;
   QUOTE_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
-  /** Points and invite links. Missing in branch previews, where nothing is counted. */
+  /** Points, invite links and the pool list. Missing in branch previews, where nothing is counted. */
   DB?: Database;
 }
 
@@ -32,12 +32,15 @@ export async function allowed(request: Request, env: ApiEnv, action: string): Pr
 
 export const fromOurPage = (request: Request) => request.headers.get('Origin') === new URL(request.url).origin;
 
-/** One field of a small JSON body. */
-export async function bodyField(request: Request, name: string): Promise<unknown> {
+/** A small JSON body, or null. */
+export async function smallBody(request: Request): Promise<Record<string, unknown> | null> {
   const text = await request.text();
   try {
-    return text.length < 200 ? JSON.parse(text)?.[name] : undefined;
+    return text.length < 200 ? JSON.parse(text) : null;
   } catch {
-    return undefined;
+    return null;
   }
 }
+
+/** One field of a small JSON body. */
+export const bodyField = async (request: Request, name: string) => (await smallBody(request))?.[name];
