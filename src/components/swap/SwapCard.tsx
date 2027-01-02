@@ -60,6 +60,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   onReviewOrder,
 }) => {
   const { isConnected, isReadOnly, isRealExtensionConnected, address, selectedChain, isChainMismatch, detectedChainId, switchChain } = useWallet();
+  const canSign = isConnected && isRealExtensionConnected && !isReadOnly && !!address;
   const { settings, addToast, tradeToken } = useProtocol();
   const chainId = selectedChain.id;
   const deployment = getUniswapV3Deployment(chainId);
@@ -118,8 +119,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
   const { quote: relayQuote, isLoading: isRelayLoading } = useRelaySwapQuote({
     enabled:
       Boolean(deployment) && hasAmount && !isWrap && !selectedChain.testnet &&
-      tokenIn.chainId === chainId && tokenOut.chainId === chainId &&
-      (!isConnected || (isRealExtensionConnected && !isReadOnly)),
+      tokenIn.chainId === chainId && tokenOut.chainId === chainId,
     paused: relayBusy || reviewQuote !== null || relayReview !== null,
     tokenIn,
     tokenOut,
@@ -647,7 +647,7 @@ export const SwapCard: React.FC<SwapCardProps> = ({
             <Button variant="primary" size="lg" fullWidth onClick={() => setIsWalletModalOpen(true)} className="mt-2">
               Connect Wallet
             </Button>
-          ) : isReadOnly ? (
+          ) : !canSign ? (
             <Button variant="secondary" size="lg" fullWidth onClick={() => setIsWalletModalOpen(true)} className="mt-2">
               Connect a wallet that can sign
             </Button>
