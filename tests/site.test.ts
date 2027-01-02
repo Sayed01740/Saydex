@@ -4,15 +4,17 @@ import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import { hasOwnPools, poolContractsName } from '../src/config/brand';
 import { bsc } from '../src/config/chains';
-import { bridgeFee } from '../src/config/fees';
+import { BRIDGE_FEE_WALLET, bridgeFee } from '../src/config/fees';
 import { LISTED_TOKENS } from '../src/data/tokens';
 import { livePriceService } from '../src/services/livePriceService';
 import { marketDataService } from '../src/services/marketDataService';
 import { minimumOut } from '../src/services/uniswapV3Service';
 import type { Token } from '../src/types';
 import { parseUnits, formatUnits } from '../src/utils/evm';
-import { handlePointsTop, handlePointsTrade, handlePointsWallet, saveRows, scoreTrade, type PointsEnv, type RelayRequest } from '../worker/points';
-import { buildQuoteBody } from '../worker/relay';
+import { handlePointsTop, handlePointsTrade, handlePointsWallet, saveRows, scoreTrade, type RelayRequest } from '../worker/points';
+import { handleReferralCheck, handleReferralCode } from '../worker/referrals';
+import { buildQuoteBody, handleRelayQuote } from '../worker/relay';
+import type { ApiEnv } from '../worker/shared';
 
 const listed = (symbol: string, chainId = 1) => LISTED_TOKENS.find((t) => t.symbol === symbol && t.chainId === chainId)!;
 const copyOf = (token: Token): Token => ({ ...token, address: `0x${'ab'.repeat(20)}`, tokenListSource: 'Imported', priceUSD: 0.01 });
@@ -173,13 +175,13 @@ test('points follow the dollars Relay reports, and only for our finished trades'
 /** An empty points database: just enough of Cloudflare's D1 to run the real SQL. */
 function pointsDatabase() {
   const sqlite = new DatabaseSync(':memory:');
-  sqlite.exec(readFileSync('worker/migrations/0001_points.sql', 'utf8'));
+  for (const file of ['0001_points.sql', '0002_referrals.sql']) sqlite.exec(readFileSync(`worker/migrations/${file}`, 'utf8'));
   const prepare = (sql: string, values: any[] = []): any => ({
     bind: (...v: unknown[]) => prepare(sql, v),
     run: () => sqlite.prepare(sql).run(...values),
     all: async () => ({ results: sqlite.prepare(sql).all(...values).map((r) => ({ ...r })) }),
   });
-  const env: PointsEnv = { RELAY_API_KEY: 'test', DB: { prepare, batch: async (all: any[]) => all.map((s) => s.run()) } };
+  const env: ApiEnv = { RELAY_API_KEY: 'test', DB: { prepare, batch: async (all: any[]) => all.map((s) => s.run()) } };
   return { sqlite, env };
 }
 
@@ -239,8 +241,91 @@ test('the points page gets totals, ranks and history, and only shortened address
   assert.deepEqual([first.points, first.entries, first.history.length, first.history[0].id], [61, 61, 50, 'more59']);
   assert.equal(first.rank, top.find((t: { points: number }) => t.points === 61).rank);
   assert.equal((await ask(wallet(119).toUpperCase().replace('0X', '0x'))).body.rank, 1);
-  assert.deepEqual((await ask(wallet(999))).body, { wallet: '0x0000…03e7', points: 0, rank: null, entries: 0, history: [] });
+  assert.deepEqual((await ask(wallet(999))).body, { wallet: '0x0000…03e7', points: 0, rank: null, entries: 0, history: [], invite: { code: null, trades: 0, points: 0 } });
   assert.equal((await ask(wallet(500))).body.rank, null);
   assert.equal((await ask('0x1')).status, 400);
   assert.equal((await ask(wallet(1), 'https://evil.example')).status, 403);
+});
+
+test('an invite link splits our fee and earns a bonus, without costing the friend anything', async () => {
+  const { sqlite, env } = pointsDatabase();
+  const site = 'https://www.saydex.site';
+  const friend = relayTrade().user;
+  const inviter = `0x${'Cc'.repeat(20)}`;
+  const post = (path: string, body: object, origin = site) =>
+    new Request(site + path, { method: 'POST', headers: { Origin: origin }, body: JSON.stringify(body) });
+
+  const makeCode = async (wallet: string) => (await (await handleReferralCode(post('/api/referral/code', { wallet }), env)).json()).code;
+  const code = await makeCode(inviter);
+  assert.match(code, /^[a-z2-9]{8}$/);
+  assert.equal(await makeCode(inviter.toLowerCase()), code);
+  assert.equal((await handleReferralCode(post('/api/referral/code', { wallet: 'x' }), env)).status, 400);
+  assert.equal((await handleReferralCode(post('/api/referral/code', { wallet: inviter }, 'https://evil.example'), env)).status, 403);
+  const check = async (c: unknown) => (await handleReferralCheck(post('/api/referral/check', { code: c }), env)).status;
+  assert.deepEqual([await check(code), await check('aaaaaaaa'), await check("' OR 1=1")], [200, 404, 404]);
+
+  const coin = `0x${'00'.repeat(20)}`;
+  const sent: any[] = [];
+  let refuseSplit = false;
+  const trade = relayTrade();
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    if (String(url).includes('/requests/')) return Response.json({ requests: [trade] });
+    sent.push(JSON.parse(String(init.body)));
+    return Response.json({ steps: [] }, { status: refuseSplit && sent.at(-1).appFees?.length === 2 ? 400 : 200 });
+  }) as typeof fetch;
+  const quote = async (ref: unknown, change: object = {}, to = 8453, using: ApiEnv = env) => {
+    sent.length = 0;
+    const res = await handleRelayQuote(post('/api/relay/quote', {
+      user: friend, recipient: friend, originChainId: 10, destinationChainId: to, originCurrency: coin, destinationCurrency: coin, amount: '1000', ref, ...change,
+    }), using);
+    const last = sent.at(-1);
+    return [res.status, last.referrer, (last.appFees || []).map((f: any) => [f.recipient.toLowerCase(), f.fee])];
+  };
+  const ours = BRIDGE_FEE_WALLET.toLowerCase();
+  const whole = [200, 'saydex.site', [[ours, '10']]];
+  try {
+    assert.deepEqual(await quote(code), [200, `saydex.site|${code}`, [[ours, '8'], [inviter.toLowerCase(), '2']]]);
+    // A swap inside one network has no fee to share, but still names the link.
+    assert.deepEqual(await quote(code, {}, 10), [200, `saydex.site|${code}`, []]);
+    for (const bad of [undefined, 'aaaaaaaa', { code }, `${code}|x`]) assert.deepEqual(await quote(bad), whole);
+    // Nobody invites themselves, and a visitor cannot name the wallet that gets the fee.
+    assert.deepEqual(await quote(code, { user: inviter }), whole);
+    assert.deepEqual(await quote(code, { recipient: inviter }), whole);
+    assert.deepEqual(await quote(undefined, { referrer: 'x', referral: { code, wallet: friend } }), whole);
+    // A broken database or a wallet Relay refuses does not stop the trade.
+    const broken = { ...env, DB: { ...env.DB!, prepare: () => { throw new Error('down'); } } } as ApiEnv;
+    refuseSplit = true;
+    assert.deepEqual(await quote(code), whole);
+    assert.equal(sent.length, 2);
+    refuseSplit = false;
+    const log = console.error;
+    console.error = () => {};
+    assert.deepEqual(await quote(code, {}, 8453, broken), whole);
+    console.error = log;
+
+    trade.data!.referrer = `saydex.site|${code}`;
+    for (let i = 0; i < 2; i++) assert.equal((await handlePointsTrade(post('/api/points/trade', { requestId: trade.id }), env)).status, 200);
+  } finally {
+    globalThis.fetch = real;
+  }
+  const rows = sqlite.prepare('SELECT wallet, reason, points FROM points ORDER BY points DESC').all().map((r) => ({ ...r }));
+  assert.deepEqual(rows, [
+    { wallet: friend.toLowerCase(), reason: 'bridge', points: 760 },
+    { wallet: friend.toLowerCase(), reason: 'first-bridge', points: 100 },
+    { wallet: inviter.toLowerCase(), reason: 'referral', points: 76 },
+  ]);
+  const mine = await (await handlePointsWallet(post('/api/points/wallet', { wallet: inviter }), env)).json();
+  assert.deepEqual(mine.invite, { code, trades: 1, points: 76 });
+  // The friend's trade is not named.
+  assert.deepEqual(mine.history.map((h: any) => [h.id, h.usd]), [['referral-0', 0]]);
+  assert.deepEqual(scoreTrade(trade, friend.toLowerCase())!.map((r) => r.reason), ['bridge', 'first-bridge']);
+});
+
+test('the change to the points table keeps the points already earned', () => {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(readFileSync('worker/migrations/0001_points.sql', 'utf8'));
+  sqlite.exec("INSERT INTO points VALUES ('0x1', '0xa', 'bridge', 5.5, 55, 7)");
+  sqlite.exec(readFileSync('worker/migrations/0002_referrals.sql', 'utf8'));
+  assert.deepEqual({ ...sqlite.prepare('SELECT * FROM points').get() }, { id: '0x1', wallet: '0xa', reason: 'bridge', usd: 5.5, points: 55, at: 7 });
 });

@@ -3,6 +3,7 @@
  * Quotes go through our own server because they need the site's API key. The rest is public.
  */
 import { getAllChains } from '../config/chains';
+import { getReferralCode } from './referralService';
 import { AddressKind, ParsedAddress, parseRecipient } from '../utils/recipientAddress';
 
 const RELAY_API = 'https://api.relay.link';
@@ -360,6 +361,7 @@ const MESSAGES: Record<string, string> = {
 };
 
 export async function getRelayQuote(q: QuoteRequest, signal?: AbortSignal): Promise<RelayQuote> {
+  const ref = getReferralCode();
   const res = await fetch('/api/relay/quote', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -374,6 +376,7 @@ export async function getRelayQuote(q: QuoteRequest, signal?: AbortSignal): Prom
       amount: q.amount.toString(),
       ...(q.slippageBps ? { slippageTolerance: String(q.slippageBps) } : {}),
       ...(q.topupGas ? { topupGas: true } : {}),
+      ...(ref ? { ref } : {}),
     }),
   });
   const json = await res.json().catch(() => null);

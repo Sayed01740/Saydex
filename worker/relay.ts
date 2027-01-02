@@ -3,17 +3,14 @@
  *
  * The request is rebuilt field by field. Relay also accepts options that spend the key owner's
  * money (fee sponsorship) or redirect funds (appFees, txs, refundTo), so nothing else passes through.
- * The only fee is our own, from src/config/fees.ts. A visitor's request cannot set or change it.
+ * The only fee is our own, from src/config/fees.ts. A visitor's request cannot set or change it. It can
+ * name the invite link they came through, whose owner then gets a fixed part of that fee.
  */
-import { BRIDGE_FEE_WALLET, bridgeFee } from '../src/config/fees';
+import { BRIDGE_FEE_WALLET, bridgeFees } from '../src/config/fees';
+import { findReferral, type Referral } from './referrals';
+import type { ApiEnv } from './shared';
 
-export interface RelayEnv {
-  /** Cloudflare secret. Never commit it. */
-  RELAY_API_KEY?: string;
-  QUOTE_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
-}
-
-/** Marks a trade as made on this site. Points are counted by it. */
+/** Marks a trade as made on this site, as "saydex.site" or "saydex.site|<invite code>". Points are counted by it. */
 export const REFERRER = 'saydex.site';
 
 const RELAY_QUOTE_URL = 'https://api.relay.link/quote/v3';
@@ -32,7 +29,7 @@ function fail(status: number, errorCode: string, message: string): Response {
 }
 
 /** Returns the body to send to Relay, or null when a field is missing or malformed. */
-export function buildQuoteBody(input: unknown, feeWallet = BRIDGE_FEE_WALLET): Record<string, unknown> | null {
+export function buildQuoteBody(input: unknown, feeWallet = BRIDGE_FEE_WALLET, referral?: Referral | null): Record<string, unknown> | null {
   if (!input || typeof input !== 'object') return null;
   const q = input as Record<string, unknown>;
   const isAddress = (v: unknown): v is string => typeof v === 'string' && ADDRESS.test(v);
@@ -64,13 +61,16 @@ export function buildQuoteBody(input: unknown, feeWallet = BRIDGE_FEE_WALLET): R
     if (Number(q.slippageTolerance) > 5000) return null;
     body.slippageTolerance = q.slippageTolerance;
   }
-  const fee = bridgeFee(q.originChainId, q.destinationChainId, feeWallet);
-  if (fee) body.appFees = [fee];
+  // Nobody is invited by themselves.
+  const invited = referral && ![q.user, q.recipient].some((a) => (a as string).toLowerCase() === referral.wallet) ? referral : null;
+  if (invited) body.referrer = `${REFERRER}|${invited.code}`;
+  const fees = bridgeFees(q.originChainId, q.destinationChainId, feeWallet, invited?.wallet);
+  if (fees.length) body.appFees = fees;
   if (q.topupGas === true && there === ADDRESS) body.topupGas = true;
   return body;
 }
 
-export async function handleRelayQuote(request: Request, env: RelayEnv): Promise<Response> {
+export async function handleRelayQuote(request: Request, env: ApiEnv): Promise<Response> {
   if (request.method !== 'POST') return fail(405, 'METHOD_NOT_ALLOWED', 'Use POST.');
   if (request.headers.get('Origin') !== new URL(request.url).origin) {
     return fail(403, 'FORBIDDEN_ORIGIN', 'This address only serves the Saydex site.');
@@ -91,16 +91,29 @@ export async function handleRelayQuote(request: Request, env: RelayEnv): Promise
   } catch {
     return fail(400, 'INVALID_REQUEST_PARAMS', 'The request is not valid JSON.');
   }
-  const body = buildQuoteBody(parsed);
-  if (!body) return fail(400, 'INVALID_REQUEST_PARAMS', 'The request has a missing or invalid field.');
+  const plain = buildQuoteBody(parsed);
+  if (!plain) return fail(400, 'INVALID_REQUEST_PARAMS', 'The request has a missing or invalid field.');
+  // A quote matters more than an invite, so a database problem does not stop it.
+  const referral = env.DB
+    ? await findReferral(env.DB, (parsed as { ref?: unknown }).ref).catch((error) => {
+        console.error('Reading an invite code failed', error);
+        return null;
+      })
+    : null;
+  const body = referral ? buildQuoteBody(parsed, undefined, referral)! : plain;
 
   try {
-    const upstream = await fetch(RELAY_QUOTE_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': env.RELAY_API_KEY },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(15000),
-    });
+    const key = env.RELAY_API_KEY;
+    const ask = (content: object) =>
+      fetch(RELAY_QUOTE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': key },
+        body: JSON.stringify(content),
+        signal: AbortSignal.timeout(15000),
+      });
+    let upstream = await ask(body);
+    // Relay may refuse the inviter's wallet. That must not stop the visitor's trade.
+    if (body.referrer !== plain.referrer && [400, 403, 422].includes(upstream.status)) upstream = await ask(plain);
     // A rejected key is our problem, not the visitor's.
     if (upstream.status === 401 || upstream.status === 403) {
       console.error('Relay refused the API key', upstream.status);

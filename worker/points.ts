@@ -8,16 +8,9 @@
  */
 import { POINTS } from '../src/config/points';
 import type { PointsEntry, TopWallet, WalletPoints } from '../src/services/pointsService';
-import { REFERRER, type RelayEnv } from './relay';
-
-interface Statement {
-  bind(...values: unknown[]): Statement;
-  all<T>(): Promise<{ results: T[] }>;
-}
-export interface PointsEnv extends RelayEnv {
-  /** Missing in branch previews, where nothing is counted. */
-  DB?: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> };
-}
+import { codeOf, findReferral } from './referrals';
+import { REFERRER } from './relay';
+import { allowed, answer, bodyField, fromOurPage, WALLET, type ApiEnv, type Database } from './shared';
 
 export interface PointsRow extends PointsEntry {
   wallet: string;
@@ -46,17 +39,22 @@ export interface RelayRequest {
 }
 
 const REQUEST_ID = /^0x[0-9a-f]{64}$/;
-const WALLET = /^0x[0-9a-f]{40}$/;
 
 const dollars = (amount?: Amount) => {
   const usd = Number(amount?.amountUsd);
   return Number.isFinite(usd) && usd > 0 ? usd : null;
 };
 
-/** The rows a trade earns: none when it does not count, null when it is not finished. */
-export function scoreTrade(trade: RelayRequest): PointsRow[] | null {
+/** The invite code our server put in the quote. The trader signed that quote, so nobody can add one afterwards. */
+export const inviteCodeOf = (trade: RelayRequest) => trade.data?.referrer?.split('|')[1];
+
+/**
+ * The rows a trade earns: none when it does not count, null when it is not finished.
+ * `inviter` is the wallet behind the trade's invite code.
+ */
+export function scoreTrade(trade: RelayRequest, inviter?: string): PointsRow[] | null {
   // Relay shows the referrer only to the owner of the key that made the quote, so this proves the trade is ours.
-  if (trade.data?.referrer !== REFERRER) return [];
+  if (trade.data?.referrer?.split('|')[0] !== REFERRER) return [];
   if (trade.status === 'failure' || trade.status === 'refund') return [];
   if (trade.status !== 'success') return null;
 
@@ -84,37 +82,22 @@ export function scoreTrade(trade: RelayRequest): PointsRow[] | null {
   if (reason === 'bridge' && usd >= POINTS.firstBridgeUsd) {
     rows.push({ id: `first-bridge:${wallet}`, wallet, reason: 'first-bridge', usd, points: POINTS.firstBridge, at });
   }
+  const bonus = Math.floor((rows[0].points * POINTS.referralPercent) / 100);
+  if (inviter && inviter !== wallet && bonus > 0) {
+    rows.push({ id: `referral:${rows[0].id}`, wallet: inviter, reason: 'referral', usd, points: bonus, at });
+  }
   return rows;
 }
 
 /** Saves the rows. One that is already there stays as it is. */
-export async function saveRows(db: NonNullable<PointsEnv['DB']>, rows: PointsRow[]) {
+export async function saveRows(db: Database, rows: PointsRow[]) {
   const insert = db.prepare('INSERT OR IGNORE INTO points (id, wallet, reason, usd, points, at) VALUES (?, ?, ?, ?, ?, ?)');
   if (rows.length) await db.batch(rows.map((r) => insert.bind(r.id, r.wallet, r.reason, r.usd, r.points, r.at)));
 }
 
-const answer = (status: number, state: 'counted' | 'not-counted' | 'pending' | 'refused' | 'unavailable') =>
-  Response.json({ state }, { status, headers: { 'Cache-Control': 'no-store' } });
-
-/** True while the visitor is within the limit, which is counted apart from quotes. */
-async function allowed(request: Request, env: PointsEnv, action: string): Promise<boolean> {
-  const visitor = request.headers.get('CF-Connecting-IP') || 'unknown';
-  return !env.QUOTE_LIMIT || (await env.QUOTE_LIMIT.limit({ key: `${action}:${visitor}` })).success;
-}
-
-/** One field of a small JSON body. */
-async function bodyField(request: Request, name: string): Promise<unknown> {
-  const text = await request.text();
-  try {
-    return text.length < 200 ? JSON.parse(text)?.[name] : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 const shorten = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 
-export async function handlePointsTop(request: Request, env: PointsEnv): Promise<Response> {
+export async function handlePointsTop(request: Request, env: ApiEnv): Promise<Response> {
   if (request.method !== 'GET') return answer(405, 'refused');
   if (!env.DB) return answer(503, 'unavailable');
   if (!(await allowed(request, env, 'points-top'))) return answer(429, 'unavailable');
@@ -131,9 +114,9 @@ export async function handlePointsTop(request: Request, env: PointsEnv): Promise
   }
 }
 
-export async function handlePointsWallet(request: Request, env: PointsEnv): Promise<Response> {
+export async function handlePointsWallet(request: Request, env: ApiEnv): Promise<Response> {
   if (request.method !== 'POST') return answer(405, 'refused');
-  if (request.headers.get('Origin') !== new URL(request.url).origin) return answer(403, 'refused');
+  if (!fromOurPage(request)) return answer(403, 'refused');
   if (!env.DB) return answer(503, 'unavailable');
   if (!(await allowed(request, env, 'points-wallet'))) return answer(429, 'unavailable');
 
@@ -142,9 +125,14 @@ export async function handlePointsWallet(request: Request, env: PointsEnv): Prom
   if (!WALLET.test(wallet)) return answer(400, 'refused');
   try {
     const [sum] = (
-      await env.DB.prepare('SELECT COALESCE(SUM(points), 0) AS total, COUNT(*) AS entries FROM points WHERE wallet = ?')
+      await env.DB.prepare(
+        `SELECT COALESCE(SUM(points), 0) AS total, COUNT(*) AS entries,
+           COUNT(CASE WHEN reason = 'referral' THEN 1 END) AS invited,
+           COALESCE(SUM(CASE WHEN reason = 'referral' THEN points END), 0) AS invitedPoints
+         FROM points WHERE wallet = ?`
+      )
         .bind(wallet)
-        .all<{ total: number; entries: number }>()
+        .all<{ total: number; entries: number; invited: number; invitedPoints: number }>()
     ).results;
     const [ahead] = (
       await env.DB.prepare('SELECT COUNT(*) AS n FROM (SELECT 1 FROM points GROUP BY wallet HAVING SUM(points) > ?)')
@@ -161,7 +149,9 @@ export async function handlePointsWallet(request: Request, env: PointsEnv): Prom
       points: sum.total,
       rank: sum.total > 0 ? ahead.n + 1 : null,
       entries: sum.entries,
-      history,
+      // Whose trade a bonus came from, and how large it was, is the friend's business.
+      history: history.map((h, i) => (h.reason === 'referral' ? { ...h, id: `referral-${i}`, usd: 0 } : h)),
+      invite: { code: await codeOf(env.DB, wallet), trades: sum.invited, points: sum.invitedPoints },
     };
     return Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
@@ -170,9 +160,9 @@ export async function handlePointsWallet(request: Request, env: PointsEnv): Prom
   }
 }
 
-export async function handlePointsTrade(request: Request, env: PointsEnv): Promise<Response> {
+export async function handlePointsTrade(request: Request, env: ApiEnv): Promise<Response> {
   if (request.method !== 'POST') return answer(405, 'refused');
-  if (request.headers.get('Origin') !== new URL(request.url).origin) return answer(403, 'refused');
+  if (!fromOurPage(request)) return answer(403, 'refused');
   if (!env.DB || !env.RELAY_API_KEY) return answer(503, 'unavailable');
   if (!(await allowed(request, env, 'points'))) return answer(429, 'unavailable');
 
@@ -192,7 +182,8 @@ export async function handlePointsTrade(request: Request, env: PointsEnv): Promi
     const { requests } = (await upstream.json()) as { requests?: RelayRequest[] };
     const trade = requests?.find((r) => r.id.toLowerCase() === id);
     // Relay can take a moment to list a new trade.
-    const rows = trade ? scoreTrade(trade) : null;
+    const invite = trade && (await findReferral(env.DB, inviteCodeOf(trade)));
+    const rows = trade ? scoreTrade(trade, invite?.wallet) : null;
     if (!rows) return answer(202, 'pending');
     await saveRows(env.DB, rows);
     return answer(200, rows.length ? 'counted' : 'not-counted');

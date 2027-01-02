@@ -1,8 +1,8 @@
 /** Reads points from our server. The server's side is in worker/points.ts. */
 export interface PointsEntry {
-  /** Relay's request id, or the bonus it was given for. */
+  /** Relay's request id for a bridge or swap. */
   id: string;
-  reason: 'bridge' | 'swap' | 'first-bridge';
+  reason: 'bridge' | 'swap' | 'first-bridge' | 'referral';
   usd: number;
   points: number;
   at: number;
@@ -17,6 +17,8 @@ export interface WalletPoints {
   /** How many entries there are in all. `history` holds the latest ones. */
   entries: number;
   history: PointsEntry[];
+  /** The wallet's invite link, if it has one, and what friends' trades brought. */
+  invite: { code: string | null; trades: number; points: number };
 }
 
 export interface TopWallet {

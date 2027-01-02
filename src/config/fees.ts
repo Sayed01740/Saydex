@@ -15,5 +15,19 @@ export function bridgeFee(originChainId: number, destinationChainId: number, wal
   return { recipient: wallet, fee: String(BRIDGE_FEE_BPS) };
 }
 
+/** The part of the fee that goes to whoever invited the visitor, in the same unit. It comes out of ours, so nobody pays more. */
+export const REFERRAL_FEE_BPS = 2;
+
+/** All fees to add to a Relay quote. Relay pays each recipient its own part. */
+export function bridgeFees(originChainId: number, destinationChainId: number, wallet = BRIDGE_FEE_WALLET, referrer?: string) {
+  const fee = bridgeFee(originChainId, destinationChainId, wallet);
+  if (!fee) return [];
+  if (!referrer || referrer.toLowerCase() === wallet.toLowerCase()) return [fee];
+  return [
+    { recipient: wallet, fee: String(BRIDGE_FEE_BPS - REFERRAL_FEE_BPS) },
+    { recipient: referrer, fee: String(REFERRAL_FEE_BPS) },
+  ];
+}
+
 /** For the screen: "0.1%", or null while no fee is charged. */
 export const BRIDGE_FEE_TEXT = bridgeFee(1, 2) ? `${BRIDGE_FEE_BPS / 100}%` : null;

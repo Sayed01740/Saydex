@@ -6,6 +6,9 @@ import { ThemeProvider } from './context/ThemeContext';
 import { WalletProvider } from './context/WalletContext';
 import { ProtocolProvider } from './context/ProtocolContext';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { captureReferral } from './services/referralService';
+
+void captureReferral();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

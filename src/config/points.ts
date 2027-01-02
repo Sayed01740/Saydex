@@ -7,4 +7,6 @@ export const POINTS = {
   /** Once per wallet, for its first bridge of at least `firstBridgeUsd`. */
   firstBridge: 100,
   firstBridgeUsd: 10,
+  /** Of a friend's points for a trade, in percent. Given on top: the friend keeps all of theirs. */
+  referralPercent: 10,
 };
