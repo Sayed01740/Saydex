@@ -663,6 +663,7 @@ const QuoteRows: React.FC<{ quote: RelayQuote; to: RelayToken }> = ({ quote, to 
       <Row label="Delivery cost">{usd(fees.execution?.usd)}</Row>
       {swapFee !== 0 && <Row label={swapFee > 0 ? 'Swap gain' : 'Swap cost'}>{usd(swapFee)}</Row>}
       <Row label="Relay fee">{usd(fees.platform?.usd)}</Row>
+      {Number(fees.app?.usd || 0) !== 0 && <Row label="Saydex fee">{usd(fees.app.usd)}</Row>}
       {impact && <Row label="Total price impact">{Number(impact).toFixed(2)}%</Row>}
       <Row label="Estimated time">{duration(details.timeEstimate)}</Row>
     </div>

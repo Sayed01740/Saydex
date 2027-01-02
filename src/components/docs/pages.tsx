@@ -3,6 +3,7 @@ import { ALL_CHAINS, ink, swapsThroughRelay } from '../../config/chains';
 import { getUniswapV3Deployment } from '../../config/uniswapV3Contracts';
 import { poolContractsName } from '../../config/brand';
 import { ROUTER_TARGETS, SAYDEX_ROUTERS } from '../../config/saydexRouter';
+import { BRIDGE_FEE_TEXT } from '../../config/fees';
 import { SUPPORT_EMAIL, X_HANDLE, X_URL } from '../../config/links';
 import { ActiveView } from '../../context/ProtocolContext';
 import { TradeTab } from '../../utils/tradeTab';
@@ -385,14 +386,14 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
         summary: 'Everything a trade can cost you.',
         body: (
           <>
-            <P>Saydex adds no fee of its own. What you pay goes to the network, to pool owners and, for bridging and swaps through Relay, to Relay.</P>
+            <P>{BRIDGE_FEE_TEXT ? `Saydex adds ${BRIDGE_FEE_TEXT} to transfers between networks and nothing to anything else. The review lists it as the Saydex fee.` : 'Saydex adds no fee of its own.'} The rest of what you pay goes to the network, to pool owners and, for bridging and swaps through Relay, to Relay.</P>
             <H>Costs by action</H>
             <Table
               head={['Action', 'Network fee', 'Other costs']}
               rows={[
                 ['Swap', 'Yes', "The pool fee, 0.01% to 1%, or Relay's costs, already counted in the quote"],
                 ['Swap on Ink', 'Yes', "Relay's costs, already counted in the quote"],
-                ['Bridge', 'Yes, on the first network', "Relay's fee and the delivery cost, listed in the review"],
+                ['Bridge', 'Yes, on the first network', `Relay's fee and the delivery cost${BRIDGE_FEE_TEXT ? `, and the Saydex fee of ${BRIDGE_FEE_TEXT}` : ''}, listed in the review`],
                 ['Send', 'Yes', 'None'],
                 ['Approve a token', 'Yes', 'None'],
                 ['Add or withdraw liquidity', 'Yes', 'None'],
@@ -566,7 +567,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             <H>Does Saydex hold my money?</H>
             <P>No. Tokens go from your wallet to the contracts of Uniswap or Relay and back to you.</P>
             <H>What does Saydex charge?</H>
-            <P>Nothing on top at the moment. You pay network, pool and bridge costs. See <Doc to="fees">Fees</Doc>.</P>
+            <P>{BRIDGE_FEE_TEXT ? `${BRIDGE_FEE_TEXT} on transfers between networks, and nothing on top of anything else.` : 'Nothing on top at the moment.'} You also pay network, pool and bridge costs. See <Doc to="fees">Fees</Doc>.</P>
             <H>Why do I sign twice?</H>
             <P>The first request approves the token, the second one trades it. Network coins such as ETH need no approval.</P>
             <H>Can I cancel a transaction?</H>
