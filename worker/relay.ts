@@ -3,7 +3,10 @@
  *
  * The request is rebuilt field by field. Relay also accepts options that spend the key owner's
  * money (fee sponsorship) or redirect funds (appFees, txs, refundTo), so nothing else passes through.
+ * The only fee is our own, from src/config/fees.ts. A visitor's request cannot set or change it.
  */
+import { BRIDGE_FEE_WALLET, bridgeFee } from '../src/config/fees';
+
 export interface RelayEnv {
   /** Cloudflare secret. Never commit it. */
   RELAY_API_KEY?: string;
@@ -26,7 +29,7 @@ function fail(status: number, errorCode: string, message: string): Response {
 }
 
 /** Returns the body to send to Relay, or null when a field is missing or malformed. */
-export function buildQuoteBody(input: unknown): Record<string, unknown> | null {
+export function buildQuoteBody(input: unknown, feeWallet = BRIDGE_FEE_WALLET): Record<string, unknown> | null {
   if (!input || typeof input !== 'object') return null;
   const q = input as Record<string, unknown>;
   const isAddress = (v: unknown): v is string => typeof v === 'string' && ADDRESS.test(v);
@@ -58,6 +61,8 @@ export function buildQuoteBody(input: unknown): Record<string, unknown> | null {
     if (Number(q.slippageTolerance) > 5000) return null;
     body.slippageTolerance = q.slippageTolerance;
   }
+  const fee = bridgeFee(q.originChainId, q.destinationChainId, feeWallet);
+  if (fee) body.appFees = [fee];
   if (q.topupGas === true && there === ADDRESS) body.topupGas = true;
   return body;
 }

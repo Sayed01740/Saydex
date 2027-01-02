@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { hasOwnPools, poolContractsName } from '../src/config/brand';
 import { bsc } from '../src/config/chains';
+import { bridgeFee } from '../src/config/fees';
 import { LISTED_TOKENS } from '../src/data/tokens';
 import { livePriceService } from '../src/services/livePriceService';
 import { marketDataService } from '../src/services/marketDataService';
@@ -87,13 +88,27 @@ test('the bridge server passes on only the fields it knows', () => {
     user, recipient: user, originChainId: 57073, destinationChainId: 8453,
     originCurrency: coin, destinationCurrency: coin, amount: '1000',
   };
-  const body = buildQuoteBody({ ...good, appFees: [{ recipient: coin, fee: '9999' }], refundTo: coin, subsidizeFees: true })!;
+  const body = buildQuoteBody({ ...good, appFees: [{ recipient: coin, fee: '9999' }], refundTo: coin, subsidizeFees: true }, '')!;
   assert.equal(body.refundTo, user);
   assert.equal('appFees' in body, false);
   assert.equal('subsidizeFees' in body, false);
   assert.equal(buildQuoteBody({ ...good, amount: '0' }), null);
   assert.equal(buildQuoteBody({ ...good, recipient: 'someone' }), null);
   assert.equal(buildQuoteBody({ ...good, slippageTolerance: '9000' }), null);
+});
+
+test('our fee is 0.1% between networks only, and a visitor cannot change it', () => {
+  const user = `0x${'11'.repeat(20)}`;
+  const wallet = `0x${'22'.repeat(20)}`;
+  const coin = `0x${'00'.repeat(20)}`;
+  const ask = (destinationChainId: number, feeWallet: string) =>
+    buildQuoteBody({
+      user, recipient: user, originChainId: 10, destinationChainId, originCurrency: coin,
+      destinationCurrency: coin, amount: '1000', appFees: [{ recipient: user, fee: '9999' }],
+    }, feeWallet)!;
+  assert.deepEqual(ask(8453, wallet).appFees, [{ recipient: wallet, fee: '10' }]);
+  assert.equal('appFees' in ask(10, wallet), false);
+  for (const bad of ['', coin, '0x1234']) assert.equal(bridgeFee(10, 8453, bad), null);
 });
 
 test('pools are called ours only where we deployed them', () => {
