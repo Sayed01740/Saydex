@@ -7,7 +7,7 @@
 export const BRIDGE_FEE_BPS = 10;
 
 /** The public address that receives the fee. Empty means no fee is charged. Never put a private key here. */
-export const BRIDGE_FEE_WALLET: string = '';
+export const BRIDGE_FEE_WALLET: string = '0xB117389a737EFeDE2c73E9af8Ef5366DaBD2662B';
 
 /** What to add to a Relay quote, or null when it carries no fee. */
 export function bridgeFee(originChainId: number, destinationChainId: number, wallet = BRIDGE_FEE_WALLET) {
