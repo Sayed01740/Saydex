@@ -17,6 +17,7 @@ import {
   RelayStep,
   rpc,
 } from './relayService';
+import { countTrade, resumeQueue } from './pointsQueue';
 import { throughSaydexRouter } from './saydexRouter';
 
 export type TradeStage =
@@ -109,6 +110,7 @@ function settle(id: string, change: Partial<RelayTrade>) {
 
 /** Picks up transfers from an earlier visit. */
 export function resumeTrades() {
+  resumeQueue();
   for (const t of trades) if (t.requestId && !isSettled(t) && !polling.has(t.id)) void follow(t.id);
 }
 
@@ -313,6 +315,7 @@ export async function startTrade(
     update(id, { stage: 'confirming', requestId: quote.requestId });
     const hash = await sendStep(provider, deposit, origin, q.user);
     update(id, { stage: 'sent', hash });
+    countTrade(quote.requestId);
     void follow(id);
   } catch (error: any) {
     const unclear =
@@ -322,6 +325,8 @@ export async function startTrade(
     if (unclear) {
       // The deposit may have gone out, so never invite a second one before Relay has been asked.
       update(id, { stage: 'checking' });
+      const { requestId } = trades.find((t) => t.id === id)!;
+      if (requestId) countTrade(requestId);
       void follow(id);
     } else {
       dismissTrade(id);

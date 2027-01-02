@@ -13,6 +13,9 @@ export interface RelayEnv {
   QUOTE_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
 
+/** Marks a trade as made on this site. Points are counted by it. */
+export const REFERRER = 'saydex.site';
+
 const RELAY_QUOTE_URL = 'https://api.relay.link/quote/v3';
 const MAX_BODY_BYTES = 2048;
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -53,7 +56,7 @@ export function buildQuoteBody(input: unknown, feeWallet = BRIDGE_FEE_WALLET): R
     amount: q.amount,
     tradeType: 'EXACT_INPUT',
     includeProtocolData: true,
-    referrer: 'saydex.site',
+    referrer: REFERRER,
   };
   if (q.slippageTolerance !== undefined) {
     // At most 50%: anything looser is a mistake.

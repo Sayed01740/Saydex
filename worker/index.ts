@@ -1,9 +1,10 @@
 /**
  * Runs only for requests that match no built file (such as /api/*); Cloudflare serves the files themselves.
  */
-import { handleRelayQuote, type RelayEnv } from './relay';
+import { handlePointsTrade, type PointsEnv } from './points';
+import { handleRelayQuote } from './relay';
 
-interface Env extends RelayEnv {
+interface Env extends PointsEnv {
   ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
@@ -11,6 +12,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/relay/quote') return handleRelayQuote(request, env);
+    if (pathname === '/api/points/trade') return handlePointsTrade(request, env);
     if (pathname.startsWith('/api/')) {
       return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
