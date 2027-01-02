@@ -24,7 +24,7 @@ const networkRows = (testnet: boolean) =>
     <span className="tabular-nums">{String(c.id)}</span>,
     c.nativeCurrency.symbol,
     swapsBy(c.id),
-    getUniswapV3Deployment(c.id) && !swapsThroughRelay(c.id) ? 'Yes' : 'No',
+    getUniswapV3Deployment(c.id) ? 'Yes' : 'No',
     <Ext href={c.blockExplorerUrl}>{c.blockExplorerUrl.replace(/^https?:\/\//, '')}</Ext>,
   ]);
 
@@ -39,7 +39,7 @@ const UniswapAddresses: React.FC = () => {
       <label className="flex flex-wrap items-center gap-3 text-sm text-[var(--text-primary)]">
         Network
         <select value={id} onChange={(e) => setId(Number(e.target.value))} className="tap rounded-lg border border-[var(--border-app)] bg-[var(--bg-input)] px-3 py-2 text-base sm:text-sm cursor-pointer">
-          {ALL_CHAINS.filter((c) => getUniswapV3Deployment(c.id) && !swapsThroughRelay(c.id)).map((c) => (
+          {ALL_CHAINS.filter((c) => getUniswapV3Deployment(c.id)).map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
             </option>
@@ -156,8 +156,12 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             <P>A swap trades one token for another on one network. To end up on a different network, use the <Doc to="bridge">bridge</Doc>.</P>
             <H>How the price is found</H>
             <P>
-              Saydex asks Uniswap V3 what each of its pools for your pair would pay, and also tries routes with one token in between. It takes the one that pays the most. A trade is not split over several routes. On Ink the price comes from Relay instead, see <Doc to="ink">Saydex on Ink</Doc>.
+              Saydex asks Uniswap V3 what each of its pools for your pair would pay, and also tries routes with one token in between. It keeps the one that pays the most. A trade is not split over several Uniswap routes.
             </P>
+            <P>
+              On the main networks Saydex also asks Relay for a price and compares the two after the network fee. Relay is chosen when it leaves you with at least 0.05% more. Open the details under the price to see both. If Relay does not answer or does not serve the network, the swap uses Uniswap V3.
+            </P>
+            <P>On Ink the price comes from Relay alone, because the Uniswap V3 pools there are very small. See <Doc to="ink">Saydex on Ink</Doc>.</P>
             <P>Only these sources are compared, so another app may sometimes find a better price.</P>
             <H>Slippage</H>
             <P>
@@ -335,6 +339,13 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
                 'Approve the tokens, then confirm the deposit.',
               ]}
             />
+            <H>Create and share a pool</H>
+            <P>
+              Anyone can create a pool. The person who creates it pays the network fee and brings the first tokens; Saydex adds no money to it. With the range <B>Only</B> one token, you can start with just that token. Swaps on Saydex check Uniswap V3 pools directly, so a new pool can be used as soon as it has liquidity. On Ink, swaps go through Relay, which decides for itself which pools it uses.
+            </P>
+            <P>
+              A new pool stays in the list of the browser that created it, marked <B>Yours</B>. To show it to others, copy its link, or let them paste the pool or token address into the search box.
+            </P>
             <H>Price range</H>
             <P>
               You earn only while the market price is inside your range. A narrow range earns more per dollar while it is in range, but leaves it sooner. Outside the range you hold just one of the two tokens and earn nothing until the price returns.
@@ -343,7 +354,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             <Table
               head={['Fee', 'Tick spacing', 'Often used for']}
               rows={[
-                ['0.01%', '1', 'Stablecoins against each other'],
+                ['0.01%', '1', 'Stablecoins against each other. Not open on Zora and GIWA'],
                 ['0.05%', '10', 'Large, busy pairs such as ETH and USDC'],
                 ['0.30%', '60', 'Most other pairs'],
                 ['1.00%', '200', 'Rare or very volatile tokens'],
@@ -373,12 +384,12 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
         summary: 'Everything a trade can cost you.',
         body: (
           <>
-            <P>Saydex adds no fee of its own. What you pay goes to the network, to pool owners and, for bridging, to Relay.</P>
+            <P>Saydex adds no fee of its own. What you pay goes to the network, to pool owners and, for bridging and swaps through Relay, to Relay.</P>
             <H>Costs by action</H>
             <Table
               head={['Action', 'Network fee', 'Other costs']}
               rows={[
-                ['Swap', 'Yes', 'The pool fee, 0.01% to 1%, already counted in the quote'],
+                ['Swap', 'Yes', "The pool fee, 0.01% to 1%, or Relay's costs, already counted in the quote"],
                 ['Swap on Ink', 'Yes', "Relay's costs, already counted in the quote"],
                 ['Bridge', 'Yes, on the first network', "Relay's fee and the delivery cost, listed in the review"],
                 ['Send', 'Yes', 'None'],
@@ -434,7 +445,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
                 ['Saydex website', 'Reads prices and balances, prepares and tests transactions'],
                 ['Your wallet', 'Holds your keys and signs. Nothing moves without it'],
                 ['Uniswap V3', 'Carries out swaps and holds the pools'],
-                ['Relay', 'Carries out bridge transfers, and swaps on Ink'],
+                ['Relay', 'Carries out bridge transfers, swaps on Ink, and other swaps when its price is better'],
                 ['SaydexRouter', 'Passes trades that start on Ink on to Relay'],
               ]}
             />
@@ -449,7 +460,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
               ]}
             />
             <H>What is stored</H>
-            <P>Your settings, price targets and transfers in progress are saved in your browser. Quotes for bridging are requested through our server, which passes your address and the trade details to Relay.</P>
+            <P>Your settings, price targets and transfers in progress are saved in your browser. Quotes from Relay, for bridging and for swaps, are requested through our server, which passes your address and the trade details to Relay.</P>
           </>
         ),
       },
