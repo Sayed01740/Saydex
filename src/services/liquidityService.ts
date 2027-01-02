@@ -1,4 +1,5 @@
 import { LISTED_TOKENS } from '../data/tokens';
+import { POOL_TAG } from '../config/pools';
 import { Token } from '../types';
 import {
   MAX_UINT128,
@@ -146,7 +147,8 @@ class LiquidityService {
     if (params.createPool) calls.unshift(`0x13ead562${pair}${word(sqrtPrice)}`);
     const native = sides.find((s) => s.isNative);
     if (native) calls.push('0x12210e8a');
-    const tx = { to: manager, data: managerCall(calls), value: `0x${(native?.amount ?? 0n).toString(16)}` };
+    const data = managerCall(calls) + (params.createPool ? POOL_TAG : '');
+    const tx = { to: manager, data, value: `0x${(native?.amount ?? 0n).toString(16)}` };
     await simulate(chainId, { ...tx, from: owner });
 
     onStage?.('confirming');

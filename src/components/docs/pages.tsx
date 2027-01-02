@@ -347,7 +347,10 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
               Anyone can create a pool. The person who creates it pays the network fee and brings the first tokens; Saydex adds no money to it. With the range <B>Only</B> one token, you can start with just that token. Swaps on Saydex check Uniswap V3 pools directly, so a new pool can be used as soon as it has liquidity. On Ink, swaps go through Relay, which decides for itself which pools it uses.
             </P>
             <P>
-              A new pool stays in the list of the browser that created it, marked <B>Yours</B>. To show it to others, copy its link, or let them paste the pool or token address into the search box.
+              A new pool stays in the list of the browser that created it, marked <B>Yours</B>. Everyone else sees it in the same list, marked <B>Community</B>, within a few minutes. You can also copy its link, or let others paste the pool or token address into the search box.
+            </P>
+            <P>
+              Community pools are made by other people, and Saydex does not check who they are. A pool appears once it has liquidity at its current price. One with an <B>Unlisted token</B> shows only the value of its listed token, and no volume or APR, because both are easy to fake. Tokens that copy the symbol of a listed one are left out of the list.
             </P>
             <H>Price range</H>
             <P>
@@ -505,7 +508,7 @@ export const DOC_GROUPS: { title: string; pages: DocPage[] }[] = [
             />
             <H>What is stored</H>
             <P>Your settings, price targets and transfers in progress are saved in your browser. Quotes from Relay, for bridging and for swaps, are requested through our server, which passes your address and the trade details to Relay.</P>
-            <P>When a trade through Relay goes through, our server saves your public wallet address, the amount in dollars and the date, to count points. If you make an invite link, it also saves which wallet the link belongs to. When you trade after opening a friend's link, the link's code and your friend's wallet go to Relay with the trade, and your friend sees that someone they invited traded, when, and the points it brought them. Our server saves no name, email or IP address with any of this. The top 100 on the Points page shows wallets with a shortened address, and anyone who enters a wallet's full address can see its points.</P>
+            <P>When a trade through Relay goes through, our server saves your public wallet address, the amount in dollars and the date, to count points. If you make an invite link, it also saves which wallet the link belongs to. When you trade after opening a friend's link, the link's code and your friend's wallet go to Relay with the trade, and your friend sees that someone they invited traded, when, and the points it brought them. When you create a pool, our server saves the pool's address and the transaction that made it, for the public list. Our server saves no name, email or IP address with any of this. The top 100 on the Points page shows wallets with a shortened address, and anyone who enters a wallet's full address can see its points.</P>
           </>
         ),
       },

@@ -2,6 +2,7 @@
  * Runs only for requests that match no built file (such as /api/*); Cloudflare serves the files themselves.
  */
 import { handlePointsTop, handlePointsTrade, handlePointsWallet } from './points';
+import { handlePools } from './pools';
 import { handleReferralCheck, handleReferralCode } from './referrals';
 import { handleRelayQuote } from './relay';
 import type { ApiEnv } from './shared';
@@ -19,6 +20,7 @@ export default {
     if (pathname === '/api/points/top') return handlePointsTop(request, env);
     if (pathname === '/api/referral/code') return handleReferralCode(request, env);
     if (pathname === '/api/referral/check') return handleReferralCheck(request, env);
+    if (pathname === '/api/pools') return handlePools(request, env);
     if (pathname.startsWith('/api/')) {
       return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }

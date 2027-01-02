@@ -25,6 +25,7 @@ import {
 } from '../../utils/v3Math';
 import { formatRate, marketRate } from '../../utils/format';
 import { poolLink } from '../../utils/poolLink';
+import { publishPool } from '../../services/publicPools';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
 import { TokenIcon } from '../common/TokenIcon';
@@ -202,6 +203,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
     const send: SendTransaction = async (tx) => {
       const sent = await sendTransaction(tx);
       if (stageRef.current === 'confirming') {
+        if (isNew) publishPool(chainId, sent.hash);
         addTransaction({
           hash: sent.hash,
           type: 'add_liquidity',
@@ -253,6 +255,7 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
     }
   };
 
+  const unlisted = [tokenA, tokenB].filter((t): t is Token => Boolean(t && !t.isVerified));
   const problem = !tokenA || !tokenB
     ? 'Choose both tokens'
     : !pairOk
@@ -523,6 +526,13 @@ export const AddLiquidityModal: React.FC<AddLiquidityModalProps> = ({ isOpen, on
               </p>
             )}
 
+            {unlisted.map((t) => (
+              <p key={t.address} role="alert" className="text-xs text-[var(--text-primary)]">
+                <span className="font-semibold text-[var(--warning)]">Saydex does not list {t.symbol}.</span> Anyone can create a token with this name. If it turns out worthless, you can lose the whole deposit. Check its address:{' '}
+                <span className="font-mono break-all">{t.address}</span>
+              </p>
+            ))}
+            {isNew && <p className="text-xs text-[var(--text-tertiary)]">Your new pool will also appear in the public list on the Pools page.</p>}
             {!isConnected || isReadOnly ? (
               <Button variant="primary" size="lg" fullWidth onClick={() => setIsWalletOpen(true)}>
                 {isReadOnly && isConnected ? 'Connect a wallet that can sign' : 'Connect Wallet'}

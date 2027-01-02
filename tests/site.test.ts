@@ -13,6 +13,10 @@ import type { Token } from '../src/types';
 import { parseUnits, formatUnits } from '../src/utils/evm';
 import { handlePointsTop, handlePointsTrade, handlePointsWallet, saveRows, scoreTrade, type RelayRequest } from '../worker/points';
 import { handleReferralCheck, handleReferralCode } from '../worker/referrals';
+import { createdPool, handlePools } from '../worker/pools';
+import { POOL_TAG } from '../src/config/pools';
+import { getUniswapV3Deployment } from '../src/config/uniswapV3Contracts';
+import { mayShowToken } from '../src/services/publicPools';
 import { buildQuoteBody, handleRelayQuote } from '../worker/relay';
 import type { ApiEnv } from '../worker/shared';
 
@@ -175,7 +179,7 @@ test('points follow the dollars Relay reports, and only for our finished trades'
 /** An empty points database: just enough of Cloudflare's D1 to run the real SQL. */
 function pointsDatabase() {
   const sqlite = new DatabaseSync(':memory:');
-  for (const file of ['0001_points.sql', '0002_referrals.sql']) sqlite.exec(readFileSync(`worker/migrations/${file}`, 'utf8'));
+  for (const file of ['0001_points.sql', '0002_referrals.sql', '0003_pools.sql']) sqlite.exec(readFileSync(`worker/migrations/${file}`, 'utf8'));
   const prepare = (sql: string, values: any[] = []): any => ({
     bind: (...v: unknown[]) => prepare(sql, v),
     run: () => sqlite.prepare(sql).run(...values),
@@ -328,4 +332,68 @@ test('the change to the points table keeps the points already earned', () => {
   sqlite.exec("INSERT INTO points VALUES ('0x1', '0xa', 'bridge', 5.5, 55, 7)");
   sqlite.exec(readFileSync('worker/migrations/0002_referrals.sql', 'utf8'));
   assert.deepEqual({ ...sqlite.prepare('SELECT * FROM points').get() }, { id: '0x1', wallet: '0xa', reason: 'bridge', usd: 5.5, points: 55, at: 7 });
+});
+
+test('the public list takes only official pools that were made here', async () => {
+  const { sqlite, env } = pointsDatabase();
+  const site = 'https://www.saydex.site';
+  const factory = getUniswapV3Deployment(8453)!.factory;
+  const pool = `0x${'ab'.repeat(20)}`;
+  const hash = (n: string) => `0x${n.repeat(32)}`;
+  const made = (at = factory, address = pool) => ({
+    status: '0x1',
+    logs: [{ address: at, topics: ['0x783cca1c0412dd0d695e784568c96da2e9c22ff989357a2e8b1d9b2b4e6b7118', '0x1', '0x2', '0x3'], data: `0x${'0'.repeat(63)}a${address.slice(2).padStart(64, '0')}` }],
+  });
+  const tagged = `0xac9650d8${POOL_TAG}`;
+  assert.equal(createdPool(made(), tagged, factory), pool);
+  assert.equal(createdPool(made(), '0xac9650d8', factory), null);
+  assert.equal(createdPool(made(pool), tagged, factory), null);
+  assert.equal(createdPool({ ...made(), status: '0x0' }, tagged, factory), null);
+
+  const transactions: Record<string, { receipt: unknown; input: string }> = {
+    [hash('a1')]: { receipt: made(), input: tagged },
+    [hash('a2')]: { receipt: made(), input: '0x' },
+    [hash('a3')]: { receipt: made(factory, `0x${'cd'.repeat(20)}`), input: tagged },
+  };
+  let down = false;
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    if (down) throw new Error('down');
+    const { method, params } = JSON.parse(String(init.body));
+    const tx = transactions[params[0]];
+    return Response.json({ result: !tx ? null : method === 'eth_getTransactionReceipt' ? tx.receipt : { input: tx.input } });
+  }) as typeof fetch;
+  const add = async (body: object, origin = site) =>
+    (await handlePools(new Request(`${site}/api/pools`, { method: 'POST', headers: { Origin: origin }, body: JSON.stringify(body) }), env)).status;
+  const list = async (chain: string) => (await (await handlePools(new Request(`${site}/api/pools?chain=${chain}`), env)).json()).pools;
+  const log = console.error;
+  try {
+    assert.equal(await add({ chainId: 8453, hash: hash('a1') }), 200);
+    assert.equal(await add({ chainId: 8453, hash: hash('a1') }), 200);
+    assert.equal(await add({ chainId: 8453, hash: hash('a2') }), 200);
+    assert.equal(await add({ chainId: 8453, hash: hash('ff') }), 202);
+    assert.equal(await add({ chainId: 999999, hash: hash('a1') }), 400);
+    assert.equal(await add({ chainId: 8453, hash: 'x' }), 400);
+    assert.equal(await add({ chainId: 8453, hash: hash('a3') }, 'https://evil.example'), 403);
+    assert.deepEqual(await list('8453'), [pool]);
+    assert.deepEqual(await list('1'), []);
+    console.error = () => {};
+    down = true;
+    assert.equal(await add({ chainId: 8453, hash: hash('a3') }), 502);
+    down = false;
+    // A pool that was taken off stays off when it is sent again.
+    sqlite.exec('UPDATE pools SET hidden = 1');
+    assert.equal(await add({ chainId: 8453, hash: hash('a1') }), 200);
+    assert.deepEqual(await list('8453'), []);
+  } finally {
+    console.error = log;
+    globalThis.fetch = real;
+  }
+});
+
+test('a token that pretends to be another is not shown unasked', () => {
+  const token = (symbol: string, isVerified = false) => ({ symbol, name: symbol, address: `0x${'12'.repeat(20)}`, chainId: 8453, decimals: 18, icon: '', priceUSD: 0, change24h: 0, isVerified });
+  assert.equal(mayShowToken(token('USDC', true)), true);
+  assert.equal(mayShowToken(token('MYCOIN7')), true);
+  for (const bad of ['USDC', 'usdc', '$USDC', 'ETH', 'US\u0501C', 'claim.xyz', 'visit site', 'A'.repeat(13), '']) assert.equal(mayShowToken(token(bad)), false, bad);
 });
