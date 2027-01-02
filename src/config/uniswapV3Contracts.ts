@@ -255,6 +255,19 @@ export const UNISWAP_V3_DEPLOYMENTS: Record<number, UniswapV3Deployment> = {
     defaultStablecoinSymbol: 'WETH',
     permit2: PERMIT2_ADDRESS,
   },
+  // Ink (57073). Swaps there go through Relay, see swapsThroughRelay. Pools use these contracts.
+  57073: {
+    chainId: 57073,
+    chainName: 'Ink',
+    swapRouter02: '0x177778F19E89dD1012BdBe603F144088A95C4B53',
+    quoterV2: '0x96b572D2d880cf2Fa2563651BD23ADE6f5516652',
+    nonfungiblePositionManager: '0xC0836E5B058BBE22ae2266e1AC488A1A0fD8DCE8',
+    factory: '0x640887A9ba3A9C53Ed27D0F7e8246A4F933f3424',
+    wethAddress: '0x4200000000000000000000000000000000000006',
+    defaultStablecoinAddress: '0x2d270e6886d130d724215a266106e6832161eaed', // USDC
+    defaultStablecoinSymbol: 'USDC',
+    permit2: PERMIT2_ADDRESS,
+  },
   // Arc Mainnet (5042)
   5042: {
     chainId: 5042,
