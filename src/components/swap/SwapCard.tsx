@@ -16,6 +16,7 @@ import { LimitOrder, limitOrdersService } from '../../services/limitOrdersServic
 import { audioFeedback } from '../../utils/audioFeedback';
 import { useExactBalance } from '../../hooks/useExactBalance';
 import { ROUTE_NAME } from '../../config/brand';
+import { POINTS } from '../../config/points';
 import { useNetworkFee } from '../../hooks/useNetworkFee';
 import { RelaySwapQuote, useRelaySwapQuote } from '../../hooks/useRelaySwapQuote';
 import { useRelayTrades } from '../../hooks/useRelayTrades';
@@ -581,12 +582,14 @@ export const SwapCard: React.FC<SwapCardProps> = ({
                           : []),
                         ['Network fee', `about ${feeText}`],
                         ['Route', quote.kind === 'swap' ? `${ROUTE_NAME}, ${quote.route.fees.length === 1 ? '1 pool' : `${quote.route.fees.length} pools`}` : 'Wrapped coin contract, 1 to 1'],
+                        ...(quote.kind === 'swap' && !selectedChain.testnet ? [['Points', 'None on this route']] : []),
                       ]
                     : [
                         ['Cost with all fees', relayLoss === null ? 'Unknown' : relayLoss < 0.01 ? 'Under 0.01%' : `${relayLoss.toFixed(2)}%`],
                         ['Slippage limit', `${settings.slippageTolerance}%`],
                         ['Network fee', `about ${feeText}`],
                         ['Route', 'Relay'],
+                        ['Points', `${POINTS.swap} for each $1`],
                       ]
                   ).map(([label, value]) => (
                     <div key={label} className="flex items-center justify-between gap-3">

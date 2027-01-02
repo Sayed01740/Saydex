@@ -64,7 +64,7 @@ const playAlertChime = () => {
   }
 };
 
-export type ActiveView = 'landing' | 'swap' | 'explore' | 'pools' | 'positions' | 'portfolio' | 'docs' | 'ink';
+export type ActiveView = 'landing' | 'swap' | 'explore' | 'pools' | 'positions' | 'portfolio' | 'points' | 'docs' | 'ink';
 
 export function getViewFromPath(pathname: string): ActiveView {
   const clean = pathname.toLowerCase().replace(/^\/+|\/+$/g, '').split('/')[0];
@@ -75,6 +75,7 @@ export function getViewFromPath(pathname: string): ActiveView {
   if (clean === 'pools' || clean === 'pool') return 'pools';
   if (clean === 'positions' || clean === 'position') return 'positions';
   if (clean === 'portfolio' || clean === 'wallet') return 'portfolio';
+  if (clean === 'points') return 'points';
   if (clean === 'docs' || clean === 'documentation') return 'docs';
   return 'swap';
 }
@@ -93,6 +94,8 @@ export function getPathFromView(view: ActiveView): string {
       return '/positions';
     case 'portfolio':
       return '/portfolio';
+    case 'points':
+      return '/points';
     case 'docs':
       return '/docs';
     case 'landing':

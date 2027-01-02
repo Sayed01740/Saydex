@@ -107,6 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
     { id: 'explore', label: 'Explore' },
     { id: 'pools', label: 'Pools' },
     { id: 'portfolio', label: 'Portfolio' },
+    { id: 'points', label: 'Points' },
     { id: 'docs', label: 'Docs' },
   ] as const;
 
@@ -125,7 +126,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
               <BrandLogo />
             </button>
 
-            {/* Desktop Navigation */}
+            {/* Desktop Navigation. Narrow screens have no room for Home: the logo leads there. */}
             <nav aria-label="Main" className="hidden lg:flex items-center gap-0.5 xl:gap-1 shrink-0 p-1 rounded-full bg-[var(--bg-subtle)]/70 border border-[var(--border-app)]">
               {primaryNavItems.map((item) => {
                 const isActive = activeView === item.id || (item.id === 'pools' && activeView === 'positions');
@@ -135,7 +136,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSettings }) => {
                     onClick={() => setActiveView(item.id)}
                     type="button"
                     aria-current={isActive ? 'page' : undefined}
-                    className={`tap relative px-2.5 xl:px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
+                    className={`${item.id === 'landing' ? 'hidden xl:block' : ''} tap relative px-2.5 xl:px-3.5 py-1.5 rounded-full text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap saydex-focus-ring ${
                       isActive
                         ? 'text-[var(--text-primary)]'
                         : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
